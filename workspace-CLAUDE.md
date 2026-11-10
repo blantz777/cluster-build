@@ -1,0 +1,148 @@
+# ~/git/ai — Private AI Cluster Workspace
+
+This directory holds the projects that together implement a self-hosted, multi-node AI cluster:
+a wire-protocol router with RAG and MCP tool support, the MCP libraries it's built on, an
+autonomous coding agent, a document-ingestion pipeline, and a GPU-accelerated reranker. Each
+project has its own detailed `CLAUDE.md` — this file is the map connecting them.
+An illustrated architecture overview (hosts, request/routing flow, RAG, build dependencies,
+config, deploys) is `cluster-build/docs/private-ai-cluster.html`; keep it in step with this file.
+
+**This file is not in git — keep a copy in cluster-build.** `~/git/ai` itself is not a repository,
+so whenever this file changes, copy it to `cluster-build/workspace-CLAUDE.md` in the same step
+(`cp ~/git/ai/CLAUDE.md ~/git/ai/cluster-build/workspace-CLAUDE.md`) so it is committed with
+cluster-build. The copy is named `workspace-CLAUDE.md`, not `CLAUDE.md`, so Claude Code doesn't load
+it a second time when working in cluster-build. To restore: copy it back to `~/git/ai/CLAUDE.md`.
+
+## Projects at a glance
+
+| Project | What it is | Type |
+|---|---|---|
+| [mcp-api](mcp-api/README.md) | Framework-free tool model: `ToolDefinition`, `ToolParameter` (typed), `ToolExecutor`, `ToolErrors` | Java lib `com.lantz:mcp-api:1.0.0` |
+| [mcpclient](mcpclient/CLAUDE.md) | MCP client library — connects to external MCP servers (stdio/HTTP), aggregates tools | Java lib `com.lantz:mcpclient:2.0.0` |
+| [mcpserver](mcpserver/CLAUDE.md) | MCP server library — Streamable HTTP + stdio transport, JSON-RPC 2.0 | Java lib `com.lantz:mcpserver:2.1.0` |
+| [rag-common](rag-common/README.md) | Qdrant RAG contract shared by writer and reader: payload keys, embedding model + splitter, payload decoder, searcher, collection check | Java lib `com.lantz:rag-common:1.0.0` |
+| [cloud-chat](cloud-chat/README.md) | Framework-free chat clients: OpenAI-compatible `/chat/completions` and Anthropic Messages (`CloudChatProvider`, `CloudChatRequest`, `ChatTurn`, `CloudHttp`) | Java lib `com.lantz:cloud-chat:1.0.0` |
+| [frontend-protocols](frontend-protocols/CLAUDE.md) | Wire-format protocol library — Anthropic/OpenAI/Ollama/Gemini translation | Java lib `com.lantz:frontend-protocols:3.2.0` |
+| [mcpsample](mcpsample/CLAUDE.md) | Reference MCP server (weather tool); bundled into Ai-router | Java app |
+| [Ai-router](Ai-router/CLAUDE.md) | The router — routes all AI client traffic to cluster nodes, RAG, MCP tools, skills, plugins | Java app (Spring Boot) |
+| [git-agent](git-agent/CLAUDE.md) | Autonomous coding agent exposed as MCP tools | Java app (Spring Boot, port 8082) |
+| [ingest-watcher](ingest-watcher/CLAUDE.md) | Parses + embeds + upserts documents into Qdrant for RAG | Java app (Spring Boot) |
+| [spock](spock/README.md) | Chat web app (React) + saved-conversation API; talks to the router's OpenAI API | Java app (Spring Boot, port 8083) |
+| [mealie-helper](mealie-helper/README.md) | Recipe Helper page + API: recipes from videos (yt-dlp, Whisper, vision), websites or a description into Mealie; was the router's `/mealie` | Java app (Spring Boot, port 8084) |
+| [reranker](reranker/README.md) | Cross-encoder reranker server (MPS), TEI-compatible `/rerank` | Python (FastAPI) |
+| [build-logic](build-logic/README.md) | `lantz.app-conventions` Gradle plugin for the apps (Java 21, Spotless, PMD ruleset, JaCoCo 95% gate) | Gradle included build |
+| [cluster-build](cluster-build/README.md) | Umbrella composite build, `check-all.sh`, pre-push hook, canonical `config/cluster.properties` | Gradle composite |
+
+## Dependency graph
+
+```
+mcp-api ──► mcpclient ──────────────────────────────► Ai-router
+   └──────► mcpserver ─────────────────────────────► Ai-router
+                ├───────► mcpsample (bundled jar) ──► Ai-router
+                └───────► git-agent
+frontend-protocols (wire formats; ChatBackend SPI) ─► Ai-router
+rag-common ─────────────► Ai-router, ingest-watcher
+cloud-chat ─────────────► Ai-router, mealie-helper
+build-logic (plugin) ───► Ai-router, git-agent, mcpsample, ingest-watcher, spock, mealie-helper
+```
+
+The libraries (mcp-api, mcpclient, mcpserver, rag-common, cloud-chat, frontend-protocols) each build, test and
+publish on their own and keep a self-contained build file and PMD ruleset — they are meant to be
+reusable outside this cluster. The apps share build conventions through `build-logic`.
+
+## Building
+
+```bash
+cd ~/git/ai/cluster-build
+./gradlew checkAll                 # check every repo, libraries from source (no mavenLocal)
+./check-all.sh mcpserver           # one repo + everything that depends on it
+./gradlew :ai-router:bootJar       # any task of any included build
+./gradlew publishLibraries         # refresh mavenLocal, for building a repo on its own
+./install-hooks.sh                 # per repo: pre-push runs check-all.sh; post-commit re-indexes code search
+```
+
+Coverage gate: LINE ≥ 0.95 and BRANCH ≥ 0.95 in every repo (mcpsample excludes only its main
+class; reranker enforces the same gate with pytest).
+
+Topology (hosts, models per role, `num_ctx` per model) lives in
+`cluster-build/config/cluster.properties`; `Ai-router/deploy.sh` installs it as
+`~/ai-env/cluster/cluster.properties`, which the router, git-agent, Spock and mealie-helper import at
+startup (override without a rebuild). `ingest-watcher/deploy.sh` copies the same file to mini3,
+where ingest-watcher imports it too (its Qdrant host is `cluster.qdrant.host`). Clients of the same Ollama model must send the same `num_ctx`, or Ollama reloads it.
+
+## Services: launchd, restart, deploy
+
+| Service | Host | launchd label (plist in repo) | Restart | Deploy |
+|---|---|---|---|---|
+| Ai-router :8080 | defiant | `com.lantz.ai-router` system daemon (`Ai-router/deploy/`) | `Ai-router/restart.sh` | `Ai-router/deploy.sh` |
+| git-agent :8082 | defiant | `com.lantz.git-agent` system daemon (`git-agent/deploy/`) | `git-agent/restart.sh` | `git-agent/deploy.sh` |
+| Spock :8083 | defiant | `com.lantz.spock` system daemon (`spock/deploy/`) | `spock/restart.sh` | `spock/deploy.sh` |
+| mealie-helper :8084 | defiant | `com.lantz.mealie-helper` system daemon (`mealie-helper/deploy/`) | `mealie-helper/restart.sh` | `mealie-helper/deploy.sh` |
+| reranker :8090 | defiant | `com.lantz.reranker` login agent (`reranker/`) | `reranker/restart.sh` | (edit in place + restart) |
+| image Ollama :11435 | defiant | `com.lantz.ollama-image` login agent (`Ai-router/deploy/`) | `Ai-router/deploy/restart-ollama-image.sh` | — |
+| ingest-watcher :8081 | mini3 | `com.lantz.ingest-watcher` login agent (`ingest-watcher/scripts/`) | `ingest-watcher/restart.sh` (ssh) | `ingest-watcher/deploy.sh` |
+
+All restart scripts use `cluster-build/ops/restart-service.sh`: `launchctl kickstart -k` (sudo -n
+for system daemons, else SIGTERM to the service's own process and launchd's KeepAlive relaunches
+it), then wait for the health URL. The JVM services run as system daemons because macOS Local
+Network privacy drops LAN connections of processes left behind by an ended SSH session.
+
+`changes.sh` (in this directory) checks `git status` across the repos for uncommitted work.
+
+## Cluster network topology
+
+Models per role are the `cluster.model.*` keys in `cluster.properties`; the table shows the hosts
+and the values at the time of writing — check that file before relying on a model name.
+
+| Host | Role | Address | Runs |
+|---|---|---|---|
+| Mac Studio M1 Ultra 128GB (`defiant`, 10.0.0.247) | Router host; brainiac (strong), fast and image node; reranker; dev machine | `defiant.blantz.net` — `:8080` router, `:11434` Ollama, `:11435` image Ollama, `:8090` reranker | Ai-router (`~/ai-env/router`), git-agent (:8082), Spock (:8083), mealie-helper (:8084); Ollama brainiac `gpt-oss:120b` + fast `qwen3.5:4b`; image-only Ollama 0.32.5 (`x/flux2-klein:4b`); `reranker` (GPU) |
+| Mac Studio M1 Ultra 64GB | Plan/code node (`cluster.ollama.ultra64.url`) | `10.0.1.246:11434` | Ollama: plan `qwen3.6:35b-mlx`, code `qwen3.8:27b-mlx` |
+| Mac Studio M2 Max | Critic/vision node (`cluster.ollama.m2max.url`) | `10.0.1.247:11434`, Whisper `:9000` | Ollama: critics + vision `qwen3.6:35b-mlx`; Whisper |
+| Intel Mac Mini (`mini3`) | Ingest + web search node | `10.0.1.248` — `:8081` ingest, `:8888` SearXNG | `ingest-watcher` (`~/ingest/`), SearXNG |
+| NAS | Vector store | `10.0.0.254:6334` (gRPC; REST/dashboard on 6333) | Qdrant: `documents_v2` (RAG, written by ingest-watcher) and `code_v1` (code search over `~/git/ai`, written by Ai-router); both 384-dim cosine, AllMiniLM-L6-v2 |
+
+Chat stays on the LAN: the router's `CloudGate` refuses every call to Groq, Gemini, Anthropic or
+any other off-LAN model host unless `cluster.cloud.enabled=true`, and then caps spend per day
+(`cluster.cloud.daily-budget-usd`) and logs each call to `~/ai-env/router/cloud-calls.jsonl`
+(see "Cloud gate" in `Ai-router/CLAUDE.md`).
+
+The M4 Mac Mini (`shuttle`) is not part of the cluster (it is a ChannelsDVR server); there is no Mac
+Pro node. Hardware history is in `Ai-router/documentation/HISTORY.md`.
+
+## Shared conventions
+
+- **Java 21** toolchain across all Java projects; Spring Boot 3.5.16 for the six applications
+  (Ai-router, git-agent, mcpsample, ingest-watcher, spock, mealie-helper); the six libraries
+  (mcp-api, mcpclient, mcpserver, rag-common, cloud-chat, frontend-protocols) are plain
+  `java-library` (some take Spring Boot as `compileOnly` for auto-configuration).
+- **Logback forced to 1.5.34** (Spring Boot 3.5.16's version) in the apps that pin it, so no
+  transitive dependency can pull logback-classic out of step with logback-core.
+- **Package root `com.lantz.*`** — the shared tool model is `com.lantz.mcp.api` in the `mcp-api`
+  artifact.
+- **Quality gates** (every Java repo): Spotless
+  (google-java-format, auto-applied on compile), PMD 7.3.0, and JaCoCo coverage verification at
+  **LINE ≥ 0.95 AND BRANCH ≥ 0.95**, wired into `./gradlew check`. `bootJar`/`build` alone skips
+  these on libraries that only publish; run `check` explicitly to enforce them.
+- **LangChain4j `1.21.0`** — pinned via BOM in Ai-router, git-agent, and ingest-watcher; `mcpclient`
+  pins `langchain4j-mcp` directly (not through a BOM) and must track that artifact's separate beta
+  version line (`1.21.0-beta31` for this release) rather than the plain BOM version — see
+  `mcpclient/CLAUDE.md`'s "MCP protocol version compatibility" section. mcpserver is built on the
+  official MCP Java SDK (`io.modelcontextprotocol.sdk:mcp-core` 2.1.0), which negotiates
+  2025-03-26 / 2025-06-18 / 2025-11-25 over HTTP (stdio also 2024-11-05). Keep Ai-router and ingest-watcher on the
+  same LangChain4j version — they share the same Qdrant collection via the same embedding model.
+- **MCP as the cross-service integration point** — mcpserver/mcpclient are used any time one
+  service needs to expose or consume tools across a process boundary (Ai-router ⇄ git-agent,
+  Ai-router ⇄ mcpsample, Claude Code ⇄ Ai-router). Within a single process, tools/config are
+  wired directly (e.g. Ai-router's Agent Skills, Plugins) rather than going through MCP.
+- **`run.sh` over bare `java -jar`** for services with special JVM flags (Ai-router needs
+  `--enable-native-access` and a Netty `noUnsafe` flag for ONNX/gRPC; git-agent needs none but
+  still ships the same `-d [port]` remote-debug convention).
+
+## Deploying / restarting
+
+Deploys and restarts go through the per-repo `deploy.sh` / `restart.sh` scripts and launchd (see
+"Services" above). Per this user's standing global instructions, Claude does not run `git commit`, `git push`,
+deploy artifacts (`scp` to a remote host), or restart/kill remote or local services in any of
+these projects — building and testing locally (`./gradlew build`, `./gradlew check`) is fine;
+shipping and restarting is left to the user.

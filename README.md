@@ -5,7 +5,9 @@ The umbrella build and shared tooling for the private AI cluster repos in `~/git
 - the Gradle composite build that builds every Java repo together;
 - `check-all.sh` and the git hooks (pre-push check, post-commit code re-index);
 - the canonical cluster topology file, `config/cluster.properties`;
-- the shared launchd restart script, `ops/restart-service.sh`.
+- the shared launchd restart script, `ops/restart-service.sh`;
+- `workspace-CLAUDE.md`, the versioned copy of `~/git/ai/CLAUDE.md` (the workspace map Claude Code
+  reads), since `~/git/ai` isn't a repo. Copy it here whenever the original changes;
 - the architecture overview of the whole cluster, `docs/private-ai-cluster.html`: hosts, request
   and routing flow, RAG, build dependencies, configuration and deploys, with diagrams.
 
