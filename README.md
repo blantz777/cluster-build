@@ -1,0 +1,86 @@
+# cluster-build
+
+The umbrella build and shared tooling for the private AI cluster repos in `~/git/ai`. It holds:
+
+- the Gradle composite build that builds every Java repo together;
+- `check-all.sh` and the git hooks (pre-push check, post-commit code re-index);
+- the canonical cluster topology file, `config/cluster.properties`;
+- the shared launchd restart script, `ops/restart-service.sh`.
+- the architecture overview of the whole cluster, `docs/private-ai-cluster.html`: hosts, request
+  and routing flow, RAG, build dependencies, configuration and deploys, with diagrams.
+
+It is for local development and deploys only. Every repo still builds, tests and publishes on its
+own; this build just lets one command build them together.
+
+## Composite build
+
+`settings.gradle` includes each sibling repo that exists (`../mcp-api`, `../mcpclient`,
+`../mcpserver`, `../frontend-protocols`, `../rag-common`, `../cloud-chat`, `../mcpsample`,
+`../Ai-router`, `../git-agent`, `../ingest-watcher`, `../spock`, `../mealie-helper`). Inside this
+build, Gradle substitutes every `com.lantz:*` dependency with the sibling's source. That means no
+`publishToMavenLocal` round trip, no build order to get right, and no stale library jar.
+
+```bash
+./gradlew checkAll              # Spotless, PMD, tests and coverage in every Java repo
+./gradlew :ai-router:bootJar    # any task of any included build
+./gradlew publishLibraries      # publish the six libraries to mavenLocal, to build one repo on its own
+```
+
+## check-all.sh
+
+It checks the named repos plus every repo that depends on them:
+
+```bash
+./check-all.sh                  # the whole cluster, including reranker's pytest suite
+./check-all.sh mcpserver        # mcpserver, mcpsample, git-agent and ai-router
+./check-all.sh rag-common       # rag-common, ingest-watcher and ai-router
+./check-all.sh reranker         # reranker's pytest suite (same 95% gate) from its .venv
+```
+
+The dependents map is the `dependents()` function in the script. Add a repo there when one starts
+depending on another. Every Java repo enforces LINE ≥ 0.95 and BRANCH ≥ 0.95 coverage. The
+`deploy.sh` scripts call `check-all.sh` before they build.
+
+## Git hooks
+
+`./install-hooks.sh` copies `hooks/pre-push` and `hooks/post-commit` into each repo's `.git/hooks`.
+Before a push, the pre-push hook runs `check-all.sh <repo>`. To skip it once, use `git push
+--no-verify`. After a commit, the post-commit hook asks the router on this machine (`POST
+localhost:8080/api/code/index`) to re-index its code search, in the background; it never fails the
+commit, and without it the router's 10-minute sweep catches up. Re-run the installer after changing
+a hook or moving the repos, because the installed copies are files, not links.
+
+## config/cluster.properties
+
+This file is the single place for cluster topology:
+
+- the Ollama node URLs (`cluster.ollama.*`);
+- the model for each role (`cluster.model.*`);
+- `num_ctx` for each model (`cluster.num-ctx.*`);
+- the URLs and ports of the other services (Qdrant, reranker, Whisper, SearXNG, git-agent, Spock,
+  mealie-helper).
+
+`Ai-router/deploy.sh` installs it on defiant as `~/ai-env/cluster/cluster.properties`, and
+`ingest-watcher/deploy.sh` copies it to mini3 as `~/cluster/cluster.properties`. The router, git-agent, Spock, mealie-helper and
+ingest-watcher import that file last, so it overrides their built-in defaults. To move a host or
+swap a model, edit it and restart; no rebuild is needed. Every client of the same Ollama model must
+send the same `num_ctx`, or Ollama reloads the model.
+
+## ops/restart-service.sh
+
+This is the shared restart that every service's `restart.sh` calls:
+
+```bash
+ops/restart-service.sh <launchd-label> <health-url> [process-pattern] [fallback-command]
+```
+
+How it restarts depends on how the service is installed:
+
+- **System daemon** (`/Library/LaunchDaemons`): it runs `sudo -n launchctl kickstart -k` when
+  passwordless sudo is available. Otherwise it sends SIGTERM to the service's own process, and
+  launchd's KeepAlive starts it again.
+- **Login agent** (`~/Library/LaunchAgents`): it runs `launchctl kickstart -k gui/<uid>/<label>`.
+- **Neither installed:** it runs the fallback command if one is given.
+
+It then waits for the old process to exit and for the health URL to answer (180 s by default; set
+`RESTART_TIMEOUT` to change it). Redirect its output to a file rather than piping it.

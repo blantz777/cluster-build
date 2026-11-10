@@ -1,0 +1,13 @@
+// Umbrella composite build for local development only. Every repo still builds, tests and
+// publishes on its own; this just lets one command build them together. Inside this build Gradle
+// substitutes each com.lantz:* dependency with the sibling's source, so no publishToMavenLocal
+// round trip, no build order, and no stale library jar.
+//
+//   ./gradlew checkAll      Spotless + PMD + tests + coverage for every repo
+//   ./gradlew :ai-router:bootJar   (or any task in any included build)
+rootProject.name = 'cluster-build'
+
+['mcp-api', 'mcpclient', 'mcpserver', 'frontend-protocols', 'rag-common', 'cloud-chat',
+ 'mcpsample', 'Ai-router', 'git-agent', 'ingest-watcher', 'spock', 'mealie-helper'].each { dir ->
+    if (file("../$dir/settings.gradle").exists()) includeBuild "../$dir"
+}

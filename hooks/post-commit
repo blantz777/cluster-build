@@ -1,0 +1,6 @@
+#!/bin/bash
+# Installed by cluster-build/install-hooks.sh. After a commit, asks the router (on this machine) to
+# bring its code-search index up to date; only changed files are re-embedded. Runs in the
+# background and never fails the commit. Without it the router's 10-minute sweep catches up.
+/usr/bin/curl -s -m 2 -X POST http://localhost:8080/api/code/index >/dev/null 2>&1 &
+exit 0

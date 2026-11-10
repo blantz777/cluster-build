@@ -1,0 +1,670 @@
+<title>Private AI Cluster</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a field manual &#8212; sticky contents rail on the left, one reading column of prose,
+   diagrams and reference tables on the right; collapses to a single column on phones. */
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --ink: #18202b;
+  --muted: #5a6575;
+  --rule: #dfe3ea;
+  --accent: #1f5fbf;
+  --accent-soft: #e6eefb;
+  --warm: #b4560f;
+  --code-bg: #eef1f5;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151b; --panel: #171c24; --ink: #e5e9ef; --muted: #98a3b3; --rule: #2a313c;
+    --accent: #7fb0ff; --accent-soft: #1b2a42; --warm: #f0a35c; --code-bg: #1d232d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151b; --panel: #171c24; --ink: #e5e9ef; --muted: #98a3b3; --rule: #2a313c;
+  --accent: #7fb0ff; --accent-soft: #1b2a42; --warm: #f0a35c; --code-bg: #1d232d;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15.5px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+a { color: var(--accent); }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+code { background: var(--code-bg); padding: 0.08em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.2; margin: 0; }
+p { margin: 0; max-width: 68ch; }
+
+.shell { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+.rail { position: sticky; top: env(safe-area-inset-top, 0px); align-self: start; padding-block: 36px 24px; max-height: 100vh; overflow-y: auto; }
+.rail .brand { font-family: var(--display); font-weight: 800; font-size: 15px; letter-spacing: 0.02em; }
+.rail .host { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 2px; }
+.rail nav { margin-top: 22px; display: grid; gap: 2px; }
+.rail nav a { color: var(--muted); text-decoration: none; font-size: 13.5px; padding: 4px 8px; border-left: 2px solid var(--rule); }
+.rail nav a:hover { color: var(--ink); border-left-color: var(--accent); }
+.rail nav .grp { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 14px 0 4px; }
+
+main { min-width: 0; padding-block: 40px 0; display: grid; gap: 56px; }
+header.lead { display: grid; gap: 14px; padding-bottom: 28px; border-bottom: 1px solid var(--rule); }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--warm); }
+header.lead h1 { font-size: clamp(30px, 4.2vw, 44px); font-weight: 800; letter-spacing: -0.01em; }
+header.lead p { font-size: 17px; color: var(--muted); }
+.facts { display: flex; flex-wrap: wrap; gap: 10px 24px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+.facts b { color: var(--ink); font-weight: 500; }
+
+section { display: grid; gap: 16px; scroll-margin-top: 16px; }
+section > h2 { font-size: 24px; font-weight: 700; display: flex; align-items: baseline; gap: 12px; }
+section > h2 .n { font-family: var(--mono); font-size: 13px; color: var(--warm); font-weight: 500; }
+h3 { font-size: 16px; font-weight: 700; margin-top: 8px; }
+.note { font-size: 14px; color: var(--muted); }
+
+.figure { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 18px; overflow-x: auto; }
+.figure figcaption { font-size: 13px; color: var(--muted); margin-top: 10px; max-width: 80ch; }
+.figure pre.dg { margin: 0; font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: pre; }
+.figure .dg-out { min-width: 640px; display: flex; justify-content: center; }
+.figure.narrow .dg-out { min-width: 520px; }
+.figure .dg-out svg { max-width: 100%; height: auto; }
+
+.tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; background: var(--code-bg); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.mono, td .mono { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; font-family: var(--mono); font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--rule); color: var(--muted); white-space: nowrap; }
+.tag.lib { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.tag.app { color: var(--warm); border-color: var(--warm); }
+
+.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; max-width: 72ch; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.card h3 { margin: 0; font-size: 15px; }
+.card p { font-size: 14px; color: var(--muted); }
+details { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 14px; }
+summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+details[open] summary { margin-bottom: 10px; }
+
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .rail { position: static; max-height: none; padding-block: 24px 0; border-bottom: 1px solid var(--rule); }
+  .rail nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rail nav .grp { grid-column: 1 / -1; }
+  .two { grid-template-columns: minmax(0, 1fr); }
+  main { padding-block: 28px 0; gap: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html { scroll-behavior: smooth; }
+</style>
+
+<div class="shell">
+  <aside class="rail">
+    <div class="brand">Private AI Cluster</div>
+    <div class="host">~/git/ai &#183; ~/ai-env</div>
+    <nav aria-label="Contents">
+      <div class="grp">Overview</div>
+      <a href="#overview">What it is</a>
+      <a href="#topology">Hosts &amp; services</a>
+      <a href="#repos">Repositories</a>
+      <div class="grp">Runtime</div>
+      <a href="#request-flow">Request flow</a>
+      <a href="#routing">Routing decisions</a>
+      <a href="#tools">MCP tools</a>
+      <a href="#rag">RAG pipeline</a>
+      <a href="#satellites">Spock &amp; Recipe Helper</a>
+      <div class="grp">Build &amp; ops</div>
+      <a href="#build">Build dependencies</a>
+      <a href="#quality">Quality gates</a>
+      <a href="#config">Configuration</a>
+      <a href="#deploy">Deploy &amp; restart</a>
+      <a href="#layout">Files on disk</a>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="lead">
+      <div class="eyebrow">Architecture reference &#183; November 2026</div>
+      <h1>Private AI Cluster</h1>
+      <p>A self-hosted LLM cluster on four Macs and a NAS. One router speaks the Anthropic, OpenAI, Ollama and Gemini wire formats, picks a model for each prompt, adds RAG and MCP tools, and answers every AI client on the LAN.</p>
+      <div class="facts">
+        <span><b>15</b> repos</span>
+        <span><b>6</b> libraries</span>
+        <span><b>6</b> Spring Boot apps</span>
+        <span><b>1</b> Python service</span>
+        <span><b>95%</b> line + branch coverage gate everywhere</span>
+      </div>
+    </header>
+
+    <section id="overview">
+      <h2><span class="n">01</span>What it is</h2>
+      <p>Every AI client in the house (Claude Code, Spock, Continue.dev, OpenWebUI, Reins, the Ollama CLI, Gemini CLI) points at one address: <code>http://defiant.blantz.net:8080</code>. The router decodes whichever protocol the client speaks, decides which model should answer, runs any MCP tool the prompt asks for, searches the knowledge base when the question is about it, and streams the answer back in the client's own format.</p>
+      <p>Around it sit a few satellite services: a chat web app (Spock), a recipe importer for Mealie (Recipe Helper), an autonomous coding agent (git-agent), a cross-encoder reranker, and a document-ingestion pipeline that fills the Qdrant knowledge base.</p>
+      <div class="two">
+        <div class="card"><h3>Libraries are reusable on their own</h3><p>mcp-api, mcpclient, mcpserver, rag-common, cloud-chat and frontend-protocols each build, test and publish from a lone clone, with their own build file and PMD ruleset.</p></div>
+        <div class="card"><h3>Apps share conventions</h3><p>The six Spring Boot apps apply the <code>lantz.app-conventions</code> plugin from build-logic and are built together through the cluster-build composite.</p></div>
+      </div>
+    </section>
+
+    <section id="topology">
+      <h2><span class="n">02</span>Hosts &amp; services</h2>
+      <p>defiant (the 128 GB M1 Ultra) is the hub: it runs the router, every satellite JVM service, the reranker and two Ollama instances. The other Macs are model nodes; mini3 handles ingestion and web search; the NAS holds the vector store.</p>
+      <figure class="figure">
+<pre class="dg">
+flowchart LR
+  subgraph clients["LAN clients"]
+    cc["Claude Code"]
+    sp_b["Spock in a browser"]
+    rh_b["Recipe Helper in a browser"]
+    ide["Continue.dev"]
+    ow["OpenWebUI / Reins / Ollama CLI"]
+    gem["Gemini CLI"]
+  end
+
+  subgraph defiant["defiant &#183; M1 Ultra 128 GB &#183; 10.0.0.247"]
+    router["Ai-router :8080"]
+    spock["Spock :8083"]
+    mh["mealie-helper :8084"]
+    ga["git-agent :8082"]
+    rr["reranker :8090"]
+    ol1["Ollama :11434<br/>brainiac gpt-oss:120b<br/>fast qwen3.5:4b"]
+    oli["image Ollama :11435<br/>flux2-klein:4b"]
+  end
+
+  subgraph u64["M1 Ultra 64 GB &#183; 10.0.1.246"]
+    ol2["Ollama :11434<br/>plan qwen3.6:35b<br/>code qwen3.8:27b"]
+  end
+
+  subgraph m2["M2 Max &#183; 10.0.1.247"]
+    ol3["Ollama :11434<br/>critics + vision qwen3.6:35b"]
+    wh["Whisper :9000"]
+  end
+
+  subgraph mini3["mini3 &#183; Intel Mini &#183; 10.0.1.248"]
+    iw["ingest-watcher :8081"]
+    sx["SearXNG :8888"]
+  end
+
+  subgraph nas["NAS &#183; 10.0.0.254"]
+    qd[("Qdrant :6334<br/>documents_v2")]
+    mealie["Mealie :9925"]
+  end
+
+  cc -- "Anthropic /v1/messages + MCP /mcp" --> router
+  ide -- "OpenAI /v1" --> router
+  ow -- "Ollama /api" --> router
+  gem -- "Gemini /v1beta" --> router
+  sp_b -- "page + saved chats" --> spock
+  sp_b -- "OpenAI /v1, streaming" --> router
+  rh_b --> mh
+
+  router --> ol1
+  router --> ol2
+  router --> ol3
+  router --> oli
+  router --> rr
+  router --> qd
+  router --> sx
+  router -. "disabled in mcp.properties" .-> ga
+
+  mh -- "brainiac + vision" --> router
+  mh --> wh
+  mh --> oli
+  mh --> mealie
+
+  ga --> ol2
+  ga --> ol3
+
+  iw --> qd
+</pre>
+        <figcaption>Solid arrows are live calls. git-agent runs and is healthy, but the router's connection to it is switched off (<code>mcp.http.servers[0].enabled=false</code>); Claude Code can still reach it directly at <code>:8082/mcp</code>.</figcaption>
+      </figure>
+
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Host</th><th>Address</th><th>Runs</th></tr></thead>
+          <tbody>
+            <tr><td>defiant &#8212; Mac Studio M1 Ultra 128 GB</td><td class="mono">10.0.0.247</td><td>Ai-router, Spock, mealie-helper, git-agent, reranker (GPU), Ollama with brainiac <code>gpt-oss:120b</code> and fast <code>qwen3.5:4b</code>, image-only Ollama 0.32.5 with <code>x/flux2-klein:4b</code>. Dev machine.</td></tr>
+            <tr><td>Mac Studio M1 Ultra 64 GB</td><td class="mono">10.0.1.246</td><td>Ollama: plan <code>qwen3.6:35b-mlx</code>, code <code>qwen3.8:27b-mlx</code></td></tr>
+            <tr><td>Mac Studio M2 Max</td><td class="mono">10.0.1.247</td><td>Ollama: critics and vision on <code>qwen3.6:35b-mlx</code>; Whisper ASR on <code>:9000</code></td></tr>
+            <tr><td>mini3 &#8212; Intel Mac Mini 2018</td><td class="mono">10.0.1.248</td><td>ingest-watcher (<code>~/ingest</code>), fetch scripts on cron, SearXNG</td></tr>
+            <tr><td>NAS (Synology)</td><td class="mono">10.0.0.254</td><td>Qdrant (gRPC 6334, REST/dashboard 6333), Mealie</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Models per role are the <code>cluster.model.*</code> keys in <code>cluster.properties</code>; the names above are the values as of this writing. The M4 Mini (shuttle) is no longer part of the cluster.</p>
+    </section>
+
+    <section id="repos">
+      <h2><span class="n">03</span>Repositories</h2>
+      <p>All fifteen live side by side in <code>~/git/ai</code>. Each has its own git repository, README and (for the larger ones) CLAUDE.md.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Repo</th><th>Kind</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">mcp-api</td><td><span class="tag lib">lib 1.0.0</span></td><td>Framework-free tool model: <code>ToolDefinition</code>, <code>ToolParameter</code>, <code>ToolExecutor</code>, <code>ToolErrors</code></td></tr>
+            <tr><td class="mono">mcpclient</td><td><span class="tag lib">lib 2.0.0</span></td><td>Connects to external MCP servers (stdio or HTTP) and turns their tools into ToolDefinitions</td></tr>
+            <tr><td class="mono">mcpserver</td><td><span class="tag lib">lib 2.1.0</span></td><td>Serves ToolDefinitions over MCP (Streamable HTTP + stdio) on the official MCP Java SDK</td></tr>
+            <tr><td class="mono">frontend-protocols</td><td><span class="tag lib">lib 3.0.0</span></td><td>Anthropic / OpenAI / Ollama / Gemini wire formats; the <code>ChatBackend</code> SPI the router implements; 45 golden transcripts</td></tr>
+            <tr><td class="mono">rag-common</td><td><span class="tag lib">lib 1.0.0</span></td><td>The Qdrant contract shared by writer and reader: payload keys, embedding model, splitter, searcher, collection check</td></tr>
+            <tr><td class="mono">cloud-chat</td><td><span class="tag lib">lib 1.0.0</span></td><td>OpenAI-compatible and Anthropic Messages HTTP clients</td></tr>
+            <tr><td class="mono">Ai-router</td><td><span class="tag app">app :8080</span></td><td>The router: routing, agents, RAG, MCP tools, skills, plugins, dashboard</td></tr>
+            <tr><td class="mono">git-agent</td><td><span class="tag app">app :8082</span></td><td>Autonomous coding agent exposed as seven MCP tools; proposal branches only</td></tr>
+            <tr><td class="mono">spock</td><td><span class="tag app">app :8083</span></td><td>React chat app plus a saved-conversation API</td></tr>
+            <tr><td class="mono">mealie-helper</td><td><span class="tag app">app :8084</span></td><td>Recipe Helper: recipes from videos, websites or descriptions into Mealie</td></tr>
+            <tr><td class="mono">ingest-watcher</td><td><span class="tag app">app :8081</span></td><td>Watches staging folders on mini3; parses, chunks, embeds and upserts into Qdrant</td></tr>
+            <tr><td class="mono">mcpsample</td><td><span class="tag app">stdio app</span></td><td>Reference MCP server with <code>get_weather_forecast</code> (Open-Meteo); its jar ships inside the router</td></tr>
+            <tr><td class="mono">reranker</td><td><span class="tag">Python</span></td><td>FastAPI cross-encoder (<code>bge-reranker-v2-m3</code> on MPS), TEI-compatible <code>/rerank</code></td></tr>
+            <tr><td class="mono">build-logic</td><td><span class="tag">Gradle plugin</span></td><td><code>lantz.app-conventions</code>: Java 21, Spotless, PMD, JaCoCo 95% gate</td></tr>
+            <tr><td class="mono">cluster-build</td><td><span class="tag">Gradle composite</span></td><td>Builds everything together; <code>check-all.sh</code>, pre-push hook, canonical <code>cluster.properties</code>, <code>restart-service.sh</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="request-flow">
+      <h2><span class="n">04</span>Request flow</h2>
+      <p>frontend-protocols decodes each request into a protocol-neutral <code>ChatRequest</code> and calls <code>ClusterService.chat</code>, the router's implementation of the <code>ChatBackend</code> SPI. The router runs the same steps for every protocol and emits <code>ChatEvent</code>s (<code>Text</code>, <code>Progress</code>, <code>ToolUse</code>, <code>Error</code>, <code>Done</code>), which the library encodes back into the client's format.</p>
+      <figure class="figure">
+<pre class="dg">
+flowchart TD
+  req["HTTP request<br/>/v1/messages &#183; /v1/chat/completions &#183; /api/chat &#183; /v1beta/&#8230;"] --> decode["frontend-protocols<br/>decode to ChatRequest"]
+  decode --> chat["ClusterService.chat"]
+  chat --> hist{"Client resent<br/>the history?"}
+  hist -- "OpenAI / Ollama" --> mem["useClientHistory<br/>replace session memory"]
+  hist -- "no" --> tr
+  mem --> tr{"Claude Code<br/>tool_result?"}
+  tr -- "yes" --> ctr["ClientToolResponder<br/>narrate or pass through"]
+  tr -- "no" --> resolve["RouteResolver<br/>one RouteDecision per request"]
+  resolve --> tu{"Streaming Claude Code<br/>and a tool matches?"}
+  tu -- "yes" --> tooluse["emit tool_use<br/>client calls /mcp itself"]
+  tu -- "no" --> stream{"Streaming?"}
+  stream -- "no" --> dispatch["dispatch: one piece"]
+  stream -- "yes" --> spec{"Specialist category?"}
+  spec -- "rag / brainiac" --> sstream["stream the specialist"]
+  spec -- "plan / code / review" --> onepiece["run synchronously<br/>send as one piece"]
+  spec -- "fast" --> kt{"Keyword tool or<br/>pending confirmation?"}
+  kt -- "yes" --> fastroute["fast route: tool step<br/>narrated answer"]
+  kt -- "no" --> live["FastStreamService<br/>live stream from the fast node"]
+  ctr --> encode
+  tooluse --> encode
+  dispatch --> encode
+  sstream --> encode
+  onepiece --> encode
+  fastroute --> encode
+  live --> encode["frontend-protocols<br/>encode ChatEvents"]
+  encode --> resp["SSE &#183; NDJSON &#183; JSON<br/>in the client's format"]
+</pre>
+        <figcaption>A client that disconnects mid-stream closes the Ollama connection, so the fast node stops generating. Tool progress is bound to the response for every streaming request: Ollama clients see it as text, OpenAI as an SSE comment, Anthropic as <code>ping</code>.</figcaption>
+      </figure>
+
+      <h3>Claude Code and MCP tools</h3>
+      <p>Local models can't produce Anthropic <code>tool_use</code> blocks, so the router detects tool requests itself and emits a synthetic one. Claude Code then calls the tool over MCP and sends the result back for narration.</p>
+      <figure class="figure narrow">
+<pre class="dg">
+sequenceDiagram
+  participant CC as Claude Code
+  participant R as Ai-router
+  participant T as Tool (internal or mcpsample)
+  participant F as Fast model
+  CC->>R: POST /v1/messages (stream) "weather in Boston?"
+  R->>R: RouteResolver matches get_weather_forecast
+  R-->>CC: SSE tool_use mcp__private-cluster__get_weather_forecast
+  CC->>R: POST /mcp tools/call {location: "Boston"}
+  R->>T: executeTool
+  T-->>R: content blocks (isError on failure)
+  R-->>CC: tools/call result
+  CC->>R: POST /v1/messages with tool_result
+  R->>F: narration prompt (question + result)
+  F-->>R: conversational answer
+  R-->>CC: SSE text
+</pre>
+        <figcaption>Only <code>get_weather_forecast</code> is narrated on this path; other tools' results go back verbatim. Other clients (OpenAI, Ollama, Gemini) never see <code>tool_use</code>: the router runs the tool in its keyword step and narrates the result through the fast model.</figcaption>
+      </figure>
+    </section>
+
+    <section id="routing">
+      <h2><span class="n">05</span>Routing decisions</h2>
+      <p>The model name the client sends is a hint. Short aliases pick a route directly; real model names go to whichever backend serves them; everything else is classified. With <code>auto</code> (the recommended default), the semantic router and the keyword classifier choose between fast, RAG and the specialists.</p>
+      <figure class="figure">
+<pre class="dg">
+flowchart TD
+  start["Prompt + model hint"] --> tool{"Step 0<br/>MCP tool match?"}
+  tool -- "yes" --> runtool["Run the tool once<br/>narrate, record to memory"]
+  tool -- "no" --> alias{"Step 1<br/>short alias?"}
+  alias -- "planner coder critic rag<br/>brainiac fast vision<br/>groq gemini anthropic" --> cat["That category"]
+  alias -- "auto" --> classify
+  alias -- "no" --> reg{"Step 2<br/>model in BackendRegistry?"}
+  reg -- "Ollama model" --> agent["That backend's agent<br/>failover in priority order"]
+  reg -- "cloud model" --> proxy["ProxyService<br/>cloud-chat client"]
+  reg -- "no, e.g. claude-*" --> classify["Step 3<br/>SemanticRouter + PromptClassifier"]
+  classify --> probe{"Factual question?"}
+  probe -- "yes" --> rp["RagProbe: top-1 Qdrant search<br/>score >= 0.60 ?"]
+  rp -- "yes" --> rag["rag &#8594; RagAgent"]
+  rp -- "no" --> fast["fast &#8594; FastAgent / live stream"]
+  probe -- "no" --> pick["fast &#183; rag &#183; brainiac &#183; plan &#183; code &#183; review"]
+  cat --> handlers
+  pick --> handlers["CategoryRouter &#8594; RouteHandler"]
+  handlers --> h1["plan &#8594; PlannerAgent (ultra64)"]
+  handlers --> h2["code &#8594; CoderAgent (ultra64)"]
+  handlers --> h3["review &#8594; Critic 1 + Critic 2 in parallel (M2 Max)"]
+  handlers --> h4["rag &#8594; RagAgent (fast model + retriever)"]
+  handlers --> h5["brainiac &#8594; StrongAgent + AnswerVerifier"]
+  handlers --> h6["vision &#8594; M2 Max passthrough"]
+</pre>
+        <figcaption>The semantic router embeds the first 512 characters of the prompt with AllMiniLM (about 2 ms) and scores each route by the mean cosine of its top-5 examples in <code>routes.tsv</code>. A route wins at score &#8805; 0.20 and margin &#8805; 0.08; a tool needs &#8805; 0.30 and &#8805; 0.15. On the held-out eval it scores 0.91, against 0.67 for the keyword rules alone.</figcaption>
+      </figure>
+      <div class="two">
+        <div class="card"><h3>Follow-ups</h3><p>Short prompts that refer back ("what about his father?") are joined to the previous question for classification, the RAG probe and retrieval, so the route and the search follow the conversation.</p></div>
+        <div class="card"><h3>Brainiac verification</h3><p>A local StrongAgent answer is checked by a verifier pass (Groq when enabled, otherwise Critic 1), unless it is grounded in retrieved chunks or a tool result. When streaming, flagged claims are appended as notes.</p></div>
+      </div>
+    </section>
+
+    <section id="tools">
+      <h2><span class="n">06</span>MCP tools</h2>
+      <p>The router is both an MCP server (<code>/mcp</code>, server name <code>private-cluster</code>, via mcpserver) and an MCP client (via mcpclient). Its tool list merges its own tools, external MCP servers and plugins; <code>tools.properties</code> can switch any tool off by name.</p>
+      <figure class="figure narrow">
+<pre class="dg">
+flowchart LR
+  subgraph router["Ai-router"]
+    reg["ClusterMcpTools<br/>merged tool list"]
+    int["Internal RouterTools<br/>generate_image &#183; web_search &#183; fetch_page"]
+    ext["ExternalMcpRegistry<br/>(mcpclient)"]
+    plug["PluginRegistry"]
+    srv["/mcp endpoint<br/>(mcpserver)"]
+  end
+  int --> reg
+  ext --> reg
+  plug --> reg
+  reg --> srv
+  ext -- "stdio, jar bundled in the router" --> ms["mcpsample<br/>get_weather_forecast"]
+  ext -. "HTTP, disabled" .-> ga["git-agent :8082<br/>review_file &#183; deep_code_review &#183; fix_issue<br/>add_unit_tests &#183; document_file<br/>generate_with_plan &#183; create_app"]
+  ms --> om["Open-Meteo API"]
+  int --> sx["SearXNG on mini3"]
+  int --> img["image Ollama :11435"]
+  srv --> cc["Claude Code and other MCP clients"]
+</pre>
+        <figcaption>StrongAgent can also call <code>web_search</code> and <code>fetch_page</code> itself through LangChain4j tool use. mcpserver turns a thrown exception or a <code>ToolErrors</code> block into an MCP result with <code>isError: true</code>, and with session recovery on, a client's old session id keeps working across a router restart.</figcaption>
+      </figure>
+    </section>
+
+    <section id="rag">
+      <h2><span class="n">07</span>RAG pipeline</h2>
+      <p>ingest-watcher writes the knowledge base and the router reads it. Both sides use rag-common, so the payload keys, chunking and embedding model can't drift apart.</p>
+      <figure class="figure">
+<pre class="dg">
+flowchart LR
+  subgraph ingest["Write side &#183; mini3"]
+    cron["cron: fetch-httrack.sh<br/>fetch-rss.sh &#183; fetch-wikidump.sh"] --> stage["~/ingest/staging/&lt;source&gt;/"]
+    stage --> watch["StagingDirectoryWatcher<br/>+ nightly sweep"]
+    watch --> hash{"Changed?<br/>(doc hash)"}
+    hash -- "yes" --> parse["Tika parser"]
+    parse --> split["Splitter 2048 / 256 overlap"]
+    split --> emb1["AllMiniLM-L6-v2<br/>384 dims"]
+    emb1 --> up["Upsert versioned chunk ids<br/>then delete the old version"]
+  end
+  up --> qd[("Qdrant documents_v2<br/>cosine")]
+  subgraph read["Read side &#183; router"]
+    q["Question or follow-up search text"] --> emb2["AllMiniLM-L6-v2"]
+    emb2 --> s1["Stage 1: Qdrant top 20<br/>min score 0.30-0.40"]
+    s1 --> s2["Stage 2: reranker /rerank<br/>bge-reranker-v2-m3, keep >= 0.7"]
+    s2 --> agent["RagAgent / StrongAgent prompt"]
+  end
+  qd --> s1
+</pre>
+        <figcaption>Sources include Memory Alpha, Wookieepedia, Marvel and Arrowverse wikis, Baeldung, and the Spring, Spring AI, LangChain4j, Qdrant and Anthropic docs. When nothing survives the reranker, RagAgent is told so explicitly rather than answering from memory. ingest-watcher's dashboard is at <code>http://10.0.1.248:8081/</code>.</figcaption>
+      </figure>
+    </section>
+
+    <section id="satellites">
+      <h2><span class="n">08</span>Spock &amp; Recipe Helper</h2>
+      <p>Both used to live inside the router and moved into their own services in November 2026. The router now only redirects their old addresses (<code>/chat</code> and <code>/mealie</code>) and allows Spock's origin on <code>/v1/**</code>.</p>
+      <figure class="figure narrow">
+<pre class="dg">
+flowchart LR
+  subgraph browser["Browser"]
+    sp["Spock page"]
+    rh["Recipe Helper page"]
+  end
+  sp -- "GET /api/config<br/>/api/conversations" --> spock["Spock :8083<br/>JSON files in ~/ai-env/spock/conversations"]
+  sp -- "POST /v1/chat/completions<br/>model auto, streaming (CORS)" --> router["Ai-router :8080"]
+  rh -- "/api/**" --> mh["mealie-helper :8084"]
+  mh -- "yt-dlp" --> vid["video download"]
+  mh -- "ffmpeg frames &#8594; vision" --> router
+  mh -- "recipe writing, brainiac<br/>/v1/messages" --> router
+  mh --> wh["Whisper :9000 (M2 Max)"]
+  mh --> img["image Ollama :11435"]
+  mh --> mealie["Mealie REST (NAS)"]
+</pre>
+        <figcaption>Spock's chat calls go straight from the browser to the router (or any OpenAI-compatible provider configured in its settings). Recipe Helper's browser only talks to its own service; every other call is made by its backend.</figcaption>
+      </figure>
+    </section>
+
+    <section id="build">
+      <h2><span class="n">09</span>Build dependencies</h2>
+      <p>Arrows point from a library to what consumes it. Inside cluster-build, Gradle substitutes every <code>com.lantz:*</code> dependency with the sibling repo's source, so there is no publish step and no build order to get wrong.</p>
+      <figure class="figure">
+<pre class="dg">
+flowchart LR
+  api["mcp-api"]:::lib --> mcl["mcpclient"]:::lib
+  api --> msv["mcpserver"]:::lib
+  mcl --> router["Ai-router"]:::app
+  msv --> router
+  msv --> sample["mcpsample"]:::app
+  msv --> ga["git-agent"]:::app
+  sample -- "jar bundled as a resource" --> router
+  fp["frontend-protocols"]:::lib --> router
+  rc["rag-common"]:::lib --> router
+  rc --> iw["ingest-watcher"]:::app
+  cc["cloud-chat"]:::lib --> router
+  cc --> mh["mealie-helper"]:::app
+  sp["spock"]:::app
+  bl["build-logic<br/>lantz.app-conventions"]:::tool -.-> router
+  bl -.-> ga
+  bl -.-> sample
+  bl -.-> iw
+  bl -.-> sp
+  bl -.-> mh
+  classDef lib stroke-width:2px
+  classDef app stroke-dasharray:0
+  classDef tool stroke-dasharray:4 3
+</pre>
+        <figcaption>Dotted lines are the convention plugin (an included build, applied by the six apps). The libraries deliberately do not use it, so each still builds from a lone clone. reranker is Python and has no build dependencies on the rest.</figcaption>
+      </figure>
+
+      <h3>What check-all.sh checks</h3>
+      <p><code>./check-all.sh &lt;repo&gt;</code> runs <code>check</code> for the repo plus everything that depends on it. The pre-push hook and every <code>deploy.sh</code> call it.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Changed repo</th><th>Also checked</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">mcp-api</td><td>mcpclient, mcpserver, mcpsample, ai-router, git-agent</td></tr>
+            <tr><td class="mono">mcpclient</td><td>ai-router</td></tr>
+            <tr><td class="mono">mcpserver</td><td>mcpsample, ai-router, git-agent</td></tr>
+            <tr><td class="mono">frontend-protocols</td><td>ai-router</td></tr>
+            <tr><td class="mono">rag-common</td><td>ingest-watcher, ai-router</td></tr>
+            <tr><td class="mono">cloud-chat</td><td>mealie-helper, ai-router</td></tr>
+            <tr><td class="mono">any app, reranker</td><td>only itself (reranker runs pytest from its <code>.venv</code>)</td></tr>
+            <tr><td class="mono">(no argument)</td><td>everything, including reranker</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="quality">
+      <h2><span class="n">10</span>Quality gates</h2>
+      <div class="two">
+        <div class="card"><h3>Every Java repo</h3><p>Spotless (google-java-format, applied on every compile), PMD 7.3.0, JUnit 5, and JaCoCo at LINE &#8805; 0.95 and BRANCH &#8805; 0.95, all wired into <code>./gradlew check</code>.</p></div>
+        <div class="card"><h3>Frontends and Python</h3><p>Spock's and Recipe Helper's React code run Vitest with the same 95% gate as part of <code>check</code>. reranker enforces it with pytest (<code>--cov-fail-under=95</code>).</p></div>
+        <div class="card"><h3>Wire compatibility</h3><p>frontend-protocols keeps 45 golden transcripts of exact wire output across the four protocols, so a refactor can't silently change what clients receive.</p></div>
+        <div class="card"><h3>Routing quality</h3><p><code>RoutingEvalTest</code> runs both classifiers over a 101-row eval set and a 33-row holdout, including tool traps such as "withdraw" vs "draw".</p></div>
+      </div>
+    </section>
+
+    <section id="config">
+      <h2><span class="n">11</span>Configuration</h2>
+      <p>Topology lives in one file: <code>cluster-build/config/cluster.properties</code> holds every host, the model for each role, <code>num_ctx</code> per model, and the other services' URLs. Each service imports the installed copy last, over its built-in defaults, so moving a host or swapping a model is an edit plus a restart, not a rebuild.</p>
+      <figure class="figure narrow">
+<pre class="dg">
+flowchart LR
+  canon["~/git/ai/cluster-build/config/<br/>cluster.properties"] -- "Ai-router/deploy.sh" --> envc["defiant<br/>~/ai-env/cluster/cluster.properties"]
+  canon -- "ingest-watcher/deploy.sh (scp)" --> m3["mini3<br/>~/cluster/cluster.properties"]
+  envc --> r["Ai-router"]
+  envc --> g["git-agent"]
+  envc --> s["Spock"]
+  envc --> m["mealie-helper"]
+  m3 --> i["ingest-watcher"]
+</pre>
+        <figcaption>Every client of the same Ollama model must send the same <code>num_ctx</code> (32768 for brainiac, plan, code and critic; 16384 for fast), or Ollama reloads the model on every switch.</figcaption>
+      </figure>
+      <details>
+        <summary>The router's own configuration files</summary>
+        <p class="note"><code>application.properties</code> imports, in order: cluster, mcp, plugins, skills, tools, backends, qdrant, reranker, retriever, memory, image and dashboard properties, then the installed <code>cluster.properties</code> last. Values in <code>.properties</code> files must be ASCII; non-ASCII characters are written as <code>\uXXXX</code> escapes, and a test enforces it.</p>
+      </details>
+    </section>
+
+    <section id="deploy">
+      <h2><span class="n">12</span>Deploy &amp; restart</h2>
+      <p>Every JVM service on defiant is a launchd system daemon running as brian; a system daemon is needed because macOS Local Network privacy drops LAN connections of processes left behind by an ended SSH session. Each repo has a <code>deploy.sh</code> and a <code>restart.sh</code>.</p>
+      <figure class="figure">
+<pre class="dg">
+flowchart TD
+  subgraph dep["deploy.sh"]
+    chk["1. check-all.sh &lt;repo&gt;<br/>SKIP_CHECKS=1 skips it"]
+    chk --> jar["2. gradlew :&lt;app&gt;:bootJar<br/>through cluster-build"]
+    jar --> cp["3. copy jar + run.sh<br/>to ~/ai-env/&lt;service&gt;"]
+  end
+  cp --> rs["restart.sh<br/>calls ops/restart-service.sh"]
+  rs --> sd{"How is the<br/>service installed?"}
+  sd -- "system daemon,<br/>passwordless sudo" --> k1["launchctl kickstart -k"]
+  sd -- "system daemon,<br/>no sudo" --> k2["SIGTERM the process<br/>KeepAlive relaunches it"]
+  sd -- "login agent" --> k3["launchctl kickstart -k gui/uid"]
+  k1 --> wait["wait for the old pid to exit,<br/>then for the health URL"]
+  k2 --> wait
+  k3 --> wait
+</pre>
+        <figcaption>git-agent runs straight from its checkout (<code>build/libs</code>), so its deploy is a build plus a restart. ingest-watcher's deploy copies the jar to mini3 over scp and restarts its login agent there through ssh.</figcaption>
+      </figure>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Service</th><th>Host</th><th>launchd label</th><th>Health</th><th>Runs from</th></tr></thead>
+          <tbody>
+            <tr><td>Ai-router</td><td>defiant</td><td class="mono">com.lantz.ai-router</td><td class="mono">:8080/api/status</td><td class="mono">~/ai-env/router</td></tr>
+            <tr><td>git-agent</td><td>defiant</td><td class="mono">com.lantz.git-agent</td><td class="mono">:8082/actuator/health</td><td class="mono">~/git/ai/git-agent</td></tr>
+            <tr><td>Spock</td><td>defiant</td><td class="mono">com.lantz.spock</td><td class="mono">:8083/actuator/health</td><td class="mono">~/ai-env/spock</td></tr>
+            <tr><td>mealie-helper</td><td>defiant</td><td class="mono">com.lantz.mealie-helper</td><td class="mono">:8084/actuator/health</td><td class="mono">~/ai-env/mealie-helper</td></tr>
+            <tr><td>reranker</td><td>defiant</td><td class="mono">com.lantz.reranker (login agent)</td><td class="mono">:8090/health</td><td class="mono">~/git/ai/reranker</td></tr>
+            <tr><td>image Ollama</td><td>defiant</td><td class="mono">com.lantz.ollama-image (login agent)</td><td class="mono">:11435/api/tags</td><td class="mono">~/ollama-image</td></tr>
+            <tr><td>ingest-watcher</td><td>mini3</td><td class="mono">com.lantz.ingest-watcher (login agent)</td><td class="mono">:8081/ingest/status</td><td class="mono">~/ingest</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">The router's dashboard at <code>http://defiant.blantz.net:8080/</code> shows a live up/down card for every service and node, with the router's uptime in the header.</p>
+    </section>
+
+    <section id="layout">
+      <h2><span class="n">13</span>Files on disk</h2>
+      <div class="two">
+        <div class="card">
+          <h3>Source &#183; ~/git/ai</h3>
+          <p>The fifteen repos, the workspace <code>CLAUDE.md</code> (the map between them) and <code>changes.sh</code> (lists repos with uncommitted work). Each repo's <code>.ua/knowledge-graph.json</code> is its Understand-Anything graph.</p>
+        </div>
+        <div class="card">
+          <h3>Runtime &#183; ~/ai-env on defiant</h3>
+          <p><code>router/</code> (jar, run.sh, logs, Tomcat dirs), <code>spock/</code> (jar, logs, <code>conversations/</code>), <code>mealie-helper/</code>, <code>cluster/cluster.properties</code>, and <code>git-agent-workspace/</code> (bare clone cache and per-run clones).</p>
+        </div>
+      </div>
+      <p class="note">This page is generated from the repos' READMEs and CLAUDE.md files; those files remain the detailed reference for each project.</p>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js"></script>
+<script>
+// Draws every <pre class="dg"> with Mermaid, coloured from the page's theme tokens, and redraws
+// when the viewer's theme changes. If Mermaid can't load, the diagram source stays visible.
+(function () {
+  if (!window.mermaid) return;
+  var blocks = Array.prototype.slice.call(document.querySelectorAll("pre.dg"));
+  var sources = blocks.map(function (b) { return b.textContent; });
+  var run = 0;
+
+  function token(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function isDark() {
+    var t = document.documentElement.getAttribute("data-theme");
+    if (t) return t === "dark";
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+
+  async function draw() {
+    var mine = ++run;
+    var c = {
+      panel: token("--panel"), ink: token("--ink"), muted: token("--muted"), rule: token("--rule"),
+      accent: token("--accent"), soft: token("--accent-soft"), code: token("--code-bg"), bg: token("--bg")
+    };
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "strict",
+      theme: "base",
+      flowchart: { htmlLabels: true, curve: "basis" },
+      themeVariables: {
+        darkMode: isDark(),
+        fontFamily: "IBM Plex Sans, -apple-system, Segoe UI, sans-serif",
+        fontSize: "14px",
+        background: c.panel,
+        primaryColor: c.soft, primaryTextColor: c.ink, primaryBorderColor: c.accent,
+        secondaryColor: c.code, secondaryTextColor: c.ink, secondaryBorderColor: c.rule,
+        tertiaryColor: c.bg, tertiaryTextColor: c.ink, tertiaryBorderColor: c.rule,
+        lineColor: c.muted, textColor: c.ink, mainBkg: c.soft, nodeBorder: c.accent,
+        clusterBkg: c.bg, clusterBorder: c.rule, titleColor: c.ink,
+        edgeLabelBackground: c.panel,
+        actorBkg: c.soft, actorBorder: c.accent, actorTextColor: c.ink, actorLineColor: c.muted,
+        signalColor: c.ink, signalTextColor: c.ink, labelBoxBkgColor: c.soft,
+        labelBoxBorderColor: c.accent, labelTextColor: c.ink, loopTextColor: c.ink,
+        noteBkgColor: c.code, noteTextColor: c.ink, noteBorderColor: c.rule,
+        activationBkgColor: c.code, activationBorderColor: c.accent, sequenceNumberColor: c.panel
+      }
+    });
+    for (var i = 0; i < blocks.length; i++) {
+      if (mine !== run) return;
+      var pre = blocks[i];
+      var out = pre.nextElementSibling;
+      if (!out || !out.classList.contains("dg-out")) {
+        out = document.createElement("div");
+        out.className = "dg-out";
+        out.setAttribute("role", "img");
+        pre.parentNode.insertBefore(out, pre.nextSibling);
+      }
+      try {
+        var r = await mermaid.render("dg" + mine + "x" + i, sources[i]);
+        if (mine !== run) return;
+        out.innerHTML = r.svg;
+        pre.hidden = true;
+        out.hidden = false;
+      } catch (e) {
+        pre.hidden = false;
+        out.hidden = true;
+      }
+    }
+  }
+
+  draw();
+  if (window.matchMedia) {
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    if (mq.addEventListener) mq.addEventListener("change", draw);
+  }
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+})();
+</script>

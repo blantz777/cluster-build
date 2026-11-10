@@ -1,0 +1,14 @@
+// Aggregate tasks over every included build (see settings.gradle).
+tasks.register('checkAll') {
+    group = 'verification'
+    description = 'Runs check in every repo of the cluster.'
+    dependsOn gradle.includedBuilds.collect { it.task(':check') }
+}
+
+tasks.register('publishLibraries') {
+    group = 'publishing'
+    description = 'Publishes the shared libraries to mavenLocal, for building a repo on its own.'
+    dependsOn gradle.includedBuilds
+        .findAll { it.name in ['mcp-api', 'mcpclient', 'mcpserver', 'frontend-protocols', 'rag-common', 'cloud-chat'] }
+        .collect { it.task(':publishToMavenLocal') }
+}
