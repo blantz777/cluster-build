@@ -27,7 +27,7 @@ it a second time when working in cluster-build. To restore: copy it back to `~/g
 | [Ai-router](Ai-router/CLAUDE.md) | The router — routes all AI client traffic to cluster nodes, RAG, MCP tools, skills, plugins | Java app (Spring Boot) |
 | [git-agent](git-agent/CLAUDE.md) | Autonomous coding agent exposed as MCP tools | Java app (Spring Boot, port 8082) |
 | [ingest-watcher](ingest-watcher/CLAUDE.md) | Parses + embeds + upserts documents into Qdrant for RAG | Java app (Spring Boot) |
-| [spock](spock/README.md) | Chat web app (React) + saved-conversation API; talks to the router's OpenAI API | Java app (Spring Boot, port 8083) |
+| [spock](spock/README.md) | Chat web app (React) + saved-conversation API; talks to the router's OpenAI API. Coding: file attachments, side-by-side diffs, projects (repo + branch read through git-agent via the router's `/mcp`), "Apply to branch" (git-agent `git_apply_files`) | Java app (Spring Boot, port 8083) |
 | [mealie-helper](mealie-helper/README.md) | Recipe Helper page + API: recipes from videos (yt-dlp, Whisper, vision), websites or a description into Mealie; was the router's `/mealie` | Java app (Spring Boot, port 8084) |
 | [reranker](reranker/README.md) | Cross-encoder reranker server (MPS), TEI-compatible `/rerank` | Python (FastAPI) |
 | [build-logic](build-logic/README.md) | `lantz.app-conventions` Gradle plugin for the apps (Java 21, Spotless, PMD ruleset, JaCoCo 95% gate) | Gradle included build |
