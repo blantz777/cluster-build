@@ -22,7 +22,7 @@ it a second time when working in cluster-build. To restore: copy it back to `~/g
 | [mcpserver](mcpserver/CLAUDE.md) | MCP server library — Streamable HTTP + stdio transport, JSON-RPC 2.0 | Java lib `com.lantz:mcpserver:2.1.0` |
 | [rag-common](rag-common/README.md) | Qdrant RAG contract shared by writer and reader: payload keys, embedding model + splitter, payload decoder, searcher, collection check | Java lib `com.lantz:rag-common:1.0.0` |
 | [cloud-chat](cloud-chat/README.md) | Framework-free chat clients: OpenAI-compatible `/chat/completions` and Anthropic Messages (`CloudChatProvider`, `CloudChatRequest`, `ChatTurn`, `CloudHttp`) | Java lib `com.lantz:cloud-chat:1.0.0` |
-| [frontend-protocols](frontend-protocols/CLAUDE.md) | Wire-format protocol library — Anthropic/OpenAI/Ollama/Gemini translation | Java lib `com.lantz:frontend-protocols:3.3.0` |
+| [frontend-protocols](frontend-protocols/CLAUDE.md) | Wire-format protocol library — Anthropic/OpenAI/Ollama/Gemini translation | Java lib `com.lantz:frontend-protocols:3.3.1` |
 | [mcpsample](mcpsample/CLAUDE.md) | Reference MCP server (weather tool); bundled into Ai-router | Java app |
 | [Ai-router](Ai-router/CLAUDE.md) | The router — routes all AI client traffic to cluster nodes, RAG, MCP tools, skills, plugins | Java app (Spring Boot) |
 | [git-agent](git-agent/CLAUDE.md) | Autonomous coding agent exposed as MCP tools | Java app (Spring Boot, port 8082) |
@@ -124,9 +124,14 @@ Pro node. Hardware history is in `Ai-router/documentation/HISTORY.md`.
   (google-java-format, auto-applied on compile), PMD 7.3.0, and JaCoCo coverage verification at
   **LINE ≥ 0.95 AND BRANCH ≥ 0.95**, wired into `./gradlew check`. `bootJar`/`build` alone skips
   these on libraries that only publish; run `check` explicitly to enforce them.
-- **LangChain4j `1.21.0`** — pinned via BOM in Ai-router, git-agent, and ingest-watcher; `mcpclient`
+- **Jackson `2.21.8`** — the libraries' `jacksonVersion` (cloud-chat, mcp-api, mcpclient, mcpserver,
+  frontend-protocols) and, for every Spring Boot app, `ext['jackson-bom.version']` in
+  `build-logic`'s `lantz.app-conventions`, overriding Boot 3.5.16's managed 2.21.4 (affected by the
+  2026-10 jackson-core/databind DoS advisories, fixed in 2.21.7). Keep the two equal; drop the
+  override once Boot manages 2.21.7+.
+- **LangChain4j `1.23.0`** — pinned via BOM in Ai-router, git-agent, and ingest-watcher; `mcpclient`
   pins `langchain4j-mcp` directly (not through a BOM) and must track that artifact's separate beta
-  version line (`1.21.0-beta31` for this release) rather than the plain BOM version — see
+  version line (`1.23.0-beta33` for this release) rather than the plain BOM version — see
   `mcpclient/CLAUDE.md`'s "MCP protocol version compatibility" section. mcpserver is built on the
   official MCP Java SDK (`io.modelcontextprotocol.sdk:mcp-core` 2.1.0), which negotiates
   2025-03-26 / 2025-06-18 / 2025-11-25 over HTTP (stdio also 2024-11-05). Keep Ai-router and ingest-watcher on the
