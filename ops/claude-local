@@ -1,0 +1,45 @@
+#!/bin/bash
+# claude-local — Claude Code on the cluster's local models (brainiac by default), through the router.
+#
+#   claude-local                       interactive session in the current directory
+#   claude-local -p "fix the tests"    one-shot, like claude -p
+#   CLAUDE_LOCAL_MODEL=coder claude-local
+#
+# Install: ln -s ~/git/ai/cluster-build/ops/claude-local ~/bin/claude-local
+#
+# Why each setting (measured 2026-11-11/12, see Ai-router/documentation/pending/
+# Claude_Code_Frontend_Design.md):
+#  - No MCP servers and six tools: Claude Code's default request is ~32k tokens before any work
+#    (27k of it tool descriptions); this keeps it to ~4.7k, leaving the window for the task.
+#  - Claude Code compacts once the prompt passes (window − max output − ~13k). With the real 32k
+#    window and its default 32k output reservation that is ~1.5k: it would compact every turn. So
+#    output is capped at the router's num-predict (8192) and the window it is told is the real one
+#    plus 10k, which puts compaction at ~real − output − 3k (≈ 21.5k of 32k). The router reports
+#    each prompt's real token count (usage.input_tokens), which is what Claude Code compares.
+#  - Background jobs (titles, the permission classifier) go to the small fast model.
+# Extra arguments pass straight to claude; a later --mcp-config adds servers (Mode B).
+
+set -euo pipefail
+
+ROUTER="${CLAUDE_LOCAL_URL:-http://defiant.blantz.net:8080}"
+MODEL="${CLAUDE_LOCAL_MODEL:-brainiac}"
+WINDOW="${CLAUDE_LOCAL_CONTEXT:-32768}"   # the model's real num_ctx (cluster.num-ctx.<role>)
+OUTPUT="${CLAUDE_LOCAL_OUTPUT:-8192}"     # cluster.tools.native.num-predict
+TOOLS="${CLAUDE_LOCAL_TOOLS:-Bash,Read,Write,Edit,Glob,Grep}"
+
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/claude-local"
+EMPTY_MCP="$CONFIG_DIR/empty-mcp.json"
+if [[ ! -f "$EMPTY_MCP" ]]; then
+  mkdir -p "$CONFIG_DIR"
+  echo '{"mcpServers":{}}' > "$EMPTY_MCP"
+fi
+
+exec env \
+  ANTHROPIC_BASE_URL="$ROUTER" \
+  ANTHROPIC_API_KEY="${ANTHROPIC_API_KEY_LOCAL:-local}" \
+  ANTHROPIC_DEFAULT_HAIKU_MODEL=fast \
+  CLAUDE_CODE_MAX_OUTPUT_TOKENS="$OUTPUT" \
+  CLAUDE_CODE_MAX_CONTEXT_TOKENS="$((WINDOW + 10000))" \
+  claude --model "$MODEL" \
+    --strict-mcp-config --mcp-config "$EMPTY_MCP" \
+    --tools "$TOOLS" "$@"

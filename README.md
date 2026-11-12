@@ -6,6 +6,7 @@ The umbrella build and shared tooling for the private AI cluster repos in `~/git
 - `check-all.sh` and the git hooks (pre-push check, post-commit code re-index);
 - the canonical cluster topology file, `config/cluster.properties`;
 - the shared launchd restart script, `ops/restart-service.sh`;
+- `ops/claude-local`, which runs Claude Code on the cluster's local models through the router;
 - `workspace-CLAUDE.md`, the versioned copy of `~/git/ai/CLAUDE.md` (the workspace map Claude Code
   reads), since `~/git/ai` isn't a repo. Copy it here whenever the original changes;
 - the architecture overview of the whole cluster, `docs/private-ai-cluster.html`: hosts, request
@@ -86,3 +87,37 @@ How it restarts depends on how the service is installed:
 
 It then waits for the old process to exit and for the health URL to answer (180 s by default; set
 `RESTART_TIMEOUT` to change it). Redirect its output to a file rather than piping it.
+
+## ops/claude-local
+
+Runs Claude Code with the router as its backend and a local model (brainiac, `gpt-oss:120b`, by
+default) doing all the work. Nothing leaves the LAN.
+
+```bash
+ln -s ~/git/ai/cluster-build/ops/claude-local ~/bin/claude-local   # once
+claude-local                                   # interactive, in the current directory
+claude-local -p "add a test for Parser and run the build"
+CLAUDE_LOCAL_MODEL=coder claude-local          # another role alias or served model
+```
+
+It keeps Claude Code's request small: no MCP servers, and only the Bash, Read, Write, Edit, Glob
+and Grep tools. That brings the request from about 32k tokens to about 4.7k. It also caps output at
+8192 tokens and tells Claude Code a window 10k larger than the model's real 32k. Claude Code
+compacts once the prompt passes the window minus the output cap minus about 13k. With these
+settings that happens at about 21.5k, which leaves room for a full answer in the real window.
+
+The router reports each prompt's real token count, so Claude Code knows when to compact. When a
+model refuses an over-long prompt, the router returns Anthropic's "prompt is too long" error.
+
+Environment overrides:
+
+| Variable | Default |
+|---|---|
+| `CLAUDE_LOCAL_URL` | `http://defiant.blantz.net:8080` |
+| `CLAUDE_LOCAL_MODEL` | `brainiac` |
+| `CLAUDE_LOCAL_CONTEXT` | `32768` (the model's real `num_ctx`) |
+| `CLAUDE_LOCAL_OUTPUT` | `8192` (the router's `cluster.tools.native.num-predict`) |
+| `CLAUDE_LOCAL_TOOLS` | `Bash,Read,Write,Edit,Glob,Grep` |
+
+Keep Claude Code's permission prompts on with local models. The measurements and design are in
+`Ai-router/documentation/pending/Claude_Code_Frontend_Design.md`.

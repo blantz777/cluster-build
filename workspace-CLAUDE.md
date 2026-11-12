@@ -22,7 +22,7 @@ it a second time when working in cluster-build. To restore: copy it back to `~/g
 | [mcpserver](mcpserver/CLAUDE.md) | MCP server library — Streamable HTTP + stdio transport, JSON-RPC 2.0 | Java lib `com.lantz:mcpserver:2.1.0` |
 | [rag-common](rag-common/README.md) | Qdrant RAG contract shared by writer and reader: payload keys, embedding model + splitter, payload decoder, searcher, collection check | Java lib `com.lantz:rag-common:1.0.0` |
 | [cloud-chat](cloud-chat/README.md) | Framework-free chat clients: OpenAI-compatible `/chat/completions` and Anthropic Messages (`CloudChatProvider`, `CloudChatRequest`, `ChatTurn`, `CloudHttp`) | Java lib `com.lantz:cloud-chat:1.0.0` |
-| [frontend-protocols](frontend-protocols/CLAUDE.md) | Wire-format protocol library — Anthropic/OpenAI/Ollama/Gemini translation | Java lib `com.lantz:frontend-protocols:3.2.0` |
+| [frontend-protocols](frontend-protocols/CLAUDE.md) | Wire-format protocol library — Anthropic/OpenAI/Ollama/Gemini translation | Java lib `com.lantz:frontend-protocols:3.3.0` |
 | [mcpsample](mcpsample/CLAUDE.md) | Reference MCP server (weather tool); bundled into Ai-router | Java app |
 | [Ai-router](Ai-router/CLAUDE.md) | The router — routes all AI client traffic to cluster nodes, RAG, MCP tools, skills, plugins | Java app (Spring Boot) |
 | [git-agent](git-agent/CLAUDE.md) | Autonomous coding agent exposed as MCP tools | Java app (Spring Boot, port 8082) |
