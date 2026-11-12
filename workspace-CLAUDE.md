@@ -30,7 +30,7 @@ it a second time when working in cluster-build. To restore: copy it back to `~/g
 | [spock](spock/README.md) | Chat web app (React) + saved-conversation API; talks to the router's OpenAI API. Coding: file attachments, side-by-side diffs, projects (repo + branch read through git-agent via the router's `/mcp`), "Apply to branch" (git-agent `git_apply_files`) | Java app (Spring Boot, port 8083) |
 | [mealie-helper](mealie-helper/README.md) | Recipe Helper page + API: recipes from videos (yt-dlp, Whisper, vision), websites or a description into Mealie; was the router's `/mealie` | Java app (Spring Boot, port 8084) |
 | [reranker](reranker/README.md) | Cross-encoder reranker server (MPS), TEI-compatible `/rerank` | Python (FastAPI) |
-| [build-logic](build-logic/README.md) | `lantz.app-conventions` Gradle plugin for the apps (Java 21, Spotless, PMD ruleset, JaCoCo 95% gate) | Gradle included build |
+| [build-logic](build-logic/README.md) | `lantz.app-conventions` Gradle plugin for the apps (Java 27, Spotless, PMD ruleset, JaCoCo 95% gate) | Gradle included build |
 | [cluster-build](cluster-build/README.md) | Umbrella composite build, `check-all.sh`, pre-push hook, canonical `config/cluster.properties` | Gradle composite |
 
 ## Dependency graph
@@ -112,7 +112,11 @@ Pro node. Hardware history is in `Ai-router/documentation/HISTORY.md`.
 
 ## Shared conventions
 
-- **Java 21** toolchain across all Java projects; Spring Boot 3.5.16 for the six applications
+- **Java 27** (Corretto 27.0.1) across all Java projects, built with Gradle 9.9.1. Java 27 needs at
+  least Gradle 9.8, Spotless 8.10 (google-java-format 1.36), PMD 7.29 and Lombok 1.18.48. Builds
+  and the launchd services on defiant use SDKMAN's `current` JDK, which must be 27; ingest-watcher
+  on mini3 runs `/usr/bin/java`, which picks the newest JDK in `/Library/Java/JavaVirtualMachines`.
+  Spring Boot 3.5.16 for the six applications
   (Ai-router, git-agent, mcpsample, ingest-watcher, spock, mealie-helper); the six libraries
   (mcp-api, mcpclient, mcpserver, rag-common, cloud-chat, frontend-protocols) are plain
   `java-library` (some take Spring Boot as `compileOnly` for auto-configuration).
@@ -121,7 +125,7 @@ Pro node. Hardware history is in `Ai-router/documentation/HISTORY.md`.
 - **Package root `com.lantz.*`** — the shared tool model is `com.lantz.mcp.api` in the `mcp-api`
   artifact.
 - **Quality gates** (every Java repo): Spotless
-  (google-java-format, auto-applied on compile), PMD 7.3.0, and JaCoCo coverage verification at
+  (google-java-format, auto-applied on compile), PMD 7.29.0, and JaCoCo coverage verification at
   **LINE ≥ 0.95 AND BRANCH ≥ 0.95**, wired into `./gradlew check`. `bootJar`/`build` alone skips
   these on libraries that only publish; run `check` explicitly to enforce them.
 - **Jackson `2.21.8`** — the libraries' `jacksonVersion` (cloud-chat, mcp-api, mcpclient, mcpserver,
