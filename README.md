@@ -98,6 +98,7 @@ ln -s ~/git/ai/cluster-build/ops/claude-local ~/bin/claude-local   # once
 claude-local                                   # interactive, in the current directory
 claude-local -p "add a test for Parser and run the build"
 CLAUDE_LOCAL_MODEL=coder claude-local          # another role alias or served model
+claude-local --cluster                         # Mode B: plus git-agent, web and code search
 ```
 
 It keeps Claude Code's request small: no MCP servers, and only the Bash, Read, Write, Edit, Glob
@@ -118,6 +119,31 @@ Environment overrides:
 | `CLAUDE_LOCAL_CONTEXT` | `32768` (the model's real `num_ctx`) |
 | `CLAUDE_LOCAL_OUTPUT` | `8192` (the router's `cluster.tools.native.num-predict`) |
 | `CLAUDE_LOCAL_TOOLS` | `Bash,Read,Write,Edit,Glob,Grep` |
+| `CLAUDE_LOCAL_MCP_OUTPUT` | `8000` (`MAX_MCP_OUTPUT_TOKENS`: a larger MCP result is saved to a file) |
+| `CLAUDE_LOCAL_CLUSTER_SKIP` | `generate_image,get_weather_forecast,create_app` (router tools `--cluster` leaves out) |
+
+### Mode B: `--cluster`
+
+`--cluster` adds the router's MCP server (`/mcp`, as `private-cluster`): git-agent's tools
+(`review_file`, `add_unit_tests`, `fix_issue`, `generate_with_plan`, the `git_*` tools…), plus
+`web_search`, `fetch_page` and `search_code`. The local model can then hand the long, multi-model
+jobs to git-agent.
+
+- **They work on the git server, not this folder.** Every git-agent tool takes a ref such as
+  `spock:master:src/main/java/…/Foo.java`. The launcher tells the model this folder's repo (the
+  origin URL's name) and branch. Push your work before asking for a review of it; results come
+  back as `git-agent/…` branches.
+- **Long calls.** The server entry has `"timeout": 3600000`. Claude Code otherwise aborts an MCP
+  call that sends nothing for 5 minutes, and git-agent sends no progress (SSE keepalives don't
+  count). `generate_with_plan` can run 30 minutes.
+- **Cost.** The 13 tools add about 5.3k tokens to every request on brainiac, leaving about 12k
+  before compaction. Leave out more with `CLAUDE_LOCAL_CLUSTER_SKIP`.
+- **Large results.** A tool result over 8,000 tokens is saved to a file, which the model reads
+  with `Read` (a 7-file `deep_code_review` returns ~38k characters, about 9k tokens). brainiac
+  doesn't refuse an over-long prompt, so without the cap a 25-file review would silently overflow
+  the 32k window. Ask for narrow refs: a package rather than the whole repo.
+- **Permissions.** Nothing is allow-listed: approve each git-agent call: a run can take many minutes,
+  and `fix_issue`, `add_unit_tests`, `generate_with_plan` and `git_apply_files` push a branch.
 
 Keep Claude Code's permission prompts on with local models. The measurements and design are in
 `Ai-router/documentation/pending/Claude_Code_Frontend_Design.md`.

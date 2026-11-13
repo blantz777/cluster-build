@@ -3,6 +3,7 @@
 #
 #   claude-local                       interactive session in the current directory
 #   claude-local -p "fix the tests"    one-shot, like claude -p
+#   claude-local --cluster             Mode B: also the router's MCP tools (git-agent, search)
 #   CLAUDE_LOCAL_MODEL=coder claude-local
 #
 # Install: ln -s ~/git/ai/cluster-build/ops/claude-local ~/bin/claude-local
@@ -17,7 +18,27 @@
 #    plus 10k, which puts compaction at ~real − output − 3k (≈ 21.5k of 32k). The router reports
 #    each prompt's real token count (usage.input_tokens), which is what Claude Code compares.
 #  - Background jobs (titles, the permission classifier) go to the small fast model.
-# Extra arguments pass straight to claude; a later --mcp-config adds servers (Mode B).
+#
+# --cluster (Mode B, 2026-11-12) adds the router's /mcp server as `private-cluster`:
+#  - "timeout": 3600000 per server. Claude Code aborts an MCP call that sends no response or
+#    progress for its idle timeout (CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT, 5 min for HTTP); SSE
+#    keepalive comments don't count, progress notifications do, and a per-server "timeout"
+#    replaces the idle limit. git-agent's generate_with_plan can run 30 minutes and sends no
+#    progress, so the timeout is what keeps such calls alive.
+#  - generate_image, get_weather_forecast and create_app are left out (no use in a repo). The 13
+#    left add ~5.3k tokens on brainiac (first prompt 9.6k instead of 4.2k), leaving ~12k before
+#    compaction; drop more with CLAUDE_LOCAL_CLUSTER_SKIP (comma-separated tool names).
+#  - git-agent's tools work on the git server's copy of a branch (refs like repo:branch:path), not
+#    on this folder, so the system prompt gets a short note naming this folder's repo and branch,
+#    and saying that the review tools' critics review a proposed rewrite, not the current file
+#    (brainiac otherwise reported the proposal's flaws as the file's).
+#  - Nothing is allow-listed: git-agent's tools run for minutes and push branches, so each call
+#    keeps Claude Code's permission prompt.
+#  - MAX_MCP_OUTPUT_TOKENS=8000: a larger tool result (deep_code_review returns ~5.5k characters per
+#    file, up to 25 files) is saved to a file that the model reads with Read, instead of landing in
+#    the prompt whole. brainiac's engine doesn't refuse an over-long prompt, so an uncapped 25-file
+#    report would silently overflow the 32k window. 9.6k base + 8k stays under compaction (~21.5k).
+# Other arguments pass straight to claude.
 
 set -euo pipefail
 
@@ -26,12 +47,46 @@ MODEL="${CLAUDE_LOCAL_MODEL:-brainiac}"
 WINDOW="${CLAUDE_LOCAL_CONTEXT:-32768}"   # the model's real num_ctx (cluster.num-ctx.<role>)
 OUTPUT="${CLAUDE_LOCAL_OUTPUT:-8192}"     # cluster.tools.native.num-predict
 TOOLS="${CLAUDE_LOCAL_TOOLS:-Bash,Read,Write,Edit,Glob,Grep}"
+CLUSTER_SKIP="${CLAUDE_LOCAL_CLUSTER_SKIP:-generate_image,get_weather_forecast,create_app}"
+MCP_OUTPUT="${CLAUDE_LOCAL_MCP_OUTPUT:-8000}"  # tokens; a larger MCP result is saved to a file
 
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/claude-local"
+mkdir -p "$CONFIG_DIR"
 EMPTY_MCP="$CONFIG_DIR/empty-mcp.json"
-if [[ ! -f "$EMPTY_MCP" ]]; then
-  mkdir -p "$CONFIG_DIR"
-  echo '{"mcpServers":{}}' > "$EMPTY_MCP"
+[[ -f "$EMPTY_MCP" ]] || echo '{"mcpServers":{}}' > "$EMPTY_MCP"
+
+CLUSTER=0
+ARGS=()
+for arg in "$@"; do
+  if [[ "$arg" == "--cluster" ]]; then CLUSTER=1; else ARGS+=("$arg"); fi
+done
+
+EXTRA=()
+if [[ "$CLUSTER" == 1 ]]; then
+  CLUSTER_MCP="$CONFIG_DIR/cluster-mcp.json"
+  printf '{"mcpServers":{"private-cluster":{"type":"http","url":"%s/mcp","timeout":3600000}}}\n' \
+    "$ROUTER" > "$CLUSTER_MCP"
+  EXTRA+=(--mcp-config "$CLUSTER_MCP")
+  SKIP=""
+  IFS=',' read -r -a SKIP_NAMES <<< "$CLUSTER_SKIP"
+  for name in ${SKIP_NAMES[@]+"${SKIP_NAMES[@]}"}; do
+    SKIP="${SKIP:+$SKIP,}mcp__private-cluster__$name"
+  done
+  [[ -n "$SKIP" ]] && EXTRA+=(--disallowedTools "$SKIP")
+  # The repo git-agent knows this folder as: the origin URL's last path segment, minus .git.
+  REPO=""
+  BRANCH=""
+  if ORIGIN="$(git remote get-url origin 2>/dev/null)"; then
+    REPO="$(basename "$ORIGIN" .git)"
+    BRANCH="$(git branch --show-current 2>/dev/null || true)"
+  fi
+  if [[ -n "$REPO" && -n "$BRANCH" ]]; then
+    HINT="The private-cluster git-agent tools work on the git server's copy of a branch, not on this folder: refs look like ${REPO}:${BRANCH}:path/to/File.java (this folder is repo ${REPO}, branch ${BRANCH}). They don't see uncommitted or unpushed changes; their results arrive as git-agent/... branches."
+  else
+    HINT="The private-cluster git-agent tools work on the git server's copy of a branch, not on local files: refs look like repo:branch:path/to/File.java. They don't see uncommitted or unpushed changes."
+  fi
+  HINT="$HINT review_file and deep_code_review return a coder's proposed rewrite (as a diff) followed by two critics' reviews of that rewrite: the critics' findings are about the proposed code, not the current file, so report them as such."
+  EXTRA+=(--append-system-prompt "$HINT")
 fi
 
 exec env \
@@ -40,6 +95,7 @@ exec env \
   ANTHROPIC_DEFAULT_HAIKU_MODEL=fast \
   CLAUDE_CODE_MAX_OUTPUT_TOKENS="$OUTPUT" \
   CLAUDE_CODE_MAX_CONTEXT_TOKENS="$((WINDOW + 10000))" \
+  MAX_MCP_OUTPUT_TOKENS="$MCP_OUTPUT" \
   claude --model "$MODEL" \
     --strict-mcp-config --mcp-config "$EMPTY_MCP" \
-    --tools "$TOOLS" "$@"
+    --tools "$TOOLS" ${EXTRA[@]+"${EXTRA[@]}"} ${ARGS[@]+"${ARGS[@]}"}
