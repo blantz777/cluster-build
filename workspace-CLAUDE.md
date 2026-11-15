@@ -99,7 +99,10 @@ release (`<home>/releases`, newest 3; on mini3 `~/ingest/releases`), the service
 `ops/smoke.sh <service>` checks it does its job (the router answers a chat on the fast model and lists
 git-agent's tools, Spock lists repos, ingest-watcher's staging is writable, …). A failed smoke test
 restarts the previous release and the deploy exits 1. `<repo>/deploy.sh --rollback` goes back one
-release, `--list` shows them. `cluster-build/deploy-all.sh [services]` runs one check-all, then deploys
+release, `--list` shows them. Each of those five repos also has a manual Forgejo Actions **deploy** workflow (Actions → deploy →
+Run workflow: deploy, rollback or list) that runs the same `deploy.sh` from CI's copy at that commit
+(`cluster-build/ops/ci/ci-deploy.sh`; it won't restart the router or git-agent during a git-agent
+tool run unless forced). `cluster-build/deploy-all.sh [services]` runs one check-all, then deploys
 git-agent → router → Spock → mealie-helper → ingest-watcher, stopping at the first failure
 (`cluster-build/README.md`, "Deploys").
 

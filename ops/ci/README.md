@@ -6,9 +6,17 @@ coverage gate for the repo and every repo depending on it, as the pre-push hook 
 shows on the commit and the branch in Forgejo (Actions tab). A passing push to a library's
 `master` also publishes that library's snapshot to the Forgejo Maven registry.
 
+The five services also have a **deploy** workflow, started by hand: the repo → Actions → deploy →
+**Run workflow** (choose deploy, rollback or list). It runs the repo's `deploy.sh` from CI's copy of
+the cluster at that commit, so a deploy goes through the same check-all, release, smoke test and
+automatic rollback as running `deploy.sh` yourself, without touching the `~/git/ai` checkouts.
+
 | File | What |
 |---|---|
 | `check.yml` | The workflow; a copy is each repo's `.forgejo/workflows/check.yml`. Edit here, then copy to all 15 |
+| `deploy.yml` | The deploy workflow (`workflow_dispatch`); a copy is `.forgejo/workflows/deploy.yml` in Ai-router, git-agent, spock, mealie-helper and ingest-watcher. Edit here, then copy to those five |
+| `ci-deploy.sh` | What a deploy runs: refuses to restart the router or git-agent while git-agent has a tool run in flight (unless **force**), updates the CI copy, runs `<repo>/deploy.sh` (or `--rollback` / `--list`) |
+| `ci-env.sh` | Sourced by both: JDK, Node, no Gradle daemon, and the CI copy synced to the commit |
 | `ci-check.sh` | What the job runs: updates the CI copy of the cluster, puts the repo at the pushed commit, runs `check-all.sh`, publishes a library snapshot |
 | `runner-config.yaml` | forgejo-runner config: label `defiant:host`, one job at a time, Forgejo over plain HTTP on :3000 |
 | `com.lantz.forgejo-runner.plist` | launchd system daemon running the runner as brian |
@@ -63,6 +71,10 @@ incremental.
   re-clones.
 - Run a check by hand, as the job does:
   `~/git/ai/cluster-build/ops/ci/ci-check.sh spock $(git -C ~/git/ai/spock rev-parse origin/master)`.
+- Deploy by hand as the job does:
+  `~/git/ai/cluster-build/ops/ci/ci-deploy.sh spock $(git -C ~/git/ai/spock rev-parse origin/master) deploy false`.
+  Deploys wait behind any checks in the queue (one job at a time), and their result is a
+  `deploy ok` / `deploy FAILED` line in `results.log`.
 - Re-run a failed job: the job's page in Forgejo → **Re-run**.
 - Results without a browser: every check appends a line (time, repo, commit, pass / FAIL, seconds)
   to `~/ai-env/ci/results.log`, plus a `published` (or `PUBLISH FAILED`) line after a library publish. The full output is on the job's page in Forgejo.
