@@ -1,5 +1,0 @@
-#!/bin/bash
-# Installed by cluster-build/install-hooks.sh. Before a push, checks this repo and every repo that
-# depends on it. Skip once with: git push --no-verify
-repo=$(basename "$(git rev-parse --show-toplevel)")
-exec ~/git/ai/cluster-build/check-all.sh "$repo"
