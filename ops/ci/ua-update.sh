@@ -92,6 +92,13 @@ if [[ -z $plugin ]]; then
   exit 3
 fi
 plugin=${plugin%/}
+# The plugin's scripts run on Node: the newest one Gradle downloaded for the frontends.
+node_bin=$(ls -d "$HOME"/.gradle/nodejs/node-v*/bin 2>/dev/null | sort -V | tail -1)
+if [[ -z $node_bin ]]; then
+  log "no Node under ~/.gradle/nodejs (built by Spock's or mealie-helper's build); skipped"
+  exit 3
+fi
+export PATH=$node_bin:$PATH
 
 log "$(wc -l <<<"$changed" | tr -d ' ') source files changed since ${last:0:7}; updating with Claude Code"
 start=$(date +%s)

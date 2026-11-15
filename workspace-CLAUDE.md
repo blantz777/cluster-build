@@ -30,7 +30,7 @@ it a second time when working in cluster-build. To restore: copy it back to `~/g
 | [spock](spock/README.md) | Chat web app (React) + saved-conversation API; talks to the router's OpenAI API. Coding: file attachments, side-by-side diffs, projects (repo + branch read through git-agent via the router's `/mcp`), "Apply to branch" (git-agent `git_apply_files`), a git-agent branches list with Delete (`git_for_each_ref`, `git_push_delete`) | Java app (Spring Boot, port 8083) |
 | [mealie-helper](mealie-helper/README.md) | Recipe Helper page + API: recipes from videos (yt-dlp, Whisper, vision), websites or a description into Mealie; was the router's `/mealie` | Java app (Spring Boot, port 8084) |
 | [reranker](reranker/README.md) | Cross-encoder reranker server (MPS), TEI-compatible `/rerank` | Python (FastAPI) |
-| [build-logic](build-logic/README.md) | `lantz.app-conventions` Gradle plugin for the apps (Java 27, Spotless, PMD ruleset, JaCoCo 95% gate) | Gradle included build |
+| [build-logic](build-logic/README.md) | `lantz.app-conventions` Gradle plugin for the apps (Java 27, Spotless, PMD ruleset, JaCoCo 95% gate); `lantz.frontend-conventions` (Spock, mealie-helper: npm with a pinned, downloaded Node) | Gradle included build |
 | [cluster-build](cluster-build/README.md) | Umbrella composite build, `check-all.sh`, post-commit hook, canonical `config/cluster.properties` | Gradle composite |
 
 ## Dependency graph

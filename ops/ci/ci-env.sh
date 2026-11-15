@@ -3,17 +3,15 @@
 # and the CI copy of the cluster in $CI_ROOT with every repo on origin/master except $repo, which
 # goes to $commit. Never the live ~/git/ai checkouts. Expects $repo, $commit, $CI_ROOT, $SERVER, $REPOS.
 
-# The runner's launchd environment has neither SDKMAN's JDK nor nvm's Node; set both here.
+# The runner's launchd environment has no SDKMAN JDK; set it here. Node needs no setup: Spock's and
+# mealie-helper's builds download a pinned Node (build-logic's lantz.frontend-conventions).
 export JAVA_HOME=$HOME/.sdkman/candidates/java/current
 export PATH=$JAVA_HOME/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
-export NVM_DIR=$HOME/.nvm
-# shellcheck disable=SC1091
-set +u; . "$NVM_DIR/nvm.sh" --no-use; nvm use --silent default; set -u
 # No Gradle daemon: a daemon started from this environment must not serve the user's own builds.
 export GRADLE_OPTS="-Dorg.gradle.daemon=false ${GRADLE_OPTS:-}"
 export GIT_TERMINAL_PROMPT=0
 
-echo "$(basename "$0" .sh): $repo @ $commit (java $(java -version 2>&1 | head -1 | cut -d'"' -f2), node $(node --version))"
+echo "$(basename "$0" .sh): $repo @ $commit (java $(java -version 2>&1 | head -1 | cut -d'"' -f2))"
 mkdir -p "$CI_ROOT"
 for r in $REPOS; do
   d=$CI_ROOT/$r

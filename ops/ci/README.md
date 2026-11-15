@@ -36,7 +36,8 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
    files (keeping ignored `build/`, `node_modules/`, `.gradle/` so builds stay incremental), and
    runs `check-all.sh <repo>`. A push to `build-logic` or `cluster-build` checks everything.
 4. It sets its own environment, since launchd gives the runner almost none: SDKMAN's `current`
-   JDK, nvm's default Node, no Gradle daemon (a daemon started from the job's environment must not
+   JDK and no Gradle daemon (Node comes from the builds themselves: build-logic's
+   `lantz.frontend-conventions` downloads a pinned Node) (a daemon started from the job's environment must not
    serve your own builds; the npm pushes failed that way once). reranker's tests use the live
    `reranker/.venv` through a symlink.
 5. If the check passed, the repo is one of the six libraries (mcp-api, mcpclient, mcpserver,
