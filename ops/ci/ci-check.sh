@@ -28,16 +28,28 @@ fi
 
 # Each result is also appended to $CI_ROOT/../results.log (time, repo, commit, exit code, seconds),
 # so it can be read on defiant without signing in to Forgejo.
+# Only what the push can affect (ci-scope.sh): nothing for docs, notes and CI scripts; the apps for
+# build-logic's app conventions, Spock and mealie-helper for its frontend conventions; the repo and
+# its dependents otherwise; the whole cluster for cluster-build's build files.
+scope=$("$(dirname "$0")/ci-scope.sh" "$repo" "$CI_ROOT/$repo" "$commit")
+echo "ci-check: scope: $scope"
 start=$(date +%s)
 set +e
-case $repo in
-  build-logic | cluster-build) "$CI_ROOT/cluster-build/check-all.sh" ;;
-  *) "$CI_ROOT/cluster-build/check-all.sh" "$repo" ;;
+case $scope in
+  none) true ;;
+  all) "$CI_ROOT/cluster-build/check-all.sh" ;;
+  *) # shellcheck disable=SC2086
+    "$CI_ROOT/cluster-build/check-all.sh" $scope ;;
 esac
 rc=$?
-printf '%s\t%s\t%s\t%s\t%ss\n' "$(date '+%F %T')" "$repo" "${commit:0:7}" \
-  "$([[ $rc -eq 0 ]] && echo pass || echo "FAIL rc=$rc")" "$(($(date +%s) - start))" \
-  >> "$CI_ROOT/../results.log"
+if [[ $scope == none ]]; then
+  result="pass (no build change)"
+else
+  result=$([[ $rc -eq 0 ]] && echo pass || echo "FAIL rc=$rc")
+fi
+printf '%s\t%s\t%s\t%s\t%ss\n' "$(date '+%F %T')" "$repo" "${commit:0:7}" "$result" \
+  "$(($(date +%s) - start))" >> "$CI_ROOT/../results.log"
+[[ $scope == none ]] && exit 0 # nothing built: nothing to publish, no .ua to refresh
 
 # A library that passed on master is published as its snapshot to the ai organization's Maven
 # registry on Forgejo, where standalone builds (git-agent's build checks, other machines) get it.

@@ -19,6 +19,7 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
 | `ci-deploy.sh` | What a deploy runs: refuses to restart the router or git-agent while git-agent has a tool run in flight (unless **force**), updates the CI copy, runs `<repo>/deploy.sh` (or `--rollback` / `--list`) |
 | `ua-update.sh` | Refreshes one repo's understand-anything graph (`.ua`, not in git) with Claude Code headless and copies it to `~/git/ai/<repo>/.ua` |
 | `ua-worker.sh`, `com.lantz.ua-worker.plist` | The `.ua` worker: takes the repos `ci-check.sh` queued and runs `ua-update.sh` for each, outside the runner |
+| `ci-scope.sh` | Decides what a check builds, from the files changed since the last commit CI passed for the repo |
 | `ci-env.sh` | Sourced by both: JDK, Node, no Gradle daemon, and the CI copy synced to the commit |
 | `ci-check.sh` | What the job runs: updates the CI copy of the cluster, puts the repo at the pushed commit, runs `check-all.sh`, publishes a library snapshot |
 | `runner-config.yaml` | forgejo-runner config: label `defiant:host`, one job at a time, Forgejo over plain HTTP on :3000 |
@@ -76,6 +77,21 @@ mkdir -p ~/ai-env/ci/ua-queue.d
 cp ~/git/ai/cluster-build/ops/ci/com.lantz.ua-worker.plist ~/Library/LaunchAgents/
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.lantz.ua-worker.plist
 ```
+
+**What a check builds** (`ci-scope.sh`, since 2026-11-15). The push is compared with the last
+commit CI passed for that repo (in `results.log`):
+
+| The push changes | Checked |
+|---|---|
+| only docs and notes (`*.md`, `docs/`, `documentation/`, `.forgejo/`, `.gitignore`, `.ua/`, `.DS_Store`), a service's `deploy.sh` / `restart.sh` / `run.sh`, `deploy/`, `scripts/`; in cluster-build also `ops/`, `hooks/`, `config/`, `install-hooks.sh`, `deploy-all.sh` | nothing: `pass (no build change)` at once, no publish, no `.ua` refresh |
+| build-logic's `lantz.frontend-conventions` only | Spock and mealie-helper |
+| anything else in build-logic | the six apps (not the libraries or reranker, which don't use it) |
+| anything else in cluster-build (`settings.gradle`, `build.gradle`, `check-all.sh`, the wrapper) | the whole cluster |
+| anything else in another repo | that repo and the repos depending on it (`check-all.sh <repo>`) |
+
+With no earlier pass to compare with, or one the push doesn't descend from (a pull request off an
+older `master`), a repo gets its usual check. A **deploy** skips `deploy.sh`'s own checks when CI
+already passed that commit (`SKIP_CHECKS=1`); otherwise it checks first, as before.
 
 ## Install (once)
 

@@ -49,6 +49,13 @@ fi
 # shellcheck source=ci-env.sh
 . "$(dirname "$0")/ci-env.sh"
 
+# A deploy re-runs the repo's checks (deploy.sh), unless CI already passed this very commit.
+if [[ $action == deploy ]] && awk -F'\t' -v r="$repo" -v c="${commit:0:7}" \
+  '$2 == r && $3 == c && $4 ~ /^pass/ {f = 1} END {exit !f}' "$CI_ROOT/../results.log" 2>/dev/null; then
+  echo "ci-deploy.sh: CI already passed $repo at ${commit:0:7}; deploying without re-running the checks"
+  export SKIP_CHECKS=1
+fi
+
 start=$(date +%s)
 set +e
 # shellcheck disable=SC2086
