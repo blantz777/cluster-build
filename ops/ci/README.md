@@ -3,12 +3,13 @@
 Every push to a cluster repo on Forgejo (any branch, git-agent's proposal branches included) and
 every pull request runs that repo's `check-all.sh` on defiant: Spotless, PMD, tests and the 95%
 coverage gate for the repo and every repo depending on it, as the pre-push hook does. The result
-shows on the commit and the branch in Forgejo (Actions tab).
+shows on the commit and the branch in Forgejo (Actions tab). A passing push to a library's
+`master` also publishes that library's snapshot to the Forgejo Maven registry.
 
 | File | What |
 |---|---|
 | `check.yml` | The workflow; a copy is each repo's `.forgejo/workflows/check.yml`. Edit here, then copy to all 15 |
-| `ci-check.sh` | What the job runs: updates the CI copy of the cluster, puts the repo at the pushed commit, runs `check-all.sh` |
+| `ci-check.sh` | What the job runs: updates the CI copy of the cluster, puts the repo at the pushed commit, runs `check-all.sh`, publishes a library snapshot |
 | `runner-config.yaml` | forgejo-runner config: label `defiant:host`, one job at a time, Forgejo over plain HTTP on :3000 |
 | `com.lantz.forgejo-runner.plist` | launchd system daemon running the runner as brian |
 | `install-runner.sh` | Writes the config and token, installs and starts the daemon |
@@ -28,6 +29,12 @@ shows on the commit and the branch in Forgejo (Actions tab).
    JDK, nvm's default Node, no Gradle daemon (a daemon started from the job's environment must not
    serve your own builds; the npm pushes failed that way once). reranker's tests use the live
    `reranker/.venv` through a symlink.
+5. If the check passed, the repo is one of the six libraries (mcp-api, mcpclient, mcpserver,
+   rag-common, cloud-chat, frontend-protocols) and the push is to `master`, it runs that library's
+   `publishAllPublicationsToForgejoRepository`, which publishes its `-SNAPSHOT` to
+   `http://synology.blantz.net:3000/api/packages/ai/maven` with the credentials in
+   `~/.gradle/gradle.properties`. A failed publish fails the job. Pull requests and other branches
+   are never published.
 
 A repo is checked against the other repos' `master`, so a change that needs commits in two repos
 fails until both are pushed; push the depended-on repo first (as the pre-push hook already
@@ -58,7 +65,7 @@ incremental.
   `~/git/ai/cluster-build/ops/ci/ci-check.sh spock $(git -C ~/git/ai/spock rev-parse origin/master)`.
 - Re-run a failed job: the job's page in Forgejo → **Re-run**.
 - Results without a browser: every check appends a line (time, repo, commit, pass / FAIL, seconds)
-  to `~/ai-env/ci/results.log`. The full output is on the job's page in Forgejo.
+  to `~/ai-env/ci/results.log`, plus a `published` (or `PUBLISH FAILED`) line after a library publish. The full output is on the job's page in Forgejo.
 - The runner runs whatever a pushed branch contains, on defiant, as brian. That is acceptable
   only because Forgejo has registration off and only your accounts can push; keep it that way.
 

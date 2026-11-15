@@ -27,13 +27,18 @@ own; this build just lets one command build them together.
 `../mcpserver`, `../frontend-protocols`, `../rag-common`, `../cloud-chat`, `../mcpsample`,
 `../Ai-router`, `../git-agent`, `../ingest-watcher`, `../spock`, `../mealie-helper`). Inside this
 build, Gradle substitutes every `com.lantz:*` dependency with the sibling's source. That means no
-`publishToMavenLocal` round trip, no build order to get right, and no stale library jar.
+publish round trip, no build order to get right, and no stale library jar.
 
 ```bash
 ./gradlew checkAll              # Spotless, PMD, tests and coverage in every Java repo
 ./gradlew :ai-router:bootJar    # any task of any included build
-./gradlew publishLibraries      # publish the six libraries to mavenLocal, to build one repo on its own
+./gradlew publishLibraries      # publish the six library snapshots to the Forgejo Maven registry
 ```
+
+A repo built on its own (outside this build) resolves `com.lantz:*` snapshots from the `ai` org's
+Maven registry on Forgejo (`http://synology.blantz.net:3000/api/packages/ai/maven`), with
+`forgejoMavenUser` and `forgejoMavenToken` from `~/.gradle/gradle.properties`. CI publishes a
+library's snapshot after a passing push to its master; `publishLibraries` is for doing it by hand.
 
 ## check-all.sh
 

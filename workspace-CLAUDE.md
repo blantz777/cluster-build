@@ -17,12 +17,12 @@ it a second time when working in cluster-build. To restore: copy it back to `~/g
 
 | Project | What it is | Type |
 |---|---|---|
-| [mcp-api](mcp-api/README.md) | Framework-free tool model: `ToolDefinition`, `ToolParameter` (typed), `ToolExecutor`, `ToolErrors` | Java lib `com.lantz:mcp-api:1.0.0` |
-| [mcpclient](mcpclient/CLAUDE.md) | MCP client library — connects to external MCP servers (stdio/HTTP), aggregates tools | Java lib `com.lantz:mcpclient:2.0.0` |
-| [mcpserver](mcpserver/CLAUDE.md) | MCP server library — Streamable HTTP + stdio transport, JSON-RPC 2.0 | Java lib `com.lantz:mcpserver:2.1.0` |
-| [rag-common](rag-common/README.md) | Qdrant RAG contract shared by writer and reader: payload keys, embedding model + splitter, payload decoder, searcher, collection check | Java lib `com.lantz:rag-common:1.0.0` |
-| [cloud-chat](cloud-chat/README.md) | Framework-free chat clients: OpenAI-compatible `/chat/completions` and Anthropic Messages (`CloudChatProvider`, `CloudChatRequest`, `ChatTurn`, `CloudHttp`) | Java lib `com.lantz:cloud-chat:1.0.0` |
-| [frontend-protocols](frontend-protocols/CLAUDE.md) | Wire-format protocol library — Anthropic/OpenAI/Ollama/Gemini translation | Java lib `com.lantz:frontend-protocols:3.3.1` |
+| [mcp-api](mcp-api/README.md) | Framework-free tool model: `ToolDefinition`, `ToolParameter` (typed), `ToolExecutor`, `ToolErrors` | Java lib `com.lantz:mcp-api:1.0.1-SNAPSHOT` |
+| [mcpclient](mcpclient/CLAUDE.md) | MCP client library — connects to external MCP servers (stdio/HTTP), aggregates tools | Java lib `com.lantz:mcpclient:2.0.1-SNAPSHOT` |
+| [mcpserver](mcpserver/CLAUDE.md) | MCP server library — Streamable HTTP + stdio transport, JSON-RPC 2.0 | Java lib `com.lantz:mcpserver:2.1.1-SNAPSHOT` |
+| [rag-common](rag-common/README.md) | Qdrant RAG contract shared by writer and reader: payload keys, embedding model + splitter, payload decoder, searcher, collection check | Java lib `com.lantz:rag-common:1.0.1-SNAPSHOT` |
+| [cloud-chat](cloud-chat/README.md) | Framework-free chat clients: OpenAI-compatible `/chat/completions` and Anthropic Messages (`CloudChatProvider`, `CloudChatRequest`, `ChatTurn`, `CloudHttp`) | Java lib `com.lantz:cloud-chat:1.0.1-SNAPSHOT` |
+| [frontend-protocols](frontend-protocols/CLAUDE.md) | Wire-format protocol library — Anthropic/OpenAI/Ollama/Gemini translation | Java lib `com.lantz:frontend-protocols:3.3.2-SNAPSHOT` |
 | [mcpsample](mcpsample/CLAUDE.md) | Reference MCP server (weather tool); bundled into Ai-router | Java app |
 | [Ai-router](Ai-router/CLAUDE.md) | The router — routes all AI client traffic to cluster nodes, RAG, MCP tools, skills, plugins | Java app (Spring Boot) |
 | [git-agent](git-agent/CLAUDE.md) | Autonomous coding agent exposed as MCP tools | Java app (Spring Boot, port 8082) |
@@ -50,14 +50,20 @@ The libraries (mcp-api, mcpclient, mcpserver, rag-common, cloud-chat, frontend-p
 publish on their own and keep a self-contained build file and PMD ruleset — they are meant to be
 reusable outside this cluster. The apps share build conventions through `build-logic`.
 
+The libraries are `-SNAPSHOT` versions published to the private `ai` org's Maven registry on Forgejo
+(`http://synology.blantz.net:3000/api/packages/ai/maven`). CI publishes a library's snapshot when a
+push to its master passes the check. Inside cluster-build Gradle uses their source; a repo built on
+its own resolves `com.lantz:*` from the registry (credentials `forgejoMavenUser` /
+`forgejoMavenToken` in `~/.gradle/gradle.properties`), never `~/.m2`.
+
 ## Building
 
 ```bash
 cd ~/git/ai/cluster-build
-./gradlew checkAll                 # check every repo, libraries from source (no mavenLocal)
+./gradlew checkAll                 # check every repo, libraries from source
 ./check-all.sh mcpserver           # one repo + everything that depends on it
 ./gradlew :ai-router:bootJar       # any task of any included build
-./gradlew publishLibraries         # refresh mavenLocal, for building a repo on its own
+./gradlew publishLibraries         # publish the library snapshots to the Forgejo Maven registry
 ./install-hooks.sh                 # per repo: pre-push runs check-all.sh; post-commit re-indexes code search
 ```
 

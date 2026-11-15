@@ -7,8 +7,8 @@ tasks.register('checkAll') {
 
 tasks.register('publishLibraries') {
     group = 'publishing'
-    description = 'Publishes the shared libraries to mavenLocal, for building a repo on its own.'
+    description = 'Publishes the shared libraries (snapshots) to the ai organization\'s Maven registry on Forgejo.'
     dependsOn gradle.includedBuilds
         .findAll { it.name in ['mcp-api', 'mcpclient', 'mcpserver', 'frontend-protocols', 'rag-common', 'cloud-chat'] }
-        .collect { it.task(':publishToMavenLocal') }
+        .collect { it.task(':publishAllPublicationsToForgejoRepository') }
 }

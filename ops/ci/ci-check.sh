@@ -62,4 +62,19 @@ rc=$?
 printf '%s\t%s\t%s\t%s\t%ss\n' "$(date '+%F %T')" "$repo" "${commit:0:7}" \
   "$([[ $rc -eq 0 ]] && echo pass || echo "FAIL rc=$rc")" "$(($(date +%s) - start))" \
   >> "$CI_ROOT/../results.log"
+
+# A library that passed on master is published as its snapshot to the ai organization's Maven
+# registry on Forgejo, where standalone builds (git-agent's build checks, other machines) get it.
+# Credentials: forgejoMavenUser / forgejoMavenToken in ~/.gradle/gradle.properties (the runner
+# runs as the same user). Pull requests and other branches are checked, never published.
+LIBRARIES="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat"
+if [[ $rc -eq 0 ]] && grep -qw -- "$repo" <<<"$LIBRARIES" &&
+  [[ $(git -C "$CI_ROOT/$repo" rev-parse HEAD) == $(git -C "$CI_ROOT/$repo" rev-parse origin/master) ]]; then
+  echo "ci-check: publishing $repo to the Forgejo Maven registry"
+  (cd "$CI_ROOT/cluster-build" &&
+    ./gradlew --console=plain -q ":$repo:publishAllPublicationsToForgejoRepository")
+  rc=$?
+  printf '%s\t%s\t%s\t%s\n' "$(date '+%F %T')" "$repo" "${commit:0:7}" \
+    "$([[ $rc -eq 0 ]] && echo published || echo "PUBLISH FAILED rc=$rc")" >> "$CI_ROOT/../results.log"
+fi
 exit $rc
