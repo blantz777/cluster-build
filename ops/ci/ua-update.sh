@@ -2,7 +2,8 @@
 # Refreshes one repo's understand-anything knowledge graph (.ua) after a green push to master,
 # with Claude Code headless running the plugin's own incremental update
 # (hooks/auto-update-prompt.md: unchanged structure costs no tokens; only files whose classes,
-# functions or imports changed are re-analysed). Called by ci-check.sh; never fails the CI job.
+# functions or imports changed are re-analysed). Run by ua-worker.sh (queued by ci-check.sh after a
+# green push to master), outside the CI runner.
 #   ua-update.sh <repo>
 # Works in CI's copy ($CI_ROOT/<repo>, at the pushed commit), whose .ua (ignored by git since
 # 2026-11-15) persists between runs; the first run seeds it from ~/git/ai/<repo>/.ua. The result is

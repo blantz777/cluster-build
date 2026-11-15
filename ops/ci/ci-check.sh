@@ -54,14 +54,13 @@ if [[ $rc -eq 0 ]] && grep -qw -- "$repo" <<<"$LIBRARIES" &&
     "$([[ $rc -eq 0 ]] && echo published || echo "PUBLISH FAILED rc=$rc")" >> "$CI_ROOT/../results.log"
 fi
 
-# After a green push to master, refresh the repo's understand-anything knowledge graph with Claude
-# Code headless (ua-update.sh); a failure is logged but doesn't fail the check.
+# After a green push to master, queue the repo's understand-anything knowledge graph refresh for the
+# .ua worker (ua-worker.sh, launchd com.lantz.ua-worker), which runs Claude Code headless outside the
+# runner, so later checks and deploys don't wait for it. Its result is a later .ua line here.
 if [[ $rc -eq 0 ]] &&
   [[ $(git -C "$CI_ROOT/$repo" rev-parse HEAD) == $(git -C "$CI_ROOT/$repo" rev-parse origin/master) ]]; then
-  ua_start=$(date +%s)
-  "$(dirname "$0")/ua-update.sh" "$repo"
-  case $? in 0) ua=".ua ok" ;; 3) ua=".ua skipped" ;; 4) ua=".ua needs /understand --full" ;; *) ua=".ua FAILED" ;; esac
-  printf '%s\t%s\t%s\t%s\t%ss\n' "$(date '+%F %T')" "$repo" "${commit:0:7}" "$ua" \
-    "$(($(date +%s) - ua_start))" >> "$CI_ROOT/../results.log"
+  echo "$repo" >> "$CI_ROOT/../ua-queue"
+  printf '%s\t%s\t%s\t%s\n' "$(date '+%F %T')" "$repo" "${commit:0:7}" ".ua queued" \
+    >> "$CI_ROOT/../results.log"
 fi
 exit $rc

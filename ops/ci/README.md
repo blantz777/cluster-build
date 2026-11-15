@@ -17,7 +17,8 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
 | `check.yml` | The workflow; a copy is each repo's `.forgejo/workflows/check.yml`. Edit here, then copy to all 15 |
 | `deploy.yml` | The deploy workflow (`workflow_dispatch`); a copy is `.forgejo/workflows/deploy.yml` in Ai-router, git-agent, spock, mealie-helper and ingest-watcher. Edit here, then copy to those five |
 | `ci-deploy.sh` | What a deploy runs: refuses to restart the router or git-agent while git-agent has a tool run in flight (unless **force**), updates the CI copy, runs `<repo>/deploy.sh` (or `--rollback` / `--list`) |
-| `ua-update.sh` | After a green push to `master`: refreshes the repo's understand-anything graph (`.ua`, not in git) with Claude Code headless and copies it to `~/git/ai/<repo>/.ua` |
+| `ua-update.sh` | Refreshes one repo's understand-anything graph (`.ua`, not in git) with Claude Code headless and copies it to `~/git/ai/<repo>/.ua` |
+| `ua-worker.sh`, `com.lantz.ua-worker.plist` | The `.ua` worker: takes the repos `ci-check.sh` queued and runs `ua-update.sh` for each, outside the runner |
 | `ci-env.sh` | Sourced by both: JDK, Node, no Gradle daemon, and the CI copy synced to the commit |
 | `ci-check.sh` | What the job runs: updates the CI copy of the cluster, puts the repo at the pushed commit, runs `check-all.sh`, publishes a library snapshot |
 | `runner-config.yaml` | forgejo-runner config: label `defiant:host`, one job at a time, Forgejo over plain HTTP on :3000 |
@@ -51,19 +52,28 @@ A repo is checked against the other repos' `master`, so a change that needs comm
 fails until both are pushed; push the depended-on repo first.
 
 **Knowledge graphs.** `.ua` (the understand-anything graph that code search and Claude read) is not
-in git since 2026-11-15. After a green push to `master`, `ua-update.sh` refreshes it: in CI's copy of
-the repo (whose `.ua` persists; the first run seeds it from `~/git/ai/<repo>/.ua`) it runs Claude Code
-headless on the plugin's own incremental update (`hooks/auto-update-prompt.md`), which spends no
-tokens when no class, function or import changed, then copies the graph to `~/git/ai/<repo>/.ua`. A
-push that changes no source file only moves the graph's commit. Result lines in `results.log`:
-`.ua ok`, `.ua skipped` (no graph or no starting commit yet, no token), `.ua needs /understand
---full` (so much changed that the plugin won't update incrementally) or `.ua FAILED`; none fails the
-check, and Claude's output is in `~/ai-env/ci/ua-logs/<repo>.log`. For a full rebuild, run
-`/understand --full` in `~/git/ai/<repo>`: a graph there analysed more recently than CI's copy
-replaces CI's copy on the next green push, and CI carries it forward from then on. It needs a long-lived Claude Code token,
-since the runner has no login session: run `claude setup-token` and save the token (mode 600) as
-`~/.config/claude/ci-oauth-token`; without it the update is skipped. A repo with no graph yet needs
-one `/understand` run in `~/git/ai/<repo>`.
+in git since 2026-11-15. After a green push to `master`, `ci-check.sh` queues the repo
+(`~/ai-env/ci/ua-queue`, a `.ua queued` line in `results.log`) and the job ends; the **`.ua` worker**
+(`ua-worker.sh`, launchd login agent `com.lantz.ua-worker`, started by a change to the queue and
+every 5 minutes) refreshes it outside the runner, so checks and deploys never wait for Claude. For
+each queued repo (once per pass, however often queued), in its own copy `~/ai-env/ci/ua/<repo>` at
+`origin/master`, `ua-update.sh` runs Claude Code headless on the plugin's incremental update
+(`hooks/auto-update-prompt.md`; no tokens when no class, function or import changed) and copies the
+graph to `~/git/ai/<repo>/.ua`, where code search and Claude read it. A push that changes no source
+file only moves the graph's commit. Result lines: `.ua ok`, `.ua skipped` (no graph or starting
+commit, no token), `.ua needs /understand --full` (so much changed that the plugin won't update
+incrementally) or `.ua FAILED`; Claude's output is in `~/ai-env/ci/ua-logs/<repo>.log`, the worker's
+own in `~/ai-env/ci/ua-worker.log`. For a full rebuild, run `/understand --full` in
+`~/git/ai/<repo>`: a graph there analysed more recently than the worker's copy replaces it on the
+next refresh. It needs a long-lived Claude Code token (the runner has no login session): `claude
+setup-token`, saved (mode 600) as `~/.config/claude/ci-oauth-token`.
+
+Install the worker once (a login agent, no sudo):
+
+```bash
+cp ~/git/ai/cluster-build/ops/ci/com.lantz.ua-worker.plist ~/Library/LaunchAgents/
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.lantz.ua-worker.plist
+```
 
 ## Install (once)
 
