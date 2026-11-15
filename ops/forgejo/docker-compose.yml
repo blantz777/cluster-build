@@ -1,0 +1,47 @@
+# Forgejo on the Synology (Container Manager → Project → Create → "Upload docker-compose.yml",
+# or `docker compose up -d` over ssh in /volume1/docker/forgejo). See MIGRATION.md.
+#
+# Before the first start, on the NAS:
+#   mkdir -p /volume1/docker/forgejo/data
+#   id brian                       # put its uid/gid in USER_UID / USER_GID below
+#
+# Ports on the NAS:
+#   3000 → Forgejo web (put DSM's reverse proxy in front for HTTPS, see MIGRATION.md step 2)
+#   2222 → Forgejo SSH (GitBlit keeps 29418 until the cutover; DSM keeps 22)
+#
+# Settings use Forgejo's FORGEJO__<section>__<KEY> environment form; they are written into
+# /data/gitea/conf/app.ini on start, so app.ini needs no hand editing.
+services:
+  forgejo:
+    # Major version: the current one on https://forgejo.org/docs/latest/admin/installation-docker
+    # (17 as of 2026-11). Pin a major, never "latest", and read the release notes before bumping.
+    image: codeberg.org/forgejo/forgejo:17
+    container_name: forgejo
+    restart: unless-stopped
+    environment:
+      - USER_UID=1026                       # `id -u brian` on the NAS
+      - USER_GID=100                        # `id -g brian` on the NAS
+      - FORGEJO__database__DB_TYPE=sqlite3  # one user, a few dozen repos: SQLite is plenty
+      - FORGEJO__server__DOMAIN=synology.blantz.net
+      - FORGEJO__server__ROOT_URL=https://synology.blantz.net:3443/
+      - FORGEJO__server__HTTP_PORT=3000
+      - FORGEJO__server__SSH_DOMAIN=synology.blantz.net
+      - FORGEJO__server__SSH_PORT=2222      # the port clients use (the host side of 2222:22)
+      - FORGEJO__server__SSH_LISTEN_PORT=22
+      - FORGEJO__service__DISABLE_REGISTRATION=true
+      - FORGEJO__service__REQUIRE_SIGNIN_VIEW=true
+      - FORGEJO__repository__DEFAULT_BRANCH=master
+      - FORGEJO__repository__DEFAULT_PRIVATE=private
+      - FORGEJO__actions__ENABLED=true
+      # Migration only: lets an admin import from a folder inside the container (/gitblit).
+      # Remove this line (and the /gitblit volume) after the cutover. CUTOVER.md step 9.
+      - FORGEJO__security__IMPORT_LOCAL_PATHS=true
+    volumes:
+      - /volume1/docker/forgejo/data:/data
+      # GitBlit's repositories folder, read-only (git.repositoriesFolder in GitBlit's
+      # gitblit.properties). Change the left side to its real path. MIGRATION.md step 1.
+      - /volume1/CHANGE-ME/gitblit/data/git:/gitblit:ro
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      - "3000:3000"
+      - "2222:22"

@@ -1,0 +1,70 @@
+# CI: Forgejo Actions on defiant
+
+Every push to a cluster repo on Forgejo (any branch, git-agent's proposal branches included) and
+every pull request runs that repo's `check-all.sh` on defiant: Spotless, PMD, tests and the 95%
+coverage gate for the repo and every repo depending on it, as the pre-push hook does. The result
+shows on the commit and the branch in Forgejo (Actions tab).
+
+| File | What |
+|---|---|
+| `check.yml` | The workflow; a copy is each repo's `.forgejo/workflows/check.yml`. Edit here, then copy to all 15 |
+| `ci-check.sh` | What the job runs: updates the CI copy of the cluster, puts the repo at the pushed commit, runs `check-all.sh` |
+| `runner-config.yaml` | forgejo-runner config: label `defiant:host`, one job at a time, Forgejo over plain HTTP on :3000 |
+| `com.lantz.forgejo-runner.plist` | launchd system daemon running the runner as brian |
+| `install-runner.sh` | Writes the config and token, installs and starts the daemon |
+
+## How a check runs
+
+1. Forgejo hands the job to the runner (`runs-on: defiant`, which the runner's `defiant:host`
+   label runs on the Mac itself, no container).
+2. The step calls `~/git/ai/cluster-build/ops/ci/ci-check.sh <repo> <commit>` (from the live
+   checkout, so a change to it applies at once; nothing is built there).
+3. `ci-check.sh` keeps its own clones of all 15 repos in `~/ai-env/ci/ai/`, never the live
+   `~/git/ai` checkouts, whose `build/libs` jars the services run from. It fetches all of them,
+   puts every repo on `origin/master` and the pushed repo on the pushed commit, removes untracked
+   files (keeping ignored `build/`, `node_modules/`, `.gradle/` so builds stay incremental), and
+   runs `check-all.sh <repo>`. A push to `build-logic` or `cluster-build` checks everything.
+4. It sets its own environment, since launchd gives the runner almost none: SDKMAN's `current`
+   JDK, nvm's default Node, no Gradle daemon (a daemon started from the job's environment must not
+   serve your own builds; the npm pushes failed that way once). reranker's tests use the live
+   `reranker/.venv` through a symlink.
+
+A repo is checked against the other repos' `master`, so a change that needs commits in two repos
+fails until both are pushed; push the depended-on repo first (as the pre-push hook already
+requires).
+
+## Install (once)
+
+1. Forgejo → Site Administration → Actions → Runners → **Create new runner** (name `defiant`).
+   Copy the UUID and the token it shows.
+2. `brew install forgejo-runner` (done on defiant 2026-11-14; Forgejo publishes only Linux
+   binaries, Homebrew builds the macOS one).
+3. `~/git/ai/cluster-build/ops/ci/install-runner.sh <UUID>`, then paste the token when asked. It
+   writes `~/ai-env/forgejo-runner/config.yaml` and `token` (mode 600) and bootstraps
+   `com.lantz.forgejo-runner` (sudo).
+4. The runner shows as **Idle** in the Runners list. Log: `~/ai-env/forgejo-runner/runner.log`.
+5. Commit and push each repo's `.forgejo/workflows/check.yml`. Each push is its first check.
+
+The first check clones the 15 repos and builds from scratch (several minutes); later ones are
+incremental.
+
+## Operating
+
+- Restart: `sudo launchctl kickstart -k system/com.lantz.forgejo-runner`. Stop:
+  `sudo launchctl bootout system/com.lantz.forgejo-runner`.
+- A stuck or broken CI copy: delete `~/ai-env/ci/ai` (or one repo in it); the next check
+  re-clones.
+- Run a check by hand, as the job does:
+  `~/git/ai/cluster-build/ops/ci/ci-check.sh spock $(git -C ~/git/ai/spock rev-parse origin/master)`.
+- Re-run a failed job: the job's page in Forgejo → **Re-run**.
+- The runner runs whatever a pushed branch contains, on defiant, as brian. That is acceptable
+  only because Forgejo has registration off and only your accounts can push; keep it that way.
+
+## Later
+
+- **Protect `master`** (each repo → Settings → Branches): require the `check` status once CI has
+  been green for a while. It matters mostly for #4, when git-agent opens pull requests.
+- **The pre-push hook** can then become optional (`git push --no-verify`, or remove it from
+  `install-hooks.sh`). Keep it until CI has earned trust.
+- **git-agent (#4)** waits for this check on its pull requests and feeds a failure back to the
+  coder.

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  launchd daemon for the Forgejo Actions runner on defiant (see README.md here). A system daemon
+  running as brian, like the cluster services, so macOS Local Network privacy doesn't drop its
+  connection to Forgejo on the NAS. Jobs run on the host and call ci-check.sh, which sets up its
+  own JDK, Node and PATH.
+
+  Install / reinstall: ~/git/ai/cluster-build/ops/ci/install-runner.sh
+  Restart: sudo launchctl kickstart -k system/com.lantz.forgejo-runner
+  Stop / uninstall: sudo launchctl bootout system/com.lantz.forgejo-runner
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lantz.forgejo-runner</string>
+
+  <key>UserName</key>
+  <string>brian</string>
+  <key>GroupName</key>
+  <string>staff</string>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/brian/ai-env/forgejo-runner</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/forgejo-runner</string>
+    <string>daemon</string>
+    <string>--config</string>
+    <string>/Users/brian/ai-env/forgejo-runner/config.yaml</string>
+  </array>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>/Users/brian</string>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+
+  <key>StandardOutPath</key>
+  <string>/Users/brian/ai-env/forgejo-runner/runner.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/brian/ai-env/forgejo-runner/runner.log</string>
+</dict>
+</plist>

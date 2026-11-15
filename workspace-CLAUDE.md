@@ -27,7 +27,7 @@ it a second time when working in cluster-build. To restore: copy it back to `~/g
 | [Ai-router](Ai-router/CLAUDE.md) | The router — routes all AI client traffic to cluster nodes, RAG, MCP tools, skills, plugins | Java app (Spring Boot) |
 | [git-agent](git-agent/CLAUDE.md) | Autonomous coding agent exposed as MCP tools | Java app (Spring Boot, port 8082) |
 | [ingest-watcher](ingest-watcher/CLAUDE.md) | Parses + embeds + upserts documents into Qdrant for RAG | Java app (Spring Boot) |
-| [spock](spock/README.md) | Chat web app (React) + saved-conversation API; talks to the router's OpenAI API. Coding: file attachments, side-by-side diffs, projects (repo + branch read through git-agent via the router's `/mcp`), "Apply to branch" (git-agent `git_apply_files`) | Java app (Spring Boot, port 8083) |
+| [spock](spock/README.md) | Chat web app (React) + saved-conversation API; talks to the router's OpenAI API. Coding: file attachments, side-by-side diffs, projects (repo + branch read through git-agent via the router's `/mcp`), "Apply to branch" (git-agent `git_apply_files`), a git-agent branches list with Delete (`git_for_each_ref`, `git_push_delete`) | Java app (Spring Boot, port 8083) |
 | [mealie-helper](mealie-helper/README.md) | Recipe Helper page + API: recipes from videos (yt-dlp, Whisper, vision), websites or a description into Mealie; was the router's `/mealie` | Java app (Spring Boot, port 8084) |
 | [reranker](reranker/README.md) | Cross-encoder reranker server (MPS), TEI-compatible `/rerank` | Python (FastAPI) |
 | [build-logic](build-logic/README.md) | `lantz.app-conventions` Gradle plugin for the apps (Java 27, Spotless, PMD ruleset, JaCoCo 95% gate) | Gradle included build |
@@ -80,6 +80,7 @@ where ingest-watcher imports it too (its Qdrant host is `cluster.qdrant.host`). 
 | mealie-helper :8084 | defiant | `com.lantz.mealie-helper` system daemon (`mealie-helper/deploy/`) | `mealie-helper/restart.sh` | `mealie-helper/deploy.sh` |
 | reranker :8090 | defiant | `com.lantz.reranker` login agent (`reranker/`) | `reranker/restart.sh` | (edit in place + restart) |
 | image Ollama :11435 | defiant | `com.lantz.ollama-image` login agent (`Ai-router/deploy/`) | `Ai-router/deploy/restart-ollama-image.sh` | — |
+| Forgejo runner (CI) | defiant | `com.lantz.forgejo-runner` system daemon (`cluster-build/ops/ci/`) | `sudo launchctl kickstart -k system/com.lantz.forgejo-runner` | `cluster-build/ops/ci/install-runner.sh <uuid>` |
 | ingest-watcher :8081 | mini3 | `com.lantz.ingest-watcher` login agent (`ingest-watcher/scripts/`) | `ingest-watcher/restart.sh` (ssh) | `ingest-watcher/deploy.sh` |
 
 All restart scripts use `cluster-build/ops/restart-service.sh`: `launchctl kickstart -k` (sudo -n
@@ -88,6 +89,13 @@ it), then wait for the health URL. The JVM services run as system daemons becaus
 Network privacy drops LAN connections of processes left behind by an ended SSH session.
 
 `changes.sh` (in this directory) checks `git status` across the repos for uncommitted work.
+
+Git server: Forgejo on the Synology (`ssh://git@synology.blantz.net:2222/brian/<repo>.git`, web
+`https://synology.blantz.net:3443`), which push-mirrors each repo's `master` to GitHub; GitBlit was
+retired 2026-11-14 (`cluster-build/ops/forgejo/`). CI: every push runs that repo's `check-all.sh` on
+defiant through Forgejo Actions (`com.lantz.forgejo-runner` system daemon; each repo's
+`.forgejo/workflows/check.yml` is a copy of `cluster-build/ops/ci/check.yml`, edit there and copy to
+all 15; see `cluster-build/ops/ci/README.md`). Checks build in `~/ai-env/ci/ai`, never here.
 
 ## Cluster network topology
 
@@ -115,7 +123,9 @@ Pro node. Hardware history is in `Ai-router/documentation/HISTORY.md`.
 - **Java 27** (Corretto 27.0.1) across all Java projects, built with Gradle 9.9.1. Java 27 needs at
   least Gradle 9.8, Spotless 8.10 (google-java-format 1.36), PMD 7.29 and Lombok 1.18.48. Builds
   and the launchd services on defiant use SDKMAN's `current` JDK, which must be 27; ingest-watcher
-  on mini3 runs `/usr/bin/java`, which picks the newest JDK in `/Library/Java/JavaVirtualMachines`.
+  on mini3 runs `/usr/bin/java`, which picks the newest JDK in `/Library/Java/JavaVirtualMachines`;
+  after installing a JDK there, grant the new `java` Full Disk Access on mini3 (see "After a JDK
+  change" in `ingest-watcher/CLAUDE.md`) or every feed fetch hangs.
   Spring Boot 3.5.16 for the six applications
   (Ai-router, git-agent, mcpsample, ingest-watcher, spock, mealie-helper); the six libraries
   (mcp-api, mcpclient, mcpserver, rag-common, cloud-chat, frontend-protocols) are plain
@@ -144,6 +154,14 @@ Pro node. Hardware history is in `Ai-router/documentation/HISTORY.md`.
   service needs to expose or consume tools across a process boundary (Ai-router ⇄ git-agent,
   Ai-router ⇄ mcpsample, Claude Code ⇄ Ai-router). Within a single process, tools/config are
   wired directly (e.g. Ai-router's Agent Skills, Plugins) rather than going through MCP.
+- **Agent Skills live in two places — change both.** git-agent calls Ollama directly, so the
+  router's skill injection never reaches it; git-agent attaches its own copy to a tool's prompt
+  (`git-agent.tool-skills`). A skill git-agent uses is a copy:
+  `Ai-router/src/main/resources/skills/<name>/SKILL.md` (router chat) and
+  `git-agent/src/main/resources/skills/<name>/SKILL.md` (git-agent tool prompts). A change in one
+  location must be made in the other in the same change (`diff -r` the two `skills/<name>` folders
+  to check). Today: `increase-code-coverage`, copied from
+  `~/.claude/skills/increase-code-coverage`.
 - **`run.sh` over bare `java -jar`** for services with special JVM flags (Ai-router needs
   `--enable-native-access` and a Netty `noUnsafe` flag for ONNX/gRPC; git-agent needs none but
   still ships the same `-d [port]` remote-debug convention).

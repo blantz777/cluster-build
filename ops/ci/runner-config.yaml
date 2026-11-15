@@ -1,0 +1,30 @@
+# forgejo-runner config for defiant. install-runner.sh copies it to
+# ~/ai-env/forgejo-runner/config.yaml and fills in RUNNER_UUID; the token stays in a file of its own.
+log:
+  level: info
+  job_level: info
+
+runner:
+  file: /Users/brian/ai-env/forgejo-runner/.runner
+  # One job at a time: every check builds in the same CI copy of ~/git/ai.
+  capacity: 1
+  timeout: 2h
+  shutdown_timeout: 10m
+  fetch_timeout: 30s
+  fetch_interval: 5s
+  # Jobs run directly on the Mac (no Docker): they need SDKMAN's JDK 27, nvm's Node and ~/.gradle.
+  labels: ["defiant:host"]
+
+cache:
+  enabled: false
+
+host:
+  workdir_parent: /Users/brian/ai-env/forgejo-runner/work
+
+server:
+  connections:
+    forgejo:
+      # Plain HTTP on the LAN: the runner would reject the self-signed certificate on :3443.
+      url: http://synology.blantz.net:3000/
+      uuid: RUNNER_UUID
+      token_url: file:/Users/brian/ai-env/forgejo-runner/token

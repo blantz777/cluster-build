@@ -7,6 +7,10 @@ The umbrella build and shared tooling for the private AI cluster repos in `~/git
 - the canonical cluster topology file, `config/cluster.properties`;
 - the shared launchd restart script, `ops/restart-service.sh`;
 - `ops/claude-local`, which runs Claude Code on the cluster's local models through the router;
+- `ops/forgejo/`, moving the git server from GitBlit to Forgejo on the Synology: compose file,
+  migration and cutover scripts, `MIGRATION.md` and `CUTOVER.md` (cutover done 2026-11-14);
+- `ops/ci/`, CI on Forgejo Actions: the defiant runner (launchd), `ci-check.sh` and the
+  `check.yml` workflow every repo carries in `.forgejo/workflows/`;
 - `workspace-CLAUDE.md`, the versioned copy of `~/git/ai/CLAUDE.md` (the workspace map Claude Code
   reads), since `~/git/ai` isn't a repo. Copy it here whenever the original changes;
 - the architecture overview of the whole cluster, `docs/private-ai-cluster.html`: hosts, request
