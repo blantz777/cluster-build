@@ -59,7 +59,7 @@ fi
 # runner, so later checks and deploys don't wait for it. Its result is a later .ua line here.
 if [[ $rc -eq 0 ]] &&
   [[ $(git -C "$CI_ROOT/$repo" rev-parse HEAD) == $(git -C "$CI_ROOT/$repo" rev-parse origin/master) ]]; then
-  echo "$repo" >> "$CI_ROOT/../ua-queue"
+  mkdir -p "$CI_ROOT/../ua-queue.d" && touch "$CI_ROOT/../ua-queue.d/$repo"
   printf '%s\t%s\t%s\t%s\n' "$(date '+%F %T')" "$repo" "${commit:0:7}" ".ua queued" \
     >> "$CI_ROOT/../results.log"
 fi

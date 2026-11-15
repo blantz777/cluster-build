@@ -53,10 +53,11 @@ fails until both are pushed; push the depended-on repo first.
 
 **Knowledge graphs.** `.ua` (the understand-anything graph that code search and Claude read) is not
 in git since 2026-11-15. After a green push to `master`, `ci-check.sh` queues the repo
-(`~/ai-env/ci/ua-queue`, a `.ua queued` line in `results.log`) and the job ends; the **`.ua` worker**
-(`ua-worker.sh`, launchd login agent `com.lantz.ua-worker`, started by a change to the queue and
-every 5 minutes) refreshes it outside the runner, so checks and deploys never wait for Claude. For
-each queued repo (once per pass, however often queued), in its own copy `~/ai-env/ci/ua/<repo>` at
+(a file in `~/ai-env/ci/ua-queue.d`, a `.ua queued` line in `results.log`) and the job ends; the **`.ua` worker**
+(`ua-worker.sh`, launchd login agent `com.lantz.ua-worker`, started while the queue directory isn't empty
+and every 5 minutes) refreshes it outside the runner, so checks and deploys never wait for Claude. For
+each queued repo (once per pass, however often queued; its file is removed before the refresh, so a push
+during it queues it again, and no request is lost), in its own copy `~/ai-env/ci/ua/<repo>` at
 `origin/master`, `ua-update.sh` runs Claude Code headless on the plugin's incremental update
 (`hooks/auto-update-prompt.md`; no tokens when no class, function or import changed) and copies the
 graph to `~/git/ai/<repo>/.ua`, where code search and Claude read it. A push that changes no source
@@ -71,6 +72,7 @@ setup-token`, saved (mode 600) as `~/.config/claude/ci-oauth-token`.
 Install the worker once (a login agent, no sudo):
 
 ```bash
+mkdir -p ~/ai-env/ci/ua-queue.d
 cp ~/git/ai/cluster-build/ops/ci/com.lantz.ua-worker.plist ~/Library/LaunchAgents/
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.lantz.ua-worker.plist
 ```

@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  The .ua refresh worker (ops/ci/ua-worker.sh): runs when ci-check.sh queues a repo, and every
-  5 minutes as a fallback. A login agent (it needs the user's session: the Claude Code token file
+  The .ua refresh worker (ops/ci/ua-worker.sh): launchd starts it while the queue directory
+  (~/ai-env/ci/ua-queue.d, one file per queued repo) isn't empty, and every 5 minutes as a fallback. A login agent (it needs the user's session: the Claude Code token file
   and the user's SSH key for Forgejo), like the reranker.
 
   Install once:
+    mkdir -p ~/ai-env/ci/ua-queue.d
     cp ~/git/ai/cluster-build/ops/ci/com.lantz.ua-worker.plist ~/Library/LaunchAgents/
     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.lantz.ua-worker.plist
+  After changing this file: launchctl bootout gui/$(id -u)/com.lantz.ua-worker, then the cp and
+  bootstrap above.
   Remove:
     launchctl bootout gui/$(id -u)/com.lantz.ua-worker
 -->
@@ -20,9 +23,9 @@
     <string>/bin/bash</string>
     <string>/Users/brian/git/ai/cluster-build/ops/ci/ua-worker.sh</string>
   </array>
-  <key>WatchPaths</key>
+  <key>QueueDirectories</key>
   <array>
-    <string>/Users/brian/ai-env/ci/ua-queue</string>
+    <string>/Users/brian/ai-env/ci/ua-queue.d</string>
   </array>
   <key>StartInterval</key>
   <integer>300</integer>
