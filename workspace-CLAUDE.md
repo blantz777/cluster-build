@@ -106,6 +106,10 @@ tool run unless forced). `cluster-build/deploy-all.sh [services]` runs one check
 git-agent → router → Spock → mealie-helper → ingest-watcher, stopping at the first failure
 (`cluster-build/README.md`, "Deploys").
 
+Every app's boot jar carries its commit, dirty flag and build time (build-logic's `appInfo` task),
+reported at `/actuator/info`; the router's dashboard shows them on each service's card
+(`/api/versions`).
+
 `changes.sh` (in this directory) checks `git status` across the repos for uncommitted work.
 
 Git server: Forgejo on the Synology; the cluster repos are in the private `ai` organization
