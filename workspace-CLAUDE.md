@@ -92,7 +92,9 @@ Network privacy drops LAN connections of processes left behind by an ended SSH s
 
 Git server: Forgejo on the Synology (`ssh://git@synology.blantz.net:2222/brian/<repo>.git`, web
 `https://synology.blantz.net:3443`), which push-mirrors each repo's `master` to GitHub; GitBlit was
-retired 2026-11-14 (`cluster-build/ops/forgejo/`). CI: every push runs that repo's `check-all.sh` on
+retired 2026-11-14 (`cluster-build/ops/forgejo/`). Mirrors only update GitHub repos that
+already exist: a new Forgejo repo stays Forgejo-only until you create it on GitHub yourself (choose
+Private explicitly) and add its mirror ("New repos and GitHub" in `ops/forgejo/CUTOVER.md`). CI: every push runs that repo's `check-all.sh` on
 defiant through Forgejo Actions (`com.lantz.forgejo-runner` system daemon; each repo's
 `.forgejo/workflows/check.yml` is a copy of `cluster-build/ops/ci/check.yml`, edit there and copy to
 all 15; see `cluster-build/ops/ci/README.md`). Checks build in `~/ai-env/ci/ai`, never here.

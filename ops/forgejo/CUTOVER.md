@@ -94,6 +94,21 @@ The router and Spock need nothing: they reach the repos only through git-agent.
    (Or drop the `github` remotes from the checkouts.) Tell Claude, so its "push means pushall"
    memory follows.
 
+**New repos and GitHub.** Nothing creates a GitHub repo, so nothing ever makes one public or
+private for you. A push mirror only updates a repo that already exists on GitHub (GitHub has no
+push-to-create, so a mirror to a missing repo just fails), and `forgejo-setup.py mirrors` only adds
+mirrors for checkouts that already have a `github` remote. A new Forgejo repo (created in the web
+UI, by push-to-create, or by git-agent's `create_app`) stays on Forgejo only, which is private
+(registration off, sign-in required to view). To put one on GitHub:
+
+1. Create it on GitHub yourself and **choose Private** explicitly: on the New repository page
+   check the visibility radio rather than trusting the default, or
+   `gh repo create <name> --private`.
+2. Add the mirror: either `git remote add github https://github.com/blantz777/<name>.git` in the
+   checkout and re-run `./forgejo-setup.py mirrors --apply` (with `GITHUB_TOKEN` set, and the
+   repo added to that fine-grained token's repository access), or add it by hand in Forgejo →
+   repo → Settings → Mirror settings → Push mirror, branch filter `master`.
+
 ### 7. Forgejo settings
 
 | Where | Setting | Why |
