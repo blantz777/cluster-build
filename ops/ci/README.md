@@ -57,6 +57,8 @@ incremental.
 - Run a check by hand, as the job does:
   `~/git/ai/cluster-build/ops/ci/ci-check.sh spock $(git -C ~/git/ai/spock rev-parse origin/master)`.
 - Re-run a failed job: the job's page in Forgejo → **Re-run**.
+- Results without a browser: every check appends a line (time, repo, commit, pass / FAIL, seconds)
+  to `~/ai-env/ci/results.log`. The full output is on the job's page in Forgejo.
 - The runner runs whatever a pushed branch contains, on defiant, as brian. That is acceptable
   only because Forgejo has registration off and only your accounts can push; keep it that way.
 

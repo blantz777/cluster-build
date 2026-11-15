@@ -50,7 +50,16 @@ done
 # reranker's tests need its virtualenv (torch etc.); share the live one rather than a second copy.
 [[ -e $CI_ROOT/reranker/.venv ]] || ln -s "$HOME/git/ai/reranker/.venv" "$CI_ROOT/reranker/.venv"
 
+# Each result is also appended to $CI_ROOT/../results.log (time, repo, commit, exit code, seconds),
+# so it can be read on defiant without signing in to Forgejo.
+start=$(date +%s)
+set +e
 case $repo in
-  build-logic | cluster-build) exec "$CI_ROOT/cluster-build/check-all.sh" ;;
-  *) exec "$CI_ROOT/cluster-build/check-all.sh" "$repo" ;;
+  build-logic | cluster-build) "$CI_ROOT/cluster-build/check-all.sh" ;;
+  *) "$CI_ROOT/cluster-build/check-all.sh" "$repo" ;;
 esac
+rc=$?
+printf '%s\t%s\t%s\t%s\t%ss\n' "$(date '+%F %T')" "$repo" "${commit:0:7}" \
+  "$([[ $rc -eq 0 ]] && echo pass || echo "FAIL rc=$rc")" "$(($(date +%s) - start))" \
+  >> "$CI_ROOT/../results.log"
+exit $rc
