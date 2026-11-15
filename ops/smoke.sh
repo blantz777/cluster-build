@@ -1,0 +1,87 @@
+#!/bin/bash
+# Checks that a deployed service does its job, not only that it answers. Run by activate.sh after
+# every deploy and rollback; exits non-zero naming the first check that failed.
+#
+#   smoke.sh router|git-agent|spock|mealie-helper|ingest-watcher
+#
+# router          /api/status; a one-word chat on the fast model through /v1/chat/completions; its
+#                 /mcp lists git-agent's tools (it lists them only when it connects).
+# git-agent       /actuator/health UP with the ollama component UP; /mcp lists all 13 tools.
+# spock           /actuator/health; the page; /api/repos lists repos (through the router and git-agent).
+# mealie-helper   /actuator/health; the page; /api/config.
+# ingest-watcher  /ingest/status; /ingest/access ok (staging writable, i.e. Full Disk Access).
+set -uo pipefail
+
+svc=${1:?usage: smoke.sh <service>}
+OPS="$(cd "$(dirname "$0")" && pwd)"
+CURL=/usr/bin/curl   # MacPorts curl is blocked by Local Network privacy for LAN hosts
+FAST_MODEL=$(sed -n 's/^cluster\.model\.fast=//p' "$OPS/../config/cluster.properties")
+GIT_AGENT_TOOLS="review_file document_file add_unit_tests fix_issue deep_code_review
+generate_with_plan create_app enhance_app git_ls_tree git_cat_file git_for_each_ref git_apply_files
+git_push_delete"
+
+failed=0
+pass() { echo "  ok    $1"; }
+fail() { echo "  FAIL  $1" >&2; failed=1; }
+
+# check <description> <command...>: the command's output is shown only when it fails.
+check() {
+  local what=$1 out; shift
+  if out=$("$@" 2>&1); then pass "$what"; else fail "$what"; [[ -n $out ]] && echo "$out" | head -5 | sed 's/^/        /' >&2; fi
+}
+
+get() { $CURL -fsS --max-time "${2:-10}" "$1"; }
+up() { get "$1" | grep -q '"status":"UP"'; }
+has_tools() { # <mcp url> <names...>
+  local listed; listed=$("$OPS/mcp-tools.py" "$1") || return 1; shift
+  local missing=""
+  for t in "$@"; do grep -qx "$t" <<<"$listed" || missing+=" $t"; done
+  [[ -z $missing ]] || { echo "missing:$missing"; return 1; }
+}
+chat() {
+  $CURL -fsS --max-time 60 http://localhost:8080/v1/chat/completions \
+    -H 'Content-Type: application/json' -H 'Authorization: Bearer local' \
+    -d "{\"model\":\"$FAST_MODEL\",\"stream\":false,\"max_tokens\":20,
+         \"messages\":[{\"role\":\"user\",\"content\":\"Reply with the single word: pong\"}]}" |
+    python3 -c 'import json,sys; c=json.load(sys.stdin)["choices"][0]["message"]["content"]; print(c); sys.exit(0 if c.strip() else 1)'
+}
+ollama_up() {
+  get http://localhost:8082/actuator/health |
+    python3 -c 'import json,sys; d=json.load(sys.stdin); o=d["components"]["ollama"]; print(o); sys.exit(0 if d["status"]=="UP" and o["status"]=="UP" else 1)'
+}
+access_ok() {
+  get http://10.0.1.248:8081/ingest/access |
+    python3 -c 'import json,sys; d=json.load(sys.stdin); [print(x["dir"], x["state"], x.get("detail","")) for x in d["dirs"] if x["state"]!="ok"]; sys.exit(0 if d["ok"] else 1)'
+}
+
+echo "smoke $svc:"
+case $svc in
+  router | ai-router | Ai-router)
+    check "/api/status answers" get http://localhost:8080/api/status
+    check "chat on the fast model ($FAST_MODEL)" chat
+    # shellcheck disable=SC2086
+    check "/mcp lists git-agent's tools" has_tools http://localhost:8080/mcp $GIT_AGENT_TOOLS
+    ;;
+  git-agent)
+    check "health UP, Ollama endpoints and models present" ollama_up
+    # shellcheck disable=SC2086
+    check "/mcp lists all 13 tools" has_tools http://localhost:8082/mcp $GIT_AGENT_TOOLS
+    ;;
+  spock)
+    check "health UP" up http://localhost:8083/actuator/health
+    check "page loads" get http://localhost:8083/
+    check "/api/repos lists repos (router + git-agent)" sh -c "$CURL -fsS --max-time 30 http://localhost:8083/api/repos | grep -q '\"repos\":\\[\"'"
+    ;;
+  mealie-helper)
+    check "health UP" up http://localhost:8084/actuator/health
+    check "page loads" get http://localhost:8084/
+    check "/api/config answers" get http://localhost:8084/api/config
+    ;;
+  ingest-watcher)
+    check "/ingest/status answers" get http://10.0.1.248:8081/ingest/status
+    check "staging writable (/ingest/access)" access_ok
+    ;;
+  *) echo "smoke.sh: unknown service '$svc'" >&2; exit 2 ;;
+esac
+if (( failed )); then echo "smoke $svc: FAILED" >&2; exit 1; fi
+echo "smoke $svc: passed"

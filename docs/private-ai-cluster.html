@@ -387,7 +387,7 @@ flowchart LR
   plug --> reg
   reg --> srv
   ext -- "stdio, jar bundled in the router" --> ms["mcpsample<br/>get_weather_forecast"]
-  ext -. "HTTP, disabled" .-> ga["git-agent :8082<br/>review_file &#183; deep_code_review &#183; fix_issue<br/>add_unit_tests &#183; document_file<br/>generate_with_plan &#183; create_app"]
+  ext -. "HTTP, disabled" .-> ga["git-agent :8082<br/>review_file &#183; deep_code_review &#183; fix_issue<br/>add_unit_tests &#183; document_file<br/>generate_with_plan &#183; create_app &#183; enhance_app"]
   ms --> om["Open-Meteo API"]
   int --> sx["SearXNG on mini3"]
   int --> img["image Ollama :11435"]
@@ -529,6 +529,7 @@ flowchart LR
       <details>
         <summary>The router's own configuration files</summary>
         <p class="note"><code>application.properties</code> imports, in order: cluster, mcp, plugins, skills, tools, backends, qdrant, reranker, retriever, memory, image and dashboard properties, then the installed <code>cluster.properties</code> last. Values in <code>.properties</code> files must be ASCII; non-ASCII characters are written as <code>\uXXXX</code> escapes, and a test enforces it.</p>
+        <p class="note"><strong>Agent Skills live in two places &#8212; change both.</strong> git-agent calls Ollama directly, so the router's skill injection never reaches it; it adds its own copies per tool (<code>git-agent.tool-skills</code>, e.g. <code>add_unit_tests</code> &#8594; <code>increase-code-coverage</code>). A skill in <code>Ai-router/src/main/resources/skills/&lt;name&gt;/</code> that git-agent also uses has a copy in <code>git-agent/src/main/resources/skills/&lt;name&gt;/</code>: a change in one location must be made in the other.</p>
       </details>
     </section>
 

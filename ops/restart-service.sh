@@ -5,7 +5,8 @@
 #
 # - System daemon (/Library/LaunchDaemons/<label>.plist): `sudo -n launchctl kickstart -k`
 #   when passwordless sudo is available; otherwise sends SIGTERM to the service's own process
-#   (it runs as this user) and lets launchd's KeepAlive start it again.
+#   (it runs as this user) and lets launchd's KeepAlive start it again. If it isn't running at all
+#   (crashed), it just waits: KeepAlive relaunches a crashed daemon every ThrottleInterval (30 s).
 # - Login agent (~/Library/LaunchAgents/<label>.plist): `launchctl kickstart -k gui/<uid>/<label>`
 #   (no sudo needed).
 # - Neither installed: runs fallback-command if given (e.g. the router's run.sh), else fails.
@@ -31,9 +32,10 @@ if [[ -f /Library/LaunchDaemons/$label.plist ]]; then
     echo "$label: stopping $(pgrep -u "$(id -u)" -f "$pattern" | tr '\n' ' ')— launchd restarts it"
     pkill -TERM -u "$(id -u)" -f "$pattern"
   else
-    echo "$label: no passwordless sudo and no running process to stop; run:" >&2
-    echo "  sudo launchctl kickstart -k system/$label" >&2
-    exit 1
+    # Not running: it crashed (e.g. a broken jar that activate.sh is rolling back from), and the
+    # plists' KeepAlive (SuccessfulExit=false, ThrottleInterval 30) relaunches it on its own.
+    echo "$label: not running; waiting for launchd's KeepAlive to start it (or run:" \
+      "sudo launchctl kickstart -k system/$label)"
   fi
 elif [[ -f "$HOME/Library/LaunchAgents/$label.plist" ]]; then
   echo "$label: kickstart (login agent)"

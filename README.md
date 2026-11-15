@@ -6,6 +6,8 @@ The umbrella build and shared tooling for the private AI cluster repos in `~/git
 - `check-all.sh` and the git hooks (pre-push check, post-commit code re-index);
 - the canonical cluster topology file, `config/cluster.properties`;
 - the shared launchd restart script, `ops/restart-service.sh`;
+- deploy safety: `ops/activate.sh` (releases, restart, smoke test, automatic rollback),
+  `ops/release.sh`, `ops/smoke.sh`, `ops/mcp-tools.py`, and `deploy-all.sh`;
 - `ops/claude-local`, which runs Claude Code on the cluster's local models through the router;
 - `ops/forgejo/`, moving the git server from GitBlit to Forgejo on the Synology: compose file,
   migration and cutover scripts, `MIGRATION.md` and `CUTOVER.md` (cutover done 2026-11-14);
@@ -73,6 +75,50 @@ ingest-watcher import that file last, so it overrides their built-in defaults. T
 swap a model, edit it and restart; no rebuild is needed. Every client of the same Ollama model must
 send the same `num_ctx`, or Ollama reloads the model.
 
+## Deploys: releases, smoke test, rollback
+
+Each service's `deploy.sh` checks and builds, then calls `ops/activate.sh <service> <jar>`:
+
+1. **Release.** `ops/release.sh` copies the jar to `<home>/releases/<yyyyMMdd-HHmmss>-<commit>.jar`
+   (`-dirty` when the repo had uncommitted changes), marks it current, and puts it where `run.sh`
+   starts it, by rename, so the running JVM keeps its own file until the restart. The newest 3 are
+   kept; the first deploy also keeps the jar that was running, as `…-pre.jar`.
+2. **Restart** through the service's `restart.sh` (launchd, then the health URL).
+3. **Smoke test.** `ops/smoke.sh <service>`:
+
+   | Service | Checks |
+   |---|---|
+   | router | `/api/status`; a one-word chat on the fast model; `/mcp` lists git-agent's 13 tools |
+   | git-agent | health UP with the Ollama component UP; `/mcp` lists all 13 tools |
+   | spock | health; the page; `/api/repos` lists repos (through the router and git-agent) |
+   | mealie-helper | health; the page; `/api/config` |
+   | ingest-watcher | `/ingest/status`; `/ingest/access` ok (staging writable: Full Disk Access) |
+
+4. **On a failure** the previous release goes back in, is restarted and smoke-tested, and the deploy
+   exits 1 saying whether the old one passed.
+
+| Service | Home (releases in `<home>/releases`) | Active jar |
+|---|---|---|
+| router | `~/ai-env/router` | `ai-router-0.0.1-SNAPSHOT.jar` |
+| git-agent | `~/ai-env/git-agent` | `git-agent-0.0.1-SNAPSHOT.jar` |
+| spock | `~/ai-env/spock` | `spock-1.0.0.jar` |
+| mealie-helper | `~/ai-env/mealie-helper` | `mealie-helper-1.0.0.jar` |
+| ingest-watcher | mini3 `~/ingest` (`release.sh` runs there over ssh) | `lib/ingest-watcher-0.0.1-SNAPSHOT.jar` |
+
+```bash
+~/git/ai/spock/deploy.sh --list        # releases kept, * = current
+~/git/ai/spock/deploy.sh --rollback    # previous release, restart, smoke test (again to go further back)
+ops/smoke.sh router                    # smoke-test a running service by hand
+./deploy-all.sh                        # one check-all, then every service in order
+./deploy-all.sh git-agent router       # only these
+```
+
+`deploy-all.sh` runs one `check-all.sh` for everything the chosen services are built from, then each
+`deploy.sh` with `SKIP_CHECKS=1` in the order git-agent, router (it lists git-agent's tools only when it
+connects), Spock (reads repos through the router), mealie-helper, ingest-watcher. It stops at the first
+failure; that service was rolled back, the ones after it are untouched. reranker isn't covered (Python,
+edited in place). Redirect deploy output to a file; never pipe it.
+
 ## ops/restart-service.sh
 
 This is the shared restart that every service's `restart.sh` calls:
@@ -124,7 +170,7 @@ Environment overrides:
 | `CLAUDE_LOCAL_OUTPUT` | `8192` (the router's `cluster.tools.native.num-predict`) |
 | `CLAUDE_LOCAL_TOOLS` | `Bash,Read,Write,Edit,Glob,Grep` |
 | `CLAUDE_LOCAL_MCP_OUTPUT` | `8000` (`MAX_MCP_OUTPUT_TOKENS`: a larger MCP result is saved to a file) |
-| `CLAUDE_LOCAL_CLUSTER_SKIP` | `generate_image,get_weather_forecast,create_app` (router tools `--cluster` leaves out) |
+| `CLAUDE_LOCAL_CLUSTER_SKIP` | `generate_image,get_weather_forecast` (router tools `--cluster` leaves out) |
 
 ### Mode B: `--cluster`
 
@@ -137,11 +183,13 @@ jobs to git-agent.
   `spock:master:src/main/java/…/Foo.java`. The launcher tells the model this folder's repo (the
   origin URL's name) and branch. Push your work before asking for a review of it; results come
   back as `git-agent/…` branches.
-- **Long calls.** The server entry has `"timeout": 3600000`. Claude Code otherwise aborts an MCP
-  call that sends nothing for 5 minutes, and git-agent sends no progress (SSE keepalives don't
-  count). `generate_with_plan` can run 30 minutes.
-- **Cost.** The 13 tools add about 5.3k tokens to every request on brainiac, leaving about 12k
-  before compaction. Leave out more with `CLAUDE_LOCAL_CLUSTER_SKIP`.
+- **Long calls.** The server entry has `"timeout": 10800000` (3 hours). Claude Code otherwise
+  aborts an MCP call that sends nothing for 5 minutes, and git-agent sends no progress (SSE
+  keepalives don't count). `create_app` took 51 minutes for a backend and a frontend, before it
+  built and repaired its output. The router's limits to git-agent are 3 hours too.
+- **Cost.** The tools add about 5.8k tokens to every request on brainiac (5.3k measured for 13
+  tools, before `create_app` and `enhance_app` were included), leaving about 11k before
+  compaction. Leave out more with `CLAUDE_LOCAL_CLUSTER_SKIP`.
 - **Large results.** A tool result over 8,000 tokens is saved to a file, which the model reads
   with `Read` (a 7-file `deep_code_review` returns ~38k characters, about 9k tokens). brainiac
   doesn't refuse an over-long prompt, so without the cap a 25-file review would silently overflow

@@ -20,14 +20,16 @@
 #  - Background jobs (titles, the permission classifier) go to the small fast model.
 #
 # --cluster (Mode B, 2026-11-12) adds the router's /mcp server as `private-cluster`:
-#  - "timeout": 3600000 per server. Claude Code aborts an MCP call that sends no response or
-#    progress for its idle timeout (CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT, 5 min for HTTP); SSE
+#  - "timeout": 10800000 (3 h) per server. Claude Code aborts an MCP call that sends no response
+#    or progress for its idle timeout (CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT, 5 min for HTTP); SSE
 #    keepalive comments don't count, progress notifications do, and a per-server "timeout"
-#    replaces the idle limit. git-agent's generate_with_plan can run 30 minutes and sends no
-#    progress, so the timeout is what keeps such calls alive.
-#  - generate_image, get_weather_forecast and create_app are left out (no use in a repo). The 13
-#    left add ~5.3k tokens on brainiac (first prompt 9.6k instead of 4.2k), leaving ~12k before
-#    compaction; drop more with CLAUDE_LOCAL_CLUSTER_SKIP (comma-separated tool names).
+#    replaces the idle limit. git-agent sends no progress; create_app took 51 min for a backend +
+#    frontend before it built and repaired its output, so the limit has room for more. The router's
+#    own limits to git-agent (mcp.properties, spring.mvc.async.request-timeout) match it.
+#  - generate_image and get_weather_forecast are left out (no use in a repo). The 13 tools left on
+#    2026-11-12 (create_app was left out then too) added ~5.3k tokens on brainiac (first prompt
+#    9.6k instead of 4.2k); with create_app and enhance_app it's an estimated ~5.8k, leaving ~11k
+#    before compaction. Drop more with CLAUDE_LOCAL_CLUSTER_SKIP (comma-separated tool names).
 #  - git-agent's tools work on the git server's copy of a branch (refs like repo:branch:path), not
 #    on this folder, so the system prompt gets a short note naming this folder's repo and branch,
 #    and saying that the review tools' critics review a proposed rewrite, not the current file
@@ -47,7 +49,7 @@ MODEL="${CLAUDE_LOCAL_MODEL:-brainiac}"
 WINDOW="${CLAUDE_LOCAL_CONTEXT:-32768}"   # the model's real num_ctx (cluster.num-ctx.<role>)
 OUTPUT="${CLAUDE_LOCAL_OUTPUT:-8192}"     # cluster.tools.native.num-predict
 TOOLS="${CLAUDE_LOCAL_TOOLS:-Bash,Read,Write,Edit,Glob,Grep}"
-CLUSTER_SKIP="${CLAUDE_LOCAL_CLUSTER_SKIP:-generate_image,get_weather_forecast,create_app}"
+CLUSTER_SKIP="${CLAUDE_LOCAL_CLUSTER_SKIP:-generate_image,get_weather_forecast}"
 MCP_OUTPUT="${CLAUDE_LOCAL_MCP_OUTPUT:-8000}"  # tokens; a larger MCP result is saved to a file
 
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/claude-local"
@@ -64,7 +66,7 @@ done
 EXTRA=()
 if [[ "$CLUSTER" == 1 ]]; then
   CLUSTER_MCP="$CONFIG_DIR/cluster-mcp.json"
-  printf '{"mcpServers":{"private-cluster":{"type":"http","url":"%s/mcp","timeout":3600000}}}\n' \
+  printf '{"mcpServers":{"private-cluster":{"type":"http","url":"%s/mcp","timeout":10800000}}}\n' \
     "$ROUTER" > "$CLUSTER_MCP"
   EXTRA+=(--mcp-config "$CLUSTER_MCP")
   SKIP=""

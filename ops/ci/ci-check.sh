@@ -11,7 +11,7 @@ set -euo pipefail
 repo=${1:?usage: ci-check.sh <repo> <commit>}
 commit=${2:?usage: ci-check.sh <repo> <commit>}
 CI_ROOT=${CI_ROOT:-$HOME/ai-env/ci/ai}
-SERVER=${CI_GIT_SERVER:-ssh://git@synology.blantz.net:2222/brian}
+SERVER=${CI_GIT_SERVER:-ssh://git@synology.blantz.net:2222/ai}
 REPOS="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat mcpsample Ai-router
 git-agent ingest-watcher reranker spock mealie-helper build-logic cluster-build"
 

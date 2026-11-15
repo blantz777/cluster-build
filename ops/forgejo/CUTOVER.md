@@ -141,7 +141,22 @@ UI, by push-to-create, or by git-agent's `create_app`) stays on Forgejo only, wh
   GitBlit. Optionally move Forgejo's SSH to 29418 then (`ports: "29418:22"`, `SSH_PORT=29418`)
   and re-run `rewrite-remotes.py` with the new port.
 
+### Afterwards: the `ai` organization (2026-11-14)
+
+The 15 cluster repos moved from `brian/` to a private organization `ai`
+(`ssh://git@synology.blantz.net:2222/ai/<repo>.git`) through Forgejo's transfer API. A transfer keeps
+history, push mirrors (still `master` → GitHub), Actions and statuses. Old web URLs redirect, but
+**git over SSH does not**: `brian/<repo>` answers "Cannot find repository". So every clone was
+repointed (`git remote set-url`): the `~/git/ai` checkouts, the CI copies in `~/ai-env/ci/ai`, and
+git-agent's caches; git-agent's `git-agent.repos.*`, `ci-check.sh` and `mapping.tsv` (local) were
+updated. A checkout on another machine needs
+`git remote set-url origin ssh://git@synology.blantz.net:2222/ai/<repo>.git`. Your other repos and
+create_app's new apps stay under `brian/`.
+
 ## Phase 3: what Forgejo enables (separate work)
+
+Items 2 and 3 are planned in detail, with the 2026-11-15 decisions, in
+[PULL_REQUESTS.md](PULL_REQUESTS.md).
 
 Each of these is its own piece of work, not part of the move.
 
@@ -157,5 +172,5 @@ Each of these is its own piece of work, not part of the move.
    branches to its fork. Proposal branches then never touch your repos (or their mirror), and the
    nightly prune, the `git_for_each_ref` list and `git_push_delete` work on the fork.
 3. **git-agent opens pull requests (#4).** After pushing to its fork, git-agent opens a PR into
-   `brian/<repo>` through Forgejo's API, waits for the CI result, and on a failure feeds the
+   `ai/<repo>` through Forgejo's API, waits for the CI result, and on a failure feeds the
    output back to the coder and pushes again. Spock can then list git-agent's open PRs.
