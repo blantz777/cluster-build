@@ -31,7 +31,7 @@ it a second time when working in cluster-build. To restore: copy it back to `~/g
 | [mealie-helper](mealie-helper/README.md) | Recipe Helper page + API: recipes from videos (yt-dlp, Whisper, vision), websites or a description into Mealie; was the router's `/mealie` | Java app (Spring Boot, port 8084) |
 | [reranker](reranker/README.md) | Cross-encoder reranker server (MPS), TEI-compatible `/rerank` | Python (FastAPI) |
 | [build-logic](build-logic/README.md) | `lantz.app-conventions` Gradle plugin for the apps (Java 27, Spotless, PMD ruleset, JaCoCo 95% gate) | Gradle included build |
-| [cluster-build](cluster-build/README.md) | Umbrella composite build, `check-all.sh`, pre-push hook, canonical `config/cluster.properties` | Gradle composite |
+| [cluster-build](cluster-build/README.md) | Umbrella composite build, `check-all.sh`, post-commit hook, canonical `config/cluster.properties` | Gradle composite |
 
 ## Dependency graph
 
@@ -64,7 +64,7 @@ cd ~/git/ai/cluster-build
 ./check-all.sh mcpserver           # one repo + everything that depends on it
 ./gradlew :ai-router:bootJar       # any task of any included build
 ./gradlew publishLibraries         # publish the library snapshots to the Forgejo Maven registry
-./install-hooks.sh                 # per repo: pre-push runs check-all.sh; post-commit re-indexes code search
+./install-hooks.sh                 # per repo: post-commit re-indexes code search (CI checks every push)
 ```
 
 Coverage gate: LINE ≥ 0.95 and BRANCH ≥ 0.95 in every repo (mcpsample excludes only its main
@@ -120,7 +120,9 @@ already exist: a new Forgejo repo stays Forgejo-only until you create it on GitH
 Private explicitly) and add its mirror ("New repos and GitHub" in `ops/forgejo/CUTOVER.md`). CI: every push runs that repo's `check-all.sh` on
 defiant through Forgejo Actions (`com.lantz.forgejo-runner` system daemon; each repo's
 `.forgejo/workflows/check.yml` is a copy of `cluster-build/ops/ci/check.yml`, edit there and copy to
-all 15; see `cluster-build/ops/ci/README.md`). Checks build in `~/ai-env/ci/ai`, never here.
+all 15; see `cluster-build/ops/ci/README.md`). Checks build in `~/ai-env/ci/ai`, never here. Each repo's `.ua` knowledge graph is not in git
+(since 2026-11-15): after a green push to `master`, CI refreshes it with Claude Code headless and
+copies it into the repo here (`cluster-build/ops/ci/ua-update.sh`).
 
 ## Cluster network topology
 

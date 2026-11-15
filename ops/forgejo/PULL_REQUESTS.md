@@ -1,7 +1,7 @@
 # Enhancement #4: git-agent works through pull requests
 
 Plan, 2026-11-15. Not started. This is phase 3 items 2 and 3 of [CUTOVER.md](CUTOVER.md), with the
-decisions made on 2026-11-15.
+decisions made on 2026-11-15 (revised the same day: a job queue instead of refusing when busy).
 
 ## What changes for you
 
@@ -11,17 +11,21 @@ merge or delete it by hand. Afterwards:
 - Every write-back tool (`fix_issue`, `document_file`, `add_unit_tests`, `generate_with_plan`, and
   Spock's Apply, `git_apply_files`) pushes to **git-agent's own fork** and opens a **pull request**
   into `ai/<repo>`, against the branch it started from. Your repos never get proposal branches.
-- The call **returns right away**. A model tool answers "job accepted" with a job number and does
-  its work in the background; Spock's Apply (no model, seconds) answers with the PR's link. You
-  follow along through Forgejo's PR emails and git-agent's status page.
-- If git-agent is already running a job, the call is **refused at once** ("busy with job N"),
-  instead of waiting. Read-only tools (reviews, Spock's file reads) are never refused.
+- The call **returns right away** with a job number: the work goes into git-agent's **job queue**
+  and runs in the background, one job at a time, in order. You can send several in a row; each
+  answers "job 14 queued, 2 ahead of it". Your jobs run ahead of the ones the scanner queues. Spock's Apply (no model, seconds) still runs at once
+  and answers with the PR's link. You follow along through Forgejo's PR emails and git-agent's
+  status page.
+- **The status page shows the queue**: the running job, then the waiting ones in order, each with
+  its tool, repo and description. A waiting job's description can be **edited** (it's the task the
+  coder gets) or the job **removed** from the queue. A running job can't be changed. Read-only
+  tools (reviews, Spock's file reads) don't queue; they run as now.
 - **CI runs on every PR** (the existing `check.yml` already triggers on `pull_request`). If it fails,
   git-agent repairs the PR itself in the background.
 - To ask for changes, **review the PR in Forgejo**: submit a review with **Request changes**
   (inline comments plus an overall note), or write a comment starting with `/git-agent`. git-agent
-  picks it up within a few minutes, pushes a new commit, and replies on the PR, comment by comment.
-  The same "revise" is in Spock and available as an MCP tool.
+  queues it within a few minutes; when it runs, it pushes a new commit and replies on the PR,
+  comment by comment. The same "revise" is in Spock and available as an MCP tool.
 - **You merge.** Never git-agent (no auto-merge). `master` requires the CI check for a PR merge;
   your own direct pushes to `master` keep working as now.
 - Spock's "git-agent branches" dialog becomes a list of **git-agent's open PRs**.
@@ -30,7 +34,10 @@ merge or delete it by hand. Afterwards:
 ## How it fits together
 
 ```
- you / Spock / Claude ──► git-agent tool ──► job (background, one at a time)
+ you / Spock / Claude ──► git-agent tool ──► job queue ◄── scanner (CI repairs, revisions)
+                                               │  one job at a time, in order;
+                                               │  edit or remove waiting jobs on the status page
+                                               ▼
                                                │  clone ai/<repo> (read), change, build
                                                ▼
                                    push git-agent/<repo>:<branch>  (the fork)
@@ -40,9 +47,9 @@ merge or delete it by hand. Afterwards:
                                                │
               Forgejo Actions (defiant runner) runs check.yml → status on the PR
                                                │
-     ┌──────────── scanner in git-agent, every 5 min, only when idle ───────────┐
-     │ CI failed on the newest commit, not yet attempted → repair job           │
-     │ new "Request changes" review or "/git-agent" comment → revise job        │
+     ┌──────────────────── scanner in git-agent, every 5 min ───────────────────┐
+     │ CI failed on the newest commit, not yet attempted → queue a repair job   │
+     │ new "Request changes" review or "/git-agent" comment → queue a revision  │
      │ PR merged or closed → delete the fork's branch                           │
      └───────────────────────────────────────────────────────────────────────────┘
                                                │
@@ -61,25 +68,55 @@ PRs, so a restart, deploy or rollback of git-agent loses nothing and repeats not
 2. **Its SSH key.** On defiant: `ssh-keygen -t ed25519 -f ~/.ssh/id_git_agent -C git-agent@defiant
    -N ""`, then add the `.pub` to the git-agent account (sign in as it, or Site Administration →
    the user). git-agent's `git-agent.ssh-key` then points at it, so its pushes are its own, not yours.
-3. **Read access to `ai`.** In the `ai` organization, a team `git-agent` with **Read** on all
+3. **Write access to `ai`.** In the `ai` organization, a team `git-agent` with **Write** on all
    repositories ("all repositories" also covers repos added later) and the git-agent user in it.
-   This replaces the per-repo collaborator step in `forgejo-setup.py forks`.
+   This replaces the per-repo collaborator step in `forgejo-setup.py forks`. Write (decided
+   2026-11-15) means Forgejo treats git-agent as a trusted contributor, so CI runs on its fork PRs
+   without an approval, and it can set labels on its PRs. git-agent still pushes only to its fork,
+   never to `ai/` (its code has no push to the upstream remote), and branch protection (step 8)
+   keeps `master` merges behind the check.
 4. **Its API token.** Signed in as git-agent: Settings → Applications → token `git-agent` with
-   scopes `write:repository` (forks, PRs, comments) and `read:organization`. Save it as
+   scopes `write:repository` (forks, PRs), `write:issue` (comments, labels) and
+   `read:organization`. Save it as
    `~/ai-env/git-agent/forgejo-token`, mode 600. Claude never prints it.
 5. **Forks.** `./forgejo-setup.py forks --apply` (updated for the `ai` org and the team) forks each
-   repo in `git-agent.repos.*` to `git-agent/<repo>`.
+   repo in `git-agent.repos.*` on Forgejo, to the git-agent account: `ai/spock` →
+   `git-agent/spock` is a Forgejo repo (owner `git-agent`), not a folder. Nothing is cloned into
+   `~/git/ai`. git-agent keeps its own clones where it does now, in its workspace
+   `~/ai-env/git-agent-workspace` (bare caches in `repos/`, per-job working copies in `work/`).
 6. **CI on a fork's PR.** Open one test PR from a fork by hand and check that `check / check
-   (pull_request)` runs and reports. Forgejo may hold Actions on PRs from forks until approved;
-   if it does, either approve the git-agent user's runs once in the repo settings (if offered) or
-   make the team **Write** instead of Read (git-agent still never pushes to `ai/`; it only needs the
-   runs to start). Decide when we see it.
-7. **Branch protection on `master`** (each of the 15 repos; a script does it through the API):
+   (pull_request)` runs and reports without waiting for an approval (the team's Write access,
+   step 3, is what allows that).
+7. **Labels.** In the `ai` organization's settings → Labels (organization labels are available in
+   every repo): `git-agent` (every PR git-agent opens), `ci-failing` (the newest commit's check
+   failed), `queued` (a git-agent job for it is waiting or running), `needs-you` (green and nothing
+   queued, or at the round cap, or a conflict git-agent won't resolve). A script can create them
+   through the API.
+8. **Branch protection on `master`** (each of the 15 repos; a script does it through the API):
    require the status check `check / check (pull_request)` before merging a PR; pushes stay allowed
    for you (push whitelist: brian), so your direct pushes and the GitHub mirror are unaffected.
-8. **Email.** Check Forgejo can send mail (Site Administration → Configuration → Mailer; a test
-   mail), and in your settings → Notifications, email on "all". Then **Watch** the `ai` repos (or
-   the org) so new PRs and comments on them email you.
+9. **Email.** Forgejo has no mailer yet: Site Administration → Configuration shows no Mailer section
+   until one is configured. Configure it in `docker-compose.yml` (environment), with an SMTP
+   account that may send for you, e.g. iCloud Mail with an app-specific password
+   (appleid.apple.com → Sign-In and Security → App-Specific Passwords):
+
+   ```yaml
+   - FORGEJO__mailer__ENABLED=true
+   - FORGEJO__mailer__PROTOCOL=smtp+starttls
+   - FORGEJO__mailer__SMTP_ADDR=smtp.mail.me.com
+   - FORGEJO__mailer__SMTP_PORT=587
+   - FORGEJO__mailer__USER=<your iCloud mail address>
+   - FORGEJO__mailer__PASSWD=<app-specific password>
+   - FORGEJO__mailer__FROM=Forgejo <your iCloud mail address>
+   - FORGEJO__service__ENABLE_NOTIFY_MAIL=true
+   ```
+
+   (Synology's own notification SMTP settings, Control Panel → Notification → Email, name a
+   server you could use the same way.) Recreate the container, then Site Administration →
+   Configuration shows the Mailer with **Send test email**. In your settings → Notifications, set
+   email notifications to "all", and **Watch** the `ai` repos (or the org) so new PRs and
+   comments on them email you. Without mail, Forgejo's notification bell and git-agent's status
+   page still show everything.
 
 ## Phase B: git-agent opens PRs (background jobs)
 
@@ -92,11 +129,23 @@ New pieces in git-agent:
 - **Fork remotes.** `GitWorkspace` clones from `ai/<repo>` as now (read), and pushes the proposal
   branch to a second remote, `fork` = `git-agent/<repo>`. Branch names stay
   `git-agent/<tool>/<base>/<run>`.
-- **`JobRunner`**: one background job at a time. A write-back tool call checks it's idle, starts the
-  job, and returns `Job 12 accepted: fix_issue on spock:master. A PR will be opened when it's done;
-  status at http://defiant.blantz.net:8082/`. When busy it returns an error naming the running job.
-  The status page shows jobs (in flight and recent) the way it shows tool runs now, with the PR
-  link once there is one.
+- **`JobQueue`**: one worker, so jobs run one at a time. **Your jobs go first** (decided
+  2026-11-15): jobs you queued (a tool call, Spock, `revise_pr`) run ahead of the scanner's CI
+  repairs and revisions; within each group, first in, first out. A running scanner job is never
+  interrupted.
+  A write-back tool call adds a job and returns `Job 12 queued: fix_issue on spock:master (2 ahead
+  of it). A PR will be opened when it's done; status at http://defiant.blantz.net:8082/`.
+  - **What a job holds**: number, tool, repo and branch, the description (the task text the coder
+    gets), who queued it (a tool call, Spock, or the scanner, with the PR), and when.
+  - **Kept on disk** (`~/ai-env/git-agent/jobs.json`, rewritten on every change), so a restart,
+    deploy or rollback keeps the waiting jobs. A job that was running when git-agent stopped goes
+    back to the head of the queue.
+  - **Status page**: the running job (elapsed time, step), then the waiting jobs in order, each
+    with **Edit** (the description, in place) and **Remove**; finished jobs with outcome and PR
+    link. Backed by `GET /api/jobs`, `PUT /api/jobs/{id}` (description) and `DELETE
+    /api/jobs/{id}`; only a waiting job can be edited or removed (409 otherwise).
+  - The deploy workflow's in-flight check (`ci-deploy.sh`) also looks at the running job, so a
+    router or git-agent deploy waits for, or is forced past, a running job, not the queue.
 - **The PR.** Title from the tool and target (`fix_issue: null department in EmployeeService`),
   description = today's report (plan, critics, build result, the `[does-not-compile]` /
   `[max-retries]` notes), plus a hidden marker `<!-- git-agent job=12 tool=fix_issue -->`.
@@ -107,9 +156,11 @@ New pieces in git-agent:
 
 ## Phase C: the scanner, CI repair and revisions
 
-- **`PullRequestScanner`** (`git-agent.pulls.scan-interval`, default 5 min; `git-agent.pulls.enabled`):
-  if a job is running, it skips the scan. Otherwise it lists git-agent's open PRs in `ai/*` and starts
-  at most **one** job, the one waiting longest:
+- **`PullRequestScanner`** (`git-agent.pulls.scan-interval`, default 5 min; `git-agent.pulls.enabled`)
+  lists git-agent's open PRs in `ai/*` and **queues** a job for each PR that needs one, unless that
+  PR already has a job waiting or running (so a PR never has two). Scanner jobs appear on the
+  status page like any other and can be edited or removed the same way; a removed one is queued
+  again only by a new trigger (the markers below record it as declined). It queues:
   - **CI repair**: the PR's newest commit has a failed check and git-agent hasn't answered that
     SHA yet. The job takes the CI log's failure (from the commit status's target URL, or
     `~/ai-env/ci/results.log` and the runner's log), feeds it to the coder like a build failure
@@ -119,6 +170,9 @@ New pieces in git-agent:
     `/git-agent`, newer than git-agent's last reply.
   - **Merged or closed**: delete the fork's branch (this replaces the nightly prune of
     `git-agent/*` branches).
+- **Labels**: on each scan the scanner sets each PR's labels to match its state (`ci-failing`,
+  `queued`, `needs-you`; `git-agent` from the start), so Forgejo's PR list, filtered on
+  `needs-you`, shows what waits on you. The job queue updates `queued` when a job starts or ends.
 - **The revise job** gathers the PR's diff, the original task (from the description), your review
   and its inline comments (each with file and line), and earlier rounds' comments. It merges the
   base branch in first if it moved (a conflict it can't resolve becomes a comment, not a guess).
@@ -132,8 +186,8 @@ New pieces in git-agent:
 - **Caps.** At most 5 git-agent rounds (repairs plus revisions) per PR, counted from its markers.
   At the cap it comments once that it's stopping and leaves the PR alone until a new `/git-agent`
   comment, which starts the count again.
-- **`revise_pr(repo, pr, instructions)`** MCP tool: the same revise job, started from Claude or
-  Spock, with the instructions standing in for a review. Refused when busy, like the others.
+- **`revise_pr(repo, pr, instructions)`** MCP tool: the same revise job, queued from Claude or
+  Spock, with the instructions standing in for a review.
 
 ## Phase D: Spock
 
@@ -167,12 +221,15 @@ New pieces in git-agent:
 | `git-agent.pulls.scan-interval` | `PT5M` | |
 | `git-agent.pulls.max-rounds` | `5` | repairs plus revisions per PR |
 | `git-agent.pulls.trigger` | `/git-agent` | comment prefix that asks for a revision |
+| `git-agent.jobs.file` | `~/ai-env/git-agent/jobs.json` | the queue, kept across restarts |
+| `git-agent.jobs.history` | `50` | finished jobs shown on the status page |
 
 ## Testing
 
 - Unit tests as for every git-agent change: `ForgejoClient` against a stub HTTP server, the
-  scanner's decisions from recorded PR JSON (which PR, which job, markers, caps, busy skip), the
-  job runner's busy rule, the revise prompt's contents. The 95% coverage gate holds.
+  scanner's decisions from recorded PR JSON (which PR, which job, markers, caps, no second job for
+  a PR), the queue (order, edit and remove of waiting jobs only, kept across a restart, a running
+  job requeued), the revise prompt's contents. The 95% coverage gate holds.
 - End to end on a real repo after phase A: `fix_issue` on a small Spock file → job accepted → PR
   appears, email arrives, CI runs → a Request changes review → git-agent's commit and reply → a
   deliberately broken change → CI fails → repair commit → merge by you → fork branch deleted.
@@ -181,7 +238,7 @@ New pieces in git-agent:
 
 | Phase | Who | Rough size |
 |---|---|---|
-| A. Forgejo setup | you (steps 1–4, 6, 8), scripts (5, 7) | an hour |
+| A. Forgejo setup | you (steps 1–4, 6, 9), scripts (5, 7, 8) | an hour |
 | B. PRs from jobs | Claude | the biggest piece: client, fork push, job runner, five tools changed |
 | C. Scanner, CI repair, revise | Claude | second biggest |
 | D. Spock | Claude | small |
@@ -189,9 +246,3 @@ New pieces in git-agent:
 
 A can start any time; B needs A's steps 1–5 done. C builds on B. D needs B (`git_list_pulls`) and C
 (`revise_pr`).
-
-## Still to decide
-
-- Phase A step 6, if Forgejo holds fork PRs' Actions: approve git-agent or give it Write.
-- Labels on git-agent's PRs (`git-agent`, `ci-failing`, `needs-you`) to make the PR list
-  scannable: optional, cheap to add in C.

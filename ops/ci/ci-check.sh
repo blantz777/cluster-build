@@ -4,7 +4,7 @@
 # Keeps its own copy of every cluster repo in $CI_ROOT (never the live ~/git/ai checkouts, whose
 # build/libs jars the services run from): fetches all of them, puts every repo on origin/master
 # except <repo>, which goes to <commit>, and runs cluster-build's check-all.sh for <repo> (that
-# repo plus everything depending on it, as the pre-push hook does). build-logic and cluster-build
+# repo plus everything depending on it, as the pre-push hook did). build-logic and cluster-build
 # check the whole cluster.
 set -euo pipefail
 
@@ -52,5 +52,15 @@ if [[ $rc -eq 0 ]] && grep -qw -- "$repo" <<<"$LIBRARIES" &&
   rc=$?
   printf '%s\t%s\t%s\t%s\n' "$(date '+%F %T')" "$repo" "${commit:0:7}" \
     "$([[ $rc -eq 0 ]] && echo published || echo "PUBLISH FAILED rc=$rc")" >> "$CI_ROOT/../results.log"
+fi
+
+# After a green push to master, refresh the repo's understand-anything knowledge graph with Claude
+# Code headless (ua-update.sh); a failure is logged but doesn't fail the check.
+if [[ $rc -eq 0 ]] &&
+  [[ $(git -C "$CI_ROOT/$repo" rev-parse HEAD) == $(git -C "$CI_ROOT/$repo" rev-parse origin/master) ]]; then
+  ua_start=$(date +%s)
+  if "$(dirname "$0")/ua-update.sh" "$repo"; then ua=".ua ok"; else ua=".ua FAILED"; fi
+  printf '%s\t%s\t%s\t%s\t%ss\n' "$(date '+%F %T')" "$repo" "${commit:0:7}" "$ua" \
+    "$(($(date +%s) - ua_start))" >> "$CI_ROOT/../results.log"
 fi
 exit $rc

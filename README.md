@@ -3,7 +3,7 @@
 The umbrella build and shared tooling for the private AI cluster repos in `~/git/ai`. It holds:
 
 - the Gradle composite build that builds every Java repo together;
-- `check-all.sh` and the git hooks (pre-push check, post-commit code re-index);
+- `check-all.sh` and the post-commit hook (code re-index);
 - the canonical cluster topology file, `config/cluster.properties`;
 - the shared launchd restart script, `ops/restart-service.sh`;
 - deploy safety: `ops/activate.sh` (releases, restart, smoke test, automatic rollback),
@@ -57,12 +57,9 @@ depending on another. Every Java repo enforces LINE ≥ 0.95 and BRANCH ≥ 0.95
 
 ## Git hooks
 
-`./install-hooks.sh` copies `hooks/pre-push` and `hooks/post-commit` into each repo's `.git/hooks`.
-Before a push, the pre-push hook runs `check-all.sh <repo>`. To skip it once, use `git push
---no-verify`. After a commit, the post-commit hook asks the router on this machine (`POST
-localhost:8080/api/code/index`) to re-index its code search, in the background; it never fails the
-commit, and without it the router's 10-minute sweep catches up. Re-run the installer after changing
-a hook or moving the repos, because the installed copies are files, not links.
+`./install-hooks.sh` copies `hooks/post-commit` into each repo's `.git/hooks` (it asks the router to
+re-index code search). There is no pre-push hook since 2026-11-15: every push runs `check-all.sh` in
+CI (`ops/ci/README.md`); run `./check-all.sh <repo>` yourself to check before pushing.
 
 ## config/cluster.properties
 

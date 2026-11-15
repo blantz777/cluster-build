@@ -165,7 +165,7 @@ Each of these is its own piece of work, not part of the move.
    registered with `http://synology.blantz.net:3000`), and every repo's
    `.forgejo/workflows/check.yml` runs `ci-check.sh`, which runs `check-all.sh <repo>` in a CI copy
    of the cluster (`~/ai-env/ci/ai`), never the live checkouts. Later: protect `master` to require
-   the check, and the pre-push hook can become optional.
+   the check (the pre-push hook was removed 2026-11-15).
 2. **git-agent works from forks (part of #4).** Create a `git-agent` Forgejo user with its own
    SSH key and token, run `./forgejo-setup.py forks --apply` (read access plus a fork of each repo
    git-agent knows), then change git-agent to fetch from the upstream repo and push proposal

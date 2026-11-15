@@ -2,7 +2,8 @@
 
 Every push to a cluster repo on Forgejo (any branch, git-agent's proposal branches included) and
 every pull request runs that repo's `check-all.sh` on defiant: Spotless, PMD, tests and the 95%
-coverage gate for the repo and every repo depending on it, as the pre-push hook does. The result
+coverage gate for the repo and every repo depending on it (the pre-push hook that did this locally
+was removed 2026-11-15). The result
 shows on the commit and the branch in Forgejo (Actions tab). A passing push to a library's
 `master` also publishes that library's snapshot to the Forgejo Maven registry.
 
@@ -16,6 +17,7 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
 | `check.yml` | The workflow; a copy is each repo's `.forgejo/workflows/check.yml`. Edit here, then copy to all 15 |
 | `deploy.yml` | The deploy workflow (`workflow_dispatch`); a copy is `.forgejo/workflows/deploy.yml` in Ai-router, git-agent, spock, mealie-helper and ingest-watcher. Edit here, then copy to those five |
 | `ci-deploy.sh` | What a deploy runs: refuses to restart the router or git-agent while git-agent has a tool run in flight (unless **force**), updates the CI copy, runs `<repo>/deploy.sh` (or `--rollback` / `--list`) |
+| `ua-update.sh` | After a green push to `master`: refreshes the repo's understand-anything graph (`.ua`, not in git) with Claude Code headless and copies it to `~/git/ai/<repo>/.ua` |
 | `ci-env.sh` | Sourced by both: JDK, Node, no Gradle daemon, and the CI copy synced to the commit |
 | `ci-check.sh` | What the job runs: updates the CI copy of the cluster, puts the repo at the pushed commit, runs `check-all.sh`, publishes a library snapshot |
 | `runner-config.yaml` | forgejo-runner config: label `defiant:host`, one job at a time, Forgejo over plain HTTP on :3000 |
@@ -45,8 +47,18 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
    are never published.
 
 A repo is checked against the other repos' `master`, so a change that needs commits in two repos
-fails until both are pushed; push the depended-on repo first (as the pre-push hook already
-requires).
+fails until both are pushed; push the depended-on repo first.
+
+**Knowledge graphs.** `.ua` (the understand-anything graph that code search and Claude read) is not
+in git since 2026-11-15. After a green push to `master`, `ua-update.sh` refreshes it: in CI's copy of
+the repo (whose `.ua` persists; the first run seeds it from `~/git/ai/<repo>/.ua`) it runs Claude Code
+headless on the plugin's own incremental update (`hooks/auto-update-prompt.md`), which spends no
+tokens when no class, function or import changed, then copies the graph to `~/git/ai/<repo>/.ua`. A
+push that changes no source file only moves the graph's commit. Result lines in `results.log`:
+`.ua ok` / `.ua FAILED` (a failure never fails the check). It needs a long-lived Claude Code token,
+since the runner has no login session: run `claude setup-token` and save the token (mode 600) as
+`~/.config/claude/ci-oauth-token`; without it the update is skipped. A repo with no graph yet needs
+one `/understand` run in `~/git/ai/<repo>`.
 
 ## Install (once)
 
@@ -85,7 +97,6 @@ incremental.
 
 - **Protect `master`** (each repo → Settings → Branches): require the `check` status once CI has
   been green for a while. It matters mostly for #4, when git-agent opens pull requests.
-- **The pre-push hook** can then become optional (`git push --no-verify`, or remove it from
-  `install-hooks.sh`). Keep it until CI has earned trust.
+- **The pre-push hook**: removed 2026-11-15; CI is the check.
 - **git-agent (#4)** waits for this check on its pull requests and feeds a failure back to the
   coder.
