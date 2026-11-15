@@ -55,7 +55,11 @@ the repo (whose `.ua` persists; the first run seeds it from `~/git/ai/<repo>/.ua
 headless on the plugin's own incremental update (`hooks/auto-update-prompt.md`), which spends no
 tokens when no class, function or import changed, then copies the graph to `~/git/ai/<repo>/.ua`. A
 push that changes no source file only moves the graph's commit. Result lines in `results.log`:
-`.ua ok` / `.ua FAILED` (a failure never fails the check). It needs a long-lived Claude Code token,
+`.ua ok`, `.ua skipped` (no graph or no starting commit yet, no token), `.ua needs /understand
+--full` (so much changed that the plugin won't update incrementally) or `.ua FAILED`; none fails the
+check, and Claude's output is in `~/ai-env/ci/ua-logs/<repo>.log`. For a full rebuild, run
+`/understand --full` in `~/git/ai/<repo>`: a graph there analysed more recently than CI's copy
+replaces CI's copy on the next green push, and CI carries it forward from then on. It needs a long-lived Claude Code token,
 since the runner has no login session: run `claude setup-token` and save the token (mode 600) as
 `~/.config/claude/ci-oauth-token`; without it the update is skipped. A repo with no graph yet needs
 one `/understand` run in `~/git/ai/<repo>`.

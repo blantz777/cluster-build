@@ -6,7 +6,11 @@
 #   ua-update.sh <repo>
 # Works in CI's copy ($CI_ROOT/<repo>, at the pushed commit), whose .ua (ignored by git since
 # 2026-11-15) persists between runs; the first run seeds it from ~/git/ai/<repo>/.ua. The result is
-# copied to ~/git/ai/<repo>/.ua, where the router's code search and Claude read it.
+# copied to ~/git/ai/<repo>/.ua, where the router's code search and Claude read it. A graph in
+# ~/git/ai/<repo>/.ua analysed more recently than CI's copy (a /understand you ran by hand) replaces
+# CI's copy first. Claude's output goes to $CI_ROOT/../ua-logs/<repo>.log.
+# Exit 0: up to date or updated; 3: skipped (no graph, no token, no plugin); 4: the plugin wants a
+# full rebuild (/understand --full in ~/git/ai/<repo>); 1: the update failed.
 # Needs a Claude Code token for headless use: `claude setup-token`, saved (mode 600) as
 # ~/.config/claude/ci-oauth-token. Without it the update is skipped.
 set -uo pipefail
@@ -22,15 +26,25 @@ log() { echo "ua-update: $repo: $*"; }
 # Same filter as the plugin's update: only these files can change the graph's structure.
 SOURCE='\.(ts|tsx|js|jsx|mjs|py|go|rs|java|rb|cpp|c|h|cs|swift|kt|php)$'
 
-if [[ ! -f $d/.ua/knowledge-graph.json && -f $LIVE/knowledge-graph.json ]]; then
-  mkdir -p "$d/.ua"
-  cp -R "$LIVE"/. "$d/.ua"/
-  rm -rf "$d/.ua/intermediate"
-  log "seeded from $LIVE"
+analysed_at() { # lastAnalyzedAt of a .ua dir, or "" (ISO 8601 UTC, so it sorts as text)
+  python3 -c 'import json,sys
+try: print(json.load(open(sys.argv[1])).get("lastAnalyzedAt",""))
+except Exception: print("")' "$1/meta.json"
+}
+if [[ -f $LIVE/knowledge-graph.json && -f $LIVE/meta.json ]]; then
+  live_at=$(analysed_at "$LIVE")
+  ci_at=$(analysed_at "$d/.ua")
+  if [[ ! -f $d/.ua/knowledge-graph.json || $live_at > $ci_at ]]; then
+    rm -rf "$d/.ua"
+    mkdir -p "$d/.ua"
+    cp -R "$LIVE"/. "$d/.ua"/
+    rm -rf "$d/.ua/intermediate" "$d"/.ua/.trash-*
+    log "took the graph from $LIVE (analysed ${live_at:-?}; CI's was ${ci_at:-none})"
+  fi
 fi
 if [[ ! -f $d/.ua/knowledge-graph.json || ! -f $d/.ua/meta.json ]]; then
   log "no knowledge graph yet (run /understand in ~/git/ai/$repo once); skipped"
-  exit 0
+  exit 3
 fi
 
 head=$(git -C "$d" rev-parse HEAD)
@@ -55,9 +69,9 @@ if [[ $last == "$head" ]]; then
   sync_live
   exit 0
 fi
-if ! git -C "$d" cat-file -e "${last}^{commit}" 2>/dev/null; then
-  log "the graph's commit ${last:0:7} isn't in this repo's history; run /understand once"
-  exit 0
+if [[ -z $last ]] || ! git -C "$d" cat-file -e "${last}^{commit}" 2>/dev/null; then
+  log "the graph's commit '${last:0:7}' isn't in this repo's history; run /understand once in ~/git/ai/$repo"
+  exit 3
 fi
 changed=$(git -C "$d" diff --name-only "$last..$head" | grep -E "$SOURCE" || true)
 if [[ -z $changed ]]; then
@@ -69,18 +83,21 @@ fi
 
 if [[ ! -s $TOKEN_FILE ]]; then
   log "$(wc -l <<<"$changed" | tr -d ' ') source files changed, but no token at $TOKEN_FILE; skipped"
-  exit 0
+  exit 3
 fi
 plugin=$(ls -d "$HOME"/.claude/plugins/cache/understand-anything/understand-anything/*/ 2>/dev/null |
   sort -V | tail -1)
 if [[ -z $plugin ]]; then
   log "the understand-anything plugin isn't installed; skipped"
-  exit 0
+  exit 3
 fi
 plugin=${plugin%/}
 
 log "$(wc -l <<<"$changed" | tr -d ' ') source files changed since ${last:0:7}; updating with Claude Code"
 start=$(date +%s)
+LOGDIR=$CI_ROOT/../ua-logs
+mkdir -p "$LOGDIR"
+OUT=$LOGDIR/$repo.log
 CLAUDE_CODE_OAUTH_TOKEN=$(cat "$TOKEN_FILE")
 export CLAUDE_CODE_OAUTH_TOKEN
 export CLAUDE_PLUGIN_ROOT=$plugin
@@ -93,9 +110,11 @@ Do not ask for confirmation." \
       --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Agent" \
       "Bash(git diff:*)" "Bash(git rev-parse:*)" "Bash(git log:*)" "Bash(git ls-files:*)" \
       "Bash(node:*)" "Bash(python3:*)" "Bash(mkdir:*)" "Bash(ls:*)" "Bash(cat:*)" \
-      "Bash(rm -rf $d/.ua/intermediate)" "Bash(rm -rf .ua/intermediate)"
+      "Bash(rm -rf $d/.ua/intermediate)" "Bash(rm -rf .ua/intermediate)" \
+      >"$OUT" 2>&1
 )
 rc=$?
+tail -5 "$OUT"
 unset CLAUDE_CODE_OAUTH_TOKEN
 
 now=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("gitCommitHash",""))' "$d/.ua/meta.json" 2>/dev/null)
@@ -104,6 +123,10 @@ if [[ $rc -eq 0 ]] && python3 -c 'import json,sys; json.load(open(sys.argv[1]))'
   sync_live
   log "updated to ${head:0:7} in $(($(date +%s) - start))s"
   exit 0
+fi
+if grep -q "FULL_UPDATE\|--full" "$OUT"; then
+  log "too much changed for an incremental update; run /understand --full in ~/git/ai/$repo (the next green push picks it up)"
+  exit 4
 fi
 log "update FAILED (claude rc=$rc, graph at ${now:0:7}, want ${head:0:7}); ~/git/ai/$repo/.ua left as it was"
 exit 1

@@ -59,7 +59,8 @@ fi
 if [[ $rc -eq 0 ]] &&
   [[ $(git -C "$CI_ROOT/$repo" rev-parse HEAD) == $(git -C "$CI_ROOT/$repo" rev-parse origin/master) ]]; then
   ua_start=$(date +%s)
-  if "$(dirname "$0")/ua-update.sh" "$repo"; then ua=".ua ok"; else ua=".ua FAILED"; fi
+  "$(dirname "$0")/ua-update.sh" "$repo"
+  case $? in 0) ua=".ua ok" ;; 3) ua=".ua skipped" ;; 4) ua=".ua needs /understand --full" ;; *) ua=".ua FAILED" ;; esac
   printf '%s\t%s\t%s\t%s\t%ss\n' "$(date '+%F %T')" "$repo" "${commit:0:7}" "$ua" \
     "$(($(date +%s) - ua_start))" >> "$CI_ROOT/../results.log"
 fi
