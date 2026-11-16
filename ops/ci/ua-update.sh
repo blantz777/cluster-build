@@ -5,11 +5,13 @@
 # functions or imports changed are re-analysed). Run by ua-worker.sh (queued by ci-check.sh after a
 # green push to master), outside the CI runner.
 #   ua-update.sh <repo>
-# Works in CI's copy ($CI_ROOT/<repo>, at the pushed commit), whose .ua (ignored by git since
-# 2026-11-15) persists between runs; the first run seeds it from ~/git/ai/<repo>/.ua. The result is
-# copied to ~/git/ai/<repo>/.ua, where the router's code search and Claude read it. A graph in
-# ~/git/ai/<repo>/.ua analysed more recently than CI's copy (a /understand you ran by hand) replaces
-# CI's copy first. Claude's output goes to $CI_ROOT/../ua-logs/<repo>.log.
+# Works in $CI_ROOT/<repo>: ua-worker.sh sets CI_ROOT to its own clones (~/ai-env/ci/ua/<repo>, on
+# origin/master), never the CI check's copy (~/ai-env/ci/ai), whose commit the next check may be
+# switching. That clone's .ua (ignored by git since 2026-11-15) persists between runs; the first run
+# seeds it from ~/git/ai/<repo>/.ua. The result is copied to ~/git/ai/<repo>/.ua, where the router's
+# code search and Claude read it. A graph in ~/git/ai/<repo>/.ua analysed more recently than the
+# clone's (a /understand you ran by hand) replaces the clone's first. Claude's output goes to
+# $CI_ROOT/../ua-logs/<repo>.log (~/ai-env/ci/ua-logs/<repo>.log).
 # Exit 0: up to date or updated; 3: skipped (no graph, no token, no plugin); 4: the plugin wants a
 # full rebuild (/understand --full in ~/git/ai/<repo>); 1: the update failed.
 # Needs a Claude Code token for headless use: `claude setup-token`, saved (mode 600) as
