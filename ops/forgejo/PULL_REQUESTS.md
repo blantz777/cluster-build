@@ -41,6 +41,10 @@ decisions. It replaces the `jobs.json` queue described under "What changes for y
   an issue and answers with its link; you can also file one in Forgejo yourself. git-agent works
   the issue, and the end result is a **PR**, which the scanner keeps correcting (CI repairs,
   "Request changes" reviews, `/git-agent` comments) until you merge it. The merge closes the issue.
+- **The label is the trigger** (user, 2026-11-19): you create an issue, refine it as long as you
+  like, and add the `git-agent` label when it's ready. Until then git-agent ignores it. Once
+  labelled, it joins the queue, and if nothing else is running git-agent picks it up within its poll
+  interval, and the status page shows it as running.
 - **The queue is the open issues marked for git-agent:** a `git-agent` label (or assigned to
   git-agent's user), so they stay apart from the issues that are the cluster's to-do list. Order:
   a priority label first (your jobs ahead of the scanner's), then issue number. Waiting jobs are
