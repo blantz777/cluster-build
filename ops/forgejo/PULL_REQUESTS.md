@@ -31,6 +31,35 @@ merge or delete it by hand. Afterwards:
 - Spock's "git-agent branches" dialog becomes a list of **git-agent's open PRs**.
 - `create_app` and `enhance_app` don't change: their repos (under `brian/`) have no upstream yet.
 
+## Proposed 2026-11-19: issues as the queue (to refine when the work starts)
+
+Agreed in direction with the user on 2026-11-19; the details below are a starting point, not
+decisions. It replaces the `jobs.json` queue described under "What changes for you" and
+`JobQueue` below, and brings `create_app` and `enhance_app` into the same flow.
+
+- **A job is a Forgejo issue.** A tool call (from Claude Code, Spock or another MCP client) files
+  an issue and answers with its link; you can also file one in Forgejo yourself. git-agent works
+  the issue, and the end result is a **PR**, which the scanner keeps correcting (CI repairs,
+  "Request changes" reviews, `/git-agent` comments) until you merge it. The merge closes the issue.
+- **The queue is the open issues marked for git-agent:** a `git-agent` label (or assigned to
+  git-agent's user), so they stay apart from the issues that are the cluster's to-do list. Order:
+  a priority label first (your jobs ahead of the scanner's), then issue number. Waiting jobs are
+  edited by editing the issue and removed by closing it; Forgejo's own UI and emails do what the
+  status page's edit/remove would have.
+- **Claiming and restarts:** git-agent claims an issue by moving its label from `queued` to
+  `in-progress` and commenting; after a restart it picks up an `in-progress` issue again from the
+  start. No state is kept on git-agent's disk.
+- **Where issues live:** a change to an existing repo (`fix_issue` and the other write-back tools)
+  files the issue in that repo. A `create_app` request has no repo yet: it goes in a request repo
+  (for example `ai/app-requests`); git-agent creates the `-api` / `-web` repos with a first commit,
+  opens a PR into each, and links them from the issue.
+- **Arguments:** an issue template with form fields (type, base name, port, description) so
+  git-agent reads structured values, not free text.
+- **Inside git-agent** the run queue's lanes (`git-agent.queue.lanes`, since 2026-11-19: at most
+  one `create_app` / `enhance_app` run at a time, shown on the status page) stay as the limit under
+  the issue queue: the issues decide what's next, the lane how many run at once.
+- **Separate:** #9's per-node gates (Ai-router#2) still decide how many model calls reach each Mac.
+
 ## How it fits together
 
 ```
