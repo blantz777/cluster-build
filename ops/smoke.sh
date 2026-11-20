@@ -6,7 +6,7 @@
 #
 # router          /api/status; a one-word chat on the fast model through /v1/chat/completions; its
 #                 /mcp lists git-agent's tools (it lists them only when it connects).
-# git-agent       /actuator/health UP with the ollama component UP; /mcp lists all 13 tools.
+# git-agent       /actuator/health UP with the ollama component UP; /mcp lists all 14 tools.
 # spock           /actuator/health; the page; /api/repos lists repos (through the router and git-agent).
 # mealie-helper   /actuator/health; the page; /api/config.
 # ingest-watcher  /ingest/status; /ingest/access ok (staging writable, i.e. Full Disk Access).
@@ -18,7 +18,7 @@ CURL=/usr/bin/curl   # MacPorts curl is blocked by Local Network privacy for LAN
 FAST_MODEL=$(sed -n 's/^cluster\.model\.fast=//p' "$OPS/../config/cluster.properties")
 GIT_AGENT_TOOLS="review_file document_file add_unit_tests fix_issue deep_code_review
 generate_with_plan create_app enhance_app git_ls_tree git_cat_file git_for_each_ref git_apply_files
-git_push_delete"
+git_push_delete revise_pr"
 
 failed=0
 pass() { echo "  ok    $1"; }
@@ -65,7 +65,7 @@ case $svc in
   git-agent)
     check "health UP, Ollama endpoints and models present" ollama_up
     # shellcheck disable=SC2086
-    check "/mcp lists all 13 tools" has_tools http://localhost:8082/mcp $GIT_AGENT_TOOLS
+    check "/mcp lists all 14 tools" has_tools http://localhost:8082/mcp $GIT_AGENT_TOOLS
     ;;
   spock)
     check "health UP" up http://localhost:8083/actuator/health

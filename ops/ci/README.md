@@ -49,6 +49,10 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
    `~/.gradle/gradle.properties`. A failed publish fails the job. Pull requests and other branches
    are never published.
 
+**Check output.** Each check's output is also saved as `~/ai-env/ci/logs/<repo>-<commit>.log`
+(full commit id; kept 7 days), so it can be read on defiant without signing in to Forgejo. git-agent
+reads a failed pull request check there to repair it (`git-agent.pulls.ci-logs`).
+
 A repo is checked against the other repos' `master`, so a change that needs commits in two repos
 fails until both are pushed; push the depended-on repo first.
 

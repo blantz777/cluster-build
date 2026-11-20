@@ -34,14 +34,19 @@ fi
 scope=$("$(dirname "$0")/ci-scope.sh" "$repo" "$CI_ROOT/$repo" "$commit")
 echo "ci-check: scope: $scope"
 start=$(date +%s)
+# The check's output is also saved as $CI_ROOT/../logs/<repo>-<commit>.log (kept 7 days), where
+# git-agent reads a failed pull request check to repair it (its PullScanner, git-agent.pulls.ci-logs).
+logs="$CI_ROOT/../logs"
+mkdir -p "$logs"
+find "$logs" -name '*.log' -mtime +7 -delete 2>/dev/null || true
 set +e
 case $scope in
   none) true ;;
   all) "$CI_ROOT/cluster-build/check-all.sh" ;;
   *) # shellcheck disable=SC2086
     "$CI_ROOT/cluster-build/check-all.sh" $scope ;;
-esac
-rc=$?
+esac 2>&1 | tee "$logs/$repo-$commit.log"
+rc=${PIPESTATUS[0]}
 if [[ $scope == none ]]; then
   result="pass (no build change)"
 else

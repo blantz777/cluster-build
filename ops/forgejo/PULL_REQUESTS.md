@@ -51,6 +51,12 @@ merge or delete it by hand. Afterwards:
   pushes, `IssueForm` (`### Tool` / `### Ref` / `### Description`), `IssueQueue` (claim with
   `in-progress`, run, open the PR with `Closes #N`, `pr-open`; hand back with `needs-you`), and
   write-back tool calls filing an issue. Labels are the only state.
+- **Phase C, built 2026-11-20:** one worker loop (an issue first, else a PR's task); `PullScanner`
+  deletes closed PRs' fork branches, keeps `ci-failing` / `needs-you` in step, and answers a
+  `/git-agent` comment, a Request changes review, or a failed check (from the output
+  `ci-check.sh` now saves as `~/ai-env/ci/logs/<repo>-<commit>.log`) with one new commit from
+  `PullReviser`; markers, the 5-round cap and `revise_pr` as planned. Brian is requested as
+  reviewer on every PR (`git-agent.pulls.reviewers`).
 
 ## Proposed 2026-11-19: issues as the queue (decided 2026-11-20)
 
