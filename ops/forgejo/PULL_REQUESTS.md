@@ -57,6 +57,11 @@ merge or delete it by hand. Afterwards:
   `ci-check.sh` now saves as `~/ai-env/ci/logs/<repo>-<commit>.log`) with one new commit from
   `PullReviser`; markers, the 5-round cap and `revise_pr` as planned. Brian is requested as
   reviewer on every PR (`git-agent.pulls.reviewers`).
+- **Phase D, built 2026-11-20:** git-agent's `git_list_pulls` and `git_close_pull`; Spock's
+  "git-agent branches" dialog became "git-agent pull requests" (Open, Revise through `revise_pr`,
+  Close), and Apply opens a pull request (link and Close pull request in its result). The router
+  lists new git-agent tools only after it restarts (it refreshes only when a server that was down
+  at its start connects later).
 
 ## Proposed 2026-11-19: issues as the queue (decided 2026-11-20)
 
