@@ -31,7 +31,28 @@ merge or delete it by hand. Afterwards:
 - Spock's "git-agent branches" dialog becomes a list of **git-agent's open PRs**.
 - `create_app` and `enhance_app` don't change: their repos (under `brian/`) have no upstream yet.
 
-## Proposed 2026-11-19: issues as the queue (to refine when the work starts)
+## Status 2026-11-20
+
+- **Decided:** the job queue is Forgejo issues (below), not `jobs.json`; `create_app` and
+  `enhance_app` stay as they are for now (an `ai/app-requests` flow comes later).
+- **Phase A:** the git-agent user, its SSH key (`~/.ssh/id_git_agent`) and token
+  (`~/ai-env/git-agent/forgejo-token`), the `git-agent` team (Write on all repos) and the 15 forks
+  are done. Labels (step 7) were created with `forgejo-setup.py labels`: `git-agent`,
+  `in-progress`, `pr-open`, `ci-failing` (`needs-you` existed). `forgejo-setup.py protect` (step 8)
+  protects `master`. `forks` now uses only git-agent's token (the team gives
+  its access).
+- **Step 6 done:** a PR from git-agent's fork (ai/mcp-api#1) got its `check / check
+  (pull_request)` run, first **blocked, needing approval** (the team's Write access doesn't make a
+  fork PR's poster trusted). After Brian approved it, the run for git-agent's next commit started
+  without approval. Whether that trust holds for git-agent's first PR in each other repo is still to
+  see on the first real PRs; if not, approve once per repo, or have git-agent push to `ai/<repo>`.
+  Steps 8 (branch protection) and 9 (mail) done by Brian 2026-11-20.
+- **Phase B, built (git-agent, off until `git-agent.pulls.enabled`):** `ForgejoClient`, fork
+  pushes, `IssueForm` (`### Tool` / `### Ref` / `### Description`), `IssueQueue` (claim with
+  `in-progress`, run, open the PR with `Closes #N`, `pr-open`; hand back with `needs-you`), and
+  write-back tool calls filing an issue. Labels are the only state.
+
+## Proposed 2026-11-19: issues as the queue (decided 2026-11-20)
 
 Agreed in direction with the user on 2026-11-19; the details below are a starting point, not
 decisions. It replaces the `jobs.json` queue described under "What changes for you" and
