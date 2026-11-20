@@ -62,6 +62,12 @@ merge or delete it by hand. Afterwards:
   Close), and Apply opens a pull request (link and Close pull request in its result). The router
   lists new git-agent tools only after it restarts (it refreshes only when a server that was down
   at its start connects later).
+- **Phase E, done 2026-11-20:** no `git-agent/*` branches were left on `ai/` and git-agent's forks
+  held only `master`, so nothing needed deciding. Retired: the nightly `ProposalBranchPruner`,
+  `git_for_each_ref`, `git_push_delete` (git-agent, 14 tools), and Spock's `/api/repo/branches`,
+  `/api/repo/discard` and Discard branch. With the flow off, branches on origin are deleted by hand.
+  Docs: git-agent's README, CLAUDE.md and TESTING.md; Spock's README, frontend README and TESTING.md;
+  the workspace CLAUDE.md; CUTOVER.md phase 3; `ops/ci/README.md`.
 
 ## Proposed 2026-11-19: issues as the queue (decided 2026-11-20)
 

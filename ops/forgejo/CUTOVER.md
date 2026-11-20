@@ -117,7 +117,7 @@ UI, by push-to-create, or by git-agent's `create_app`) stays on Forgejo only, wh
 | Your settings → SSH keys | keys of every machine you push from | MIGRATION.md step 3 covered defiant |
 | `docker-compose.yml` | `FORGEJO__repository__ENABLE_PUSH_CREATE_USER=true` | lets `git push` create a repo that doesn't exist yet, which `create_app`'s "push to a new remote" instructions rely on (otherwise create the repo in the web UI first) |
 | Each repo → Settings → Units | turn off Wiki, Projects, Packages if unused | less clutter (or leave them) |
-| Each repo → Settings → Branches | protect `master` only once CI exists (phase 3) | |
+| Each repo → Settings → Branches | protect `master` only once CI exists (phase 3); done 2026-11-20 with `forgejo-setup.py protect` | |
 | Organization settings | avatar and description per former GitBlit project | |
 | Site Administration → Actions → Runners | nothing yet | phase 3 |
 
@@ -166,11 +166,13 @@ Each of these is its own piece of work, not part of the move.
    `.forgejo/workflows/check.yml` runs `ci-check.sh`, which runs `check-all.sh <repo>` in a CI copy
    of the cluster (`~/ai-env/ci/ai`), never the live checkouts. Later: protect `master` to require
    the check (the pre-push hook was removed 2026-11-15).
-2. **git-agent works from forks (part of #4).** Create a `git-agent` Forgejo user with its own
+2. **git-agent works from forks (part of #4). Done 2026-11-20** (PULL_REQUESTS.md phases A–E).
+   Create a `git-agent` Forgejo user with its own
    SSH key and token, run `./forgejo-setup.py forks --apply` (read access plus a fork of each repo
    git-agent knows), then change git-agent to fetch from the upstream repo and push proposal
-   branches to its fork. Proposal branches then never touch your repos (or their mirror), and the
-   nightly prune, the `git_for_each_ref` list and `git_push_delete` work on the fork.
-3. **git-agent opens pull requests (#4).** After pushing to its fork, git-agent opens a PR into
+   branches to its fork. Proposal branches then never touch your repos (or their mirror). (The
+   nightly prune, `git_for_each_ref` and `git_push_delete` were retired instead: the PR scanner
+   deletes a fork branch once its pull request is merged or closed.)
+3. **git-agent opens pull requests (#4). Done 2026-11-20.** After pushing to its fork, git-agent opens a PR into
    `ai/<repo>` through Forgejo's API, waits for the CI result, and on a failure feeds the
    output back to the coder and pushes again. Spock can then list git-agent's open PRs.

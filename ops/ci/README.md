@@ -128,12 +128,14 @@ incremental.
 - Results without a browser: every check appends a line (time, repo, commit, pass / FAIL, seconds)
   to `~/ai-env/ci/results.log`, plus a `published` (or `PUBLISH FAILED`) line after a library publish. The full output is on the job's page in Forgejo.
 - The runner runs whatever a pushed branch contains, on defiant, as brian. That is acceptable
-  only because Forgejo has registration off and only your accounts can push; keep it that way.
+  only because Forgejo has registration off and only your accounts and git-agent's can push (git-agent
+to its forks, whose pull requests CI checks); keep it that way.
 
 ## Later
 
-- **Protect `master`** (each repo → Settings → Branches): require the `check` status once CI has
-  been green for a while. It matters mostly for #4, when git-agent opens pull requests.
+- **Protect `master`**: done 2026-11-20 (`ops/forgejo/forgejo-setup.py protect`): merging a pull
+  request needs `check / check (pull_request)`; direct pushes by brian stay allowed.
 - **The pre-push hook**: removed 2026-11-15; CI is the check.
-- **git-agent (#4)** waits for this check on its pull requests and feeds a failure back to the
-  coder.
+- **git-agent (#4)**: done 2026-11-20. Its PR scanner reads a failed check's saved output (above)
+  and pushes a repair commit to the pull request. A pull request from git-agent's fork needs one
+  approval of its first run in each repo; after that its runs start on their own.

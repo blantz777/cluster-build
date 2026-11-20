@@ -27,7 +27,7 @@ it a second time when working in cluster-build. To restore: copy it back to `~/g
 | [Ai-router](Ai-router/CLAUDE.md) | The router — routes all AI client traffic to cluster nodes, RAG, MCP tools, skills, plugins | Java app (Spring Boot) |
 | [git-agent](git-agent/CLAUDE.md) | Autonomous coding agent exposed as MCP tools | Java app (Spring Boot, port 8082) |
 | [ingest-watcher](ingest-watcher/CLAUDE.md) | Parses + embeds + upserts documents into Qdrant for RAG | Java app (Spring Boot) |
-| [spock](spock/README.md) | Chat web app (React) + saved-conversation API; talks to the router's OpenAI API. Coding: file attachments, side-by-side diffs, projects (repo + branch read through git-agent via the router's `/mcp`), "Apply to branch" (git-agent `git_apply_files`), a git-agent branches list with Delete (`git_for_each_ref`, `git_push_delete`) | Java app (Spring Boot, port 8083) |
+| [spock](spock/README.md) | Chat web app (React) + saved-conversation API; talks to the router's OpenAI API. Coding: file attachments, side-by-side diffs, projects (repo + branch read through git-agent via the router's `/mcp`), "Apply to branch" (git-agent `git_apply_files`, which opens a pull request), a list of git-agent's pull requests with Revise and Close (`git_list_pulls`, `revise_pr`, `git_close_pull`) | Java app (Spring Boot, port 8083) |
 | [mealie-helper](mealie-helper/README.md) | Recipe Helper page + API: recipes from videos (yt-dlp, Whisper, vision), websites or a description into Mealie; was the router's `/mealie` | Java app (Spring Boot, port 8084) |
 | [reranker](reranker/README.md) | Cross-encoder reranker server (MPS), TEI-compatible `/rerank` | Python (FastAPI) |
 | [build-logic](build-logic/README.md) | `lantz.app-conventions` Gradle plugin for the apps (Java 27, Spotless, PMD ruleset, JaCoCo 95% gate); `lantz.frontend-conventions` (Spock, mealie-helper: npm with a pinned, downloaded Node) | Gradle included build |
@@ -120,7 +120,11 @@ already exist: a new Forgejo repo stays Forgejo-only until you create it on GitH
 Private explicitly) and add its mirror ("New repos and GitHub" in `ops/forgejo/CUTOVER.md`). CI: every push runs that repo's `check-all.sh` on
 defiant through Forgejo Actions (`com.lantz.forgejo-runner` system daemon; each repo's
 `.forgejo/workflows/check.yml` is a copy of `cluster-build/ops/ci/check.yml`, edit there and copy to
-all 15; see `cluster-build/ops/ci/README.md`). Checks build in `~/ai-env/ci/ai`, never here. Each repo's `.ua` knowledge graph is not in git
+all 15; see `cluster-build/ops/ci/README.md`). Checks build in `~/ai-env/ci/ai`, never here. git-agent works through pull requests (enhancement #4,
+2026-11-20; `cluster-build/ops/forgejo/PULL_REQUESTS.md`): its write-back tools file an issue
+labelled `git-agent`, it pushes to its own fork (`git-agent/<repo>`) and opens a PR with you as
+reviewer, answers review comments, `/git-agent` comments and failed checks with new commits, and
+you merge; `master` requires the PR check. Each repo's `.ua` knowledge graph is not in git
 (since 2026-11-15): after a green push to `master`, CI refreshes it with Claude Code headless and
 copies it into the repo here (`cluster-build/ops/ci/ua-update.sh`).
 
