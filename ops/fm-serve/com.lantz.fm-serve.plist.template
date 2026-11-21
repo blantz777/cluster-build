@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Apple's on-device Foundation Model as a Chat Completions server (`fm serve`), for the router's
+  apple-defiant / apple-shuttle backends (role=apple). Written by install.sh, which fills in the
+  host and home; see README.md. A login agent, not a daemon: the on-device model needs the user's
+  login session.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lantz.fm-serve</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/fm</string>
+    <string>serve</string>
+    <string>--host</string>
+    <string>{{HOST}}</string>
+    <string>--port</string>
+    <string>{{PORT}}</string>
+  </array>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>{{HOME}}/fm-serve/logs/server.log</string>
+  <key>StandardErrorPath</key>
+  <string>{{HOME}}/fm-serve/logs/server.log</string>
+</dict>
+</plist>

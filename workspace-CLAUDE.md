@@ -76,6 +76,14 @@ Topology (hosts, models per role, `num_ctx` per model) lives in
 startup (override without a rebuild). `ingest-watcher/deploy.sh` copies the same file to mini3,
 where ingest-watcher imports it too (its Qdrant host is `cluster.qdrant.host`). Clients of the same Ollama model must send the same `num_ctx`, or Ollama reloads it.
 
+The router queues every Ollama call per node and model (enhancement #9; "Node gates" in
+`Ai-router/CLAUDE.md`). It runs at most `cluster.node.<id>.slots-per-model` at once, and the rest
+wait: interactive, then vision, then background. Defiant takes 4 per model (llama-server,
+`OLLAMA_NUM_PARALLEL=4`). The M1 Ultra 64 and the M2 Max take 1 per model: their MLX runner runs
+one request per model at a time, and both are short on memory. Other clients reach a node in its
+line through the router's pass-through, `cluster.ollama.<id>.gateway-url` (`/ollama/<node>/api/*`).
+git-agent doesn't use it yet and still calls the nodes directly.
+
 ## Services: launchd, restart, deploy
 
 | Service | Host | launchd label (plist in repo) | Restart | Deploy |
@@ -86,6 +94,8 @@ where ingest-watcher imports it too (its Qdrant host is `cluster.qdrant.host`). 
 | mealie-helper :8084 | defiant | `com.lantz.mealie-helper` system daemon (`mealie-helper/deploy/`) | `mealie-helper/restart.sh` | `mealie-helper/deploy.sh` |
 | reranker :8090 | defiant | `com.lantz.reranker` login agent (`reranker/`) | `reranker/restart.sh` | (edit in place + restart) |
 | image Ollama :11435 | defiant | `com.lantz.ollama-image` login agent (`Ai-router/deploy/`) | `Ai-router/deploy/restart-ollama-image.sh` | — |
+| main Ollama's settings (4 parallel, 3 models, keep alive) | defiant | `com.lantz.ollama-env` login agent (`Ai-router/deploy/`): sets them, then restarts the Ollama app | `launchctl kickstart gui/$(id -u)/com.lantz.ollama-env` | (install steps in its header) |
+| fm serve :1976 (Apple on-device model) | defiant (loopback), shuttle (LAN) | `com.lantz.fm-serve` login agent (`cluster-build/ops/fm-serve/`) | `launchctl kickstart -k gui/$(id -u)/com.lantz.fm-serve` | `cluster-build/ops/fm-serve/install.sh loopback\|lan` |
 | Forgejo runner (CI) | defiant | `com.lantz.forgejo-runner` system daemon (`cluster-build/ops/ci/`) | `sudo launchctl kickstart -k system/com.lantz.forgejo-runner` | `cluster-build/ops/ci/install-runner.sh <uuid>` |
 | ingest-watcher :8081 | mini3 | `com.lantz.ingest-watcher` login agent (`ingest-watcher/scripts/`) | `ingest-watcher/restart.sh` (ssh) | `ingest-watcher/deploy.sh` |
 
@@ -136,7 +146,7 @@ and the values at the time of writing — check that file before relying on a mo
 
 | Host | Role | Address | Runs |
 |---|---|---|---|
-| Mac Studio M1 Ultra 128GB (`defiant`, 10.0.0.247) | Router host; brainiac (strong), fast and image node; reranker; dev machine | `defiant.blantz.net` — `:8080` router, `:11434` Ollama, `:11435` image Ollama, `:8090` reranker | Ai-router (`~/ai-env/router`), git-agent (:8082), Spock (:8083), mealie-helper (:8084); Ollama brainiac `gpt-oss:120b` + fast `qwen3.5:4b`; image-only Ollama 0.32.5 (`x/flux2-klein:4b`); `reranker` (GPU) |
+| Mac Studio M1 Ultra 128GB (`defiant`, 10.0.0.247) | Router host; brainiac (strong), fast and image node; reranker; dev machine | `defiant.blantz.net` — `:8080` router, `:11434` Ollama, `:11435` image Ollama, `:8090` reranker | Ai-router (`~/ai-env/router`), git-agent (:8082), Spock (:8083), mealie-helper (:8084); Ollama brainiac `gpt-oss:120b` + fast `qwen3.5:4b`; image-only Ollama 0.32.5 (`x/flux2-klein:4b`); `reranker` (GPU); `fm serve` (Apple on-device model, router alias `apple`) |
 | Mac Studio M1 Ultra 64GB | Plan/code node (`cluster.ollama.ultra64.url`) | `10.0.1.246:11434` | Ollama: plan `qwen3.6:35b-mlx`, code `qwen3.8:27b-mlx` |
 | Mac Studio M2 Max | Critic/vision node (`cluster.ollama.m2max.url`) | `10.0.1.247:11434`, Whisper `:9000` | Ollama: critics + vision `qwen3.6:35b-mlx`; Whisper |
 | Intel Mac Mini (`mini3`) | Ingest + web search node | `10.0.1.248` — `:8081` ingest, `:8888` SearXNG | `ingest-watcher` (`~/ingest/`), SearXNG |
@@ -147,8 +157,9 @@ any other off-LAN model host unless `cluster.cloud.enabled=true`, and then caps 
 (`cluster.cloud.daily-budget-usd`) and logs each call to `~/ai-env/router/cloud-calls.jsonl`
 (see "Cloud gate" in `Ai-router/CLAUDE.md`).
 
-The M4 Mac Mini (`shuttle`) is not part of the cluster (it is a ChannelsDVR server); there is no Mac
-Pro node. Hardware history is in `Ai-router/documentation/HISTORY.md`.
+The M4 Mac Mini (`shuttle`) is a ChannelsDVR server first; its only cluster job is `fm serve` (Apple's
+on-device model, AFM 3 Core Advanced, ~8K context) for the router's `apple` route when a job won't
+fit defiant's 4K. There is no Mac Pro node. Hardware history is in `Ai-router/documentation/HISTORY.md`.
 
 ## Shared conventions
 

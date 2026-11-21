@@ -367,6 +367,10 @@ flowchart TD
         <div class="card"><h3>Follow-ups</h3><p>Short prompts that refer back ("what about his father?") are joined to the previous question for classification, the RAG probe and retrieval, so the route and the search follow the conversation.</p></div>
         <div class="card"><h3>Brainiac verification</h3><p>A local StrongAgent answer is checked by a verifier pass (Groq when enabled, otherwise Critic 1), unless it is grounded in retrieved chunks or a tool result. When streaming, flagged claims are appended as notes.</p></div>
       </div>
+      <div class="two">
+        <div class="card"><h3>Node gates</h3><p>Every Ollama call waits in its node's line, one line per model. Chat goes first, then vision, then background work; a request waiting 5 minutes counts as chat. Defiant runs 4 requests per model at once. The M1 Ultra 64 and the M2 Max run 1, because their MLX runner takes one request per model at a time. After the node's max wait the caller gets "node busy" (503).</p></div>
+        <div class="card"><h3>The pass-through</h3><p><code>/ollama/&lt;node&gt;/api/*</code> on the router is an Ollama-compatible endpoint for each node, inside its line. A client sets <code>X-Cluster-Priority</code> (git-agent will send <code>background</code>). The dashboard's Ollama cards and <code>/actuator/prometheus</code> show each line.</p></div>
+      </div>
     </section>
 
     <section id="tools">
