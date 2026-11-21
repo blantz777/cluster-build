@@ -1,0 +1,51 @@
+# Issue form for an app request (git-agent#8), in apps/app-requests at
+# .forgejo/issue_template/new-app.yaml; this is the copy to edit. Forgejo writes each field as a
+# "### <label>" section, which git-agent's AppRequests reads; the git-agent label queues it.
+name: New app
+about: Ask git-agent to create an app. It creates the repos in the apps organization and opens a pull request into each, with you as reviewer.
+title: "New app: "
+labels:
+  - git-agent
+body:
+  - type: markdown
+    attributes:
+      value: |
+        git-agent runs `create_app` for this request (an hour or more for an API with a web or mobile app), creates each repo in `apps` with an empty `main`, and opens a pull request with the app into it. It links the pull requests here; if it can't create the app, it hands the request back with `needs-you` and says why.
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      description: "Which apps: a Spring Boot API (backend), a React web app, an Expo mobile app. The web and mobile apps share one repo (<name>-app), the API gets its own (<name>-api)."
+      options:
+        - react+backend
+        - react-native+backend
+        - react+react-native+backend
+        - backend
+        - react
+        - react-native
+        - react+react-native
+    validations:
+      required: true
+  - type: input
+    id: base-name
+    attributes:
+      label: Base name
+      description: "The repos' name before -api / -app: letters, digits, '.', '_' or '-'. Leave empty to have one chosen from the description."
+      placeholder: vet-clinic
+    validations:
+      required: false
+  - type: input
+    id: port
+    attributes:
+      label: Port
+      description: The API's port (default 8180).
+      placeholder: "8180"
+    validations:
+      required: false
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What the app does: the things it keeps (with their fields and rules) and any pages or endpoints beyond create, list, edit and delete.
+    validations:
+      required: true

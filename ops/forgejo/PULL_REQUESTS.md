@@ -102,6 +102,16 @@ decisions. It replaces the `jobs.json` queue described under "What changes for y
   the issue queue: the issues decide what's next, the lane how many run at once.
 - **Separate:** #9's per-node gates (Ai-router#2) still decide how many model calls reach each Mac.
 
+## Done 2026-11-21: app requests (git-agent#8)
+
+Decided with the user: generated apps go in a new **`apps`** organization (private, no GitHub
+mirrors), and requests in a request repo, **`apps/app-requests`**, from its **New app** form
+(`issue_template/new-app.yaml` here). git-agent's team in `apps` has write and may create repos;
+its token has `write:organization` for that. For each request git-agent runs `create_app`, creates
+the repos, pushes an empty `main` and the app on `create-app`, and opens a pull request into `main`
+with you as reviewer (`AppRequests` in git-agent). Not yet: `enhance_app` as an issue on an app's
+repo, and the scanner's revisions on the `apps` repos.
+
 ## How it fits together
 
 ```
