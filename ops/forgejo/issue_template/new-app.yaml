@@ -46,6 +46,6 @@ body:
     id: description
     attributes:
       label: Description
-      description: What the app does: the things it keeps (with their fields and rules) and any pages or endpoints beyond create, list, edit and delete.
+      description: "What the app does: the things it keeps (with their fields and rules) and any pages or endpoints beyond create, list, edit and delete."
     validations:
       required: true
