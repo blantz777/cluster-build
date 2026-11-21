@@ -83,7 +83,8 @@ wait: interactive, then vision, then background. Defiant takes 4 per model (llam
 `OLLAMA_NUM_PARALLEL=4`). The M1 Ultra 64 and the M2 Max take 1 per model: their MLX runner runs
 one request per model at a time, and both are short on memory. Other clients reach a node in its
 line through the router's pass-through, `cluster.ollama.<id>.gateway-url` (`/ollama/<node>/api/*`).
-git-agent doesn't use it yet and still calls the nodes directly.
+git-agent's model calls go through it at `background` priority (since 2026-11-21, Ai-router#2
+step 5), so create_app and reviews wait behind chats.
 
 ## Services: launchd, restart, deploy
 
