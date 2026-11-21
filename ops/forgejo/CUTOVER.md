@@ -140,6 +140,12 @@ UI, by push-to-create, or by git-agent's `create_app`) stays on Forgejo only, wh
 - After two to four weeks without needing it: export GitBlit's data folder to a backup and uninstall
   GitBlit. Optionally move Forgejo's SSH to 29418 then (`ports: "29418:22"`, `SSH_PORT=29418`)
   and re-run `rewrite-remotes.py` with the new port.
+- **Done 2026-11-20** (cluster-build#4): every repo in `mapping.tsv` is on Forgejo and no clone
+  points at GitBlit. GitBlit (a Container Manager container, not a package) was stopped; its `data`
+  and `config` folders are archived in `/volume1/docker/gitblit/gitblit-retired-2026-11-20.tgz`
+  (3.6 GB, 138 repositories, mode 600; its SSH host keys left out), the container deleted, and the
+  `gitblit` alias dropped from `~/.ssh/config`. Forgejo's SSH stays on 2222: every remote, git-agent's
+  `git-agent.repos.*`, CI and `create_app`'s template use it, and 29418 would gain nothing.
 
 ### Afterwards: the `ai` organization (2026-11-14)
 

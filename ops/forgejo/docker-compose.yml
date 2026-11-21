@@ -33,14 +33,8 @@ services:
       - FORGEJO__repository__DEFAULT_BRANCH=master
       - FORGEJO__repository__DEFAULT_PRIVATE=private
       - FORGEJO__actions__ENABLED=true
-      # Migration only: lets an admin import from a folder inside the container (/gitblit).
-      # Remove this line (and the /gitblit volume) after the cutover. CUTOVER.md step 9.
-      - FORGEJO__security__IMPORT_LOCAL_PATHS=true
     volumes:
       - /volume1/docker/forgejo/data:/data
-      # GitBlit's repositories folder, read-only (git.repositoriesFolder in GitBlit's
-      # gitblit.properties). Change the left side to its real path. MIGRATION.md step 1.
-      - /volume1/CHANGE-ME/gitblit/data/git:/gitblit:ro
       - /etc/localtime:/etc/localtime:ro
     ports:
       - "3000:3000"

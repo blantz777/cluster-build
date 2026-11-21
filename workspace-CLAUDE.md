@@ -115,7 +115,8 @@ reported at `/actuator/info`; the router's dashboard shows them on each service'
 Git server: Forgejo on the Synology; the cluster repos are in the private `ai` organization
 (`ssh://git@synology.blantz.net:2222/ai/<repo>.git`, moved from `brian/` 2026-11-14; create_app's new
 apps still go under `brian/`), web `https://synology.blantz.net:3443`, which push-mirrors each repo's `master` to GitHub; GitBlit was
-retired 2026-11-14 (`cluster-build/ops/forgejo/`). Mirrors only update GitHub repos that
+retired 2026-11-14 and removed 2026-11-20 (its data is archived in
+`/volume1/docker/gitblit/gitblit-retired-2026-11-20.tgz` on the NAS; `cluster-build/ops/forgejo/`). Mirrors only update GitHub repos that
 already exist: a new Forgejo repo stays Forgejo-only until you create it on GitHub yourself (choose
 Private explicitly) and add its mirror ("New repos and GitHub" in `ops/forgejo/CUTOVER.md`). CI: every push runs that repo's `check-all.sh` on
 defiant through Forgejo Actions (`com.lantz.forgejo-runner` system daemon; each repo's
