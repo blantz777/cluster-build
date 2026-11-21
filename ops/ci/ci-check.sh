@@ -13,7 +13,7 @@ commit=${2:?usage: ci-check.sh <repo> <commit>}
 CI_ROOT=${CI_ROOT:-$HOME/ai-env/ci/ai}
 SERVER=${CI_GIT_SERVER:-ssh://git@synology.blantz.net:2222/ai}
 REPOS="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat mcpsample Ai-router
-git-agent ingest-watcher reranker spock mealie-helper build-logic cluster-build"
+git-agent ingest-watcher reranker spock mealie-helper build-logic cluster-build evals"
 
 if ! grep -qw -- "$repo" <<<"$REPOS"; then
   echo "ci-check.sh: '$repo' is not a cluster repo" >&2
@@ -24,7 +24,10 @@ fi
 . "$(dirname "$0")/ci-env.sh"
 
 # reranker's tests need its virtualenv (torch etc.); share the live one rather than a second copy.
-[[ -e $CI_ROOT/reranker/.venv ]] || ln -s "$HOME/git/ai/reranker/.venv" "$CI_ROOT/reranker/.venv"
+# The same for evals (pytest only).
+for py in reranker evals; do
+  [[ ! -d $CI_ROOT/$py || -e $CI_ROOT/$py/.venv ]] || ln -s "$HOME/git/ai/$py/.venv" "$CI_ROOT/$py/.venv"
+done
 
 # Each result is also appended to $CI_ROOT/../results.log (time, repo, commit, exit code, seconds),
 # so it can be read on defiant without signing in to Forgejo.

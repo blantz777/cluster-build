@@ -1,6 +1,6 @@
 # Enhancement #8: a coding eval suite
 
-Plan, 2026-11-15. Not started.
+Plan, 2026-11-15. Started 2026-11-21 (decisions below).
 
 ## What it's for
 
@@ -12,7 +12,7 @@ with earlier runs. A drop shows up the morning after the change that caused it.
 
 ## Tasks
 
-About 30, in five kinds, each a small YAML file in `evals/tasks/<kind>/<id>.yaml`:
+About 30, in five kinds, each a small TOML file in `evals/tasks/<kind>/<id>.toml`:
 
 | Kind | How many | Role (model) | The model gets | Graded by |
 |---|---|---|---|---|
@@ -104,12 +104,15 @@ Expect noise: even at temperature 0, Ollama answers vary a little between runs. 
 6. **Baseline run** of the current models; from then on, nightly.
 7. Later: pipeline evals through git-agent's tools (after #4's forks).
 
-## Decisions to make
+## Decisions (user, 2026-11-21)
 
-- Nightly as above, or a few nights a week, to leave the nodes idle more.
-- Whether the scheduled run should also try one candidate model each night when one is queued
-  (`evals/candidates.txt`), or candidates only on demand.
-- The report at the router's `/evals/`, or a page of its own on Forgejo (Actions artifact).
+- **Nightly** at 02:00.
+- **Candidates on demand only** (`run.py --model X --role coder`); the nightly run is the current
+  models alone.
+- **The report at the router's `/evals/`**, linked from the dashboard.
+- Since this plan: #9's node gates landed, so model calls go through the router's pass-through
+  (`/ollama/<node>/api/chat`, `X-Cluster-Priority: background`); and #4's forks exist, so step 7
+  isn't blocked any more. Tasks are TOML (`tomllib`), so the runner needs only the standard library.
 
 ## Size
 

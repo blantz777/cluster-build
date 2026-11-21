@@ -14,7 +14,7 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
 
 | File | What |
 |---|---|
-| `check.yml` | The workflow; a copy is each repo's `.forgejo/workflows/check.yml`. Edit here, then copy to all 15 |
+| `check.yml` | The workflow; a copy is each repo's `.forgejo/workflows/check.yml`. Edit here, then copy to all 16 |
 | `deploy.yml` | The deploy workflow (`workflow_dispatch`); a copy is `.forgejo/workflows/deploy.yml` in Ai-router, git-agent, spock, mealie-helper and ingest-watcher. Edit here, then copy to those five |
 | `ci-deploy.sh` | What a deploy runs: refuses to restart the router or git-agent while git-agent has a tool run in flight (unless **force**), updates the CI copy, runs `<repo>/deploy.sh` (or `--rollback` / `--list`) |
 | `ua-update.sh` | Refreshes one repo's understand-anything graph (`.ua`, not in git) with Claude Code headless and copies it to `~/git/ai/<repo>/.ua` |
@@ -32,7 +32,7 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
    label runs on the Mac itself, no container).
 2. The step calls `~/git/ai/cluster-build/ops/ci/ci-check.sh <repo> <commit>` (from the live
    checkout, so a change to it applies at once; nothing is built there).
-3. `ci-check.sh` keeps its own clones of all 15 repos in `~/ai-env/ci/ai/`, never the live
+3. `ci-check.sh` keeps its own clones of all 16 repos in `~/ai-env/ci/ai/`, never the live
    `~/git/ai` checkouts, whose `build/libs` jars the services run from. It fetches all of them,
    puts every repo on `origin/master` and the pushed repo on the pushed commit, removes untracked
    files (keeping ignored `build/`, `node_modules/`, `.gradle/` so builds stay incremental), and
@@ -109,7 +109,7 @@ already passed that commit (`SKIP_CHECKS=1`); otherwise it checks first, as befo
 4. The runner shows as **Idle** in the Runners list. Log: `~/ai-env/forgejo-runner/runner.log`.
 5. Commit and push each repo's `.forgejo/workflows/check.yml`. Each push is its first check.
 
-The first check clones the 15 repos and builds from scratch (several minutes); later ones are
+The first check clones the 16 repos and builds from scratch (several minutes); later ones are
 incremental.
 
 ## Operating

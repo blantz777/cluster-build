@@ -31,6 +31,7 @@ it a second time when working in cluster-build. To restore: copy it back to `~/g
 | [mealie-helper](mealie-helper/README.md) | Recipe Helper page + API: recipes from videos (yt-dlp, Whisper, vision), websites or a description into Mealie; was the router's `/mealie` | Java app (Spring Boot, port 8084) |
 | [reranker](reranker/README.md) | Cross-encoder reranker server (MPS), TEI-compatible `/rerank` | Python (FastAPI) |
 | [build-logic](build-logic/README.md) | `lantz.app-conventions` Gradle plugin for the apps (Java 27, Spotless, PMD ruleset, JaCoCo 95% gate); `lantz.frontend-conventions` (Spock, mealie-helper: npm with a pinned, downloaded Node) | Gradle included build |
+| [evals](evals/README.md) | Coding eval suite (#8): tasks from these repos' history, run against each role's model through the router's node gates; `run.py`, results in `~/ai-env/evals/` | Python (stdlib; pytest) |
 | [cluster-build](cluster-build/README.md) | Umbrella composite build, `check-all.sh`, post-commit hook, canonical `config/cluster.properties` | Gradle composite |
 
 ## Dependency graph
@@ -131,7 +132,7 @@ already exist: a new Forgejo repo stays Forgejo-only until you create it on GitH
 Private explicitly) and add its mirror ("New repos and GitHub" in `ops/forgejo/CUTOVER.md`). CI: every push runs that repo's `check-all.sh` on
 defiant through Forgejo Actions (`com.lantz.forgejo-runner` system daemon; each repo's
 `.forgejo/workflows/check.yml` is a copy of `cluster-build/ops/ci/check.yml`, edit there and copy to
-all 15; see `cluster-build/ops/ci/README.md`). Checks build in `~/ai-env/ci/ai`, never here. git-agent works through pull requests (enhancement #4,
+all 16; see `cluster-build/ops/ci/README.md`). Checks build in `~/ai-env/ci/ai`, never here. git-agent works through pull requests (enhancement #4,
 2026-11-20; `cluster-build/ops/forgejo/PULL_REQUESTS.md`): its write-back tools file an issue
 labelled `git-agent`, it pushes to its own fork (`git-agent/<repo>`) and opens a PR with you as
 reviewer, answers review comments, `/git-agent` comments and failed checks with new commits, and

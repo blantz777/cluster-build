@@ -17,25 +17,29 @@ dependents() {
     Ai-router|ai-router) echo ai-router ;;
     mcpsample|git-agent|ingest-watcher|spock|mealie-helper) echo "$1" ;;
     reranker)           echo reranker ;;
+    evals)              echo evals ;;
     *) echo "check-all.sh: unknown build '$1'" >&2; return 1 ;;
   esac
 }
 
-# reranker is Python: pytest with the same 95% line + branch gate (see reranker/pyproject.toml).
-check_reranker() { (cd ../reranker && .venv/bin/python -m pytest -q); }
+# reranker and evals are Python: pytest with the same 95% line + branch gate (their pyproject.toml).
+PYTHON_BUILDS="reranker evals"
+check_python() { (cd "../$1" && .venv/bin/python -m pytest -q); }
 
 if [[ $# -eq 0 ]]; then
-  check_reranker
+  for p in $PYTHON_BUILDS; do check_python "$p"; done
   exec ./gradlew --parallel checkAll
 fi
 all=""
 for b in "$@"; do all+=" $(dependents "$b")" || exit 1; done
 builds=$(echo $all | tr ' ' '\n' | sort -u)
-if grep -qx reranker <<<"$builds"; then
-  check_reranker
-  builds=$(grep -vx reranker <<<"$builds" || true)
-  [[ -n "$builds" ]] || exit 0
-fi
+for p in $PYTHON_BUILDS; do
+  if grep -qx "$p" <<<"$builds"; then
+    check_python "$p"
+    builds=$(grep -vx "$p" <<<"$builds" || true)
+  fi
+done
+[[ -n "$builds" ]] || exit 0
 tasks=$(for b in $builds; do printf ':%s:check ' "$b"; done)
 echo "check-all.sh: $tasks"
 exec ./gradlew --parallel $tasks
