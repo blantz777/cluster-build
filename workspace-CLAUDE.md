@@ -189,6 +189,10 @@ fit defiant's 4K. There is no Mac Pro node. Hardware history is in `Ai-router/do
   `build-logic`'s `lantz.app-conventions`, overriding Boot 3.5.16's managed 2.21.4 (affected by the
   2026-10 jackson-core/databind DoS advisories, fixed in 2.21.7). Keep the two equal; drop the
   override once Boot manages 2.21.7+.
+- **Tomcat `10.1.62`** — for every Spring Boot app, `ext['tomcat.version']` in `build-logic`'s
+  `lantz.app-conventions`, overriding Boot 3.5.16's managed 10.1.55 (eleven 2026 Tomcat advisories,
+  found by the first dependency-check scan; cluster-build#8). Drop the override once Boot manages
+  10.1.62 or later.
 - **LangChain4j `1.23.0`** — pinned via BOM in Ai-router, git-agent, and ingest-watcher; `mcpclient`
   pins `langchain4j-mcp` directly (not through a BOM) and must track that artifact's separate beta
   version line (`1.23.0-beta33` for this release) rather than the plain BOM version — see
