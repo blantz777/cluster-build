@@ -97,6 +97,7 @@ git-agent doesn't use it yet and still calls the nodes directly.
 | image Ollama :11435 | defiant | `com.lantz.ollama-image` login agent (`Ai-router/deploy/`) | `Ai-router/deploy/restart-ollama-image.sh` | — |
 | main Ollama's settings (4 parallel, 3 models, keep alive) | defiant | `com.lantz.ollama-env` login agent (`Ai-router/deploy/`): sets them, then restarts the Ollama app | `launchctl kickstart gui/$(id -u)/com.lantz.ollama-env` | (install steps in its header) |
 | fm serve :1976 (Apple on-device model) | defiant (loopback), shuttle (LAN) | `com.lantz.fm-serve` login agent (`cluster-build/ops/fm-serve/`) | `launchctl kickstart -k gui/$(id -u)/com.lantz.fm-serve` | `cluster-build/ops/fm-serve/install.sh loopback\|lan` |
+| nightly coding evals (02:00) | defiant | `com.lantz.evals-nightly` login agent (`evals/ops/`) | `launchctl kickstart gui/$(id -u)/com.lantz.evals-nightly` (runs it now) | `evals/ops/install-nightly.sh` |
 | Forgejo runner (CI) | defiant | `com.lantz.forgejo-runner` system daemon (`cluster-build/ops/ci/`) | `sudo launchctl kickstart -k system/com.lantz.forgejo-runner` | `cluster-build/ops/ci/install-runner.sh <uuid>` |
 | ingest-watcher :8081 | mini3 | `com.lantz.ingest-watcher` login agent (`ingest-watcher/scripts/`) | `ingest-watcher/restart.sh` (ssh) | `ingest-watcher/deploy.sh` |
 

@@ -71,7 +71,9 @@ change is treated like a model change (rerun the baseline).
   bare model. This needs git-agent to work on local scratch repos rather than pushing proposal
   branches to Forgejo; it fits once #4's forks exist, so it's phase 3 here.
 
-**Where it runs:** a Forgejo scheduled workflow on the defiant runner (`on: schedule`, cron
+**Where it runs (as built, 2026-11-21):** a login agent on defiant, `com.lantz.evals-nightly`, at
+02:00 (`evals/ops/`). The Forgejo runner stops a job after 2 hours and runs one at a time, so a
+scheduled workflow would cut a full run off and hold up CI meanwhile. **Planned:** a Forgejo scheduled workflow on the defiant runner (`on: schedule`, cron
 `0 2 * * *`), in a new `ai/evals` repo, so each night's run has a log page. The runner takes one job
 at a time, so a push at 2 a.m. waits for the run; that's acceptable at night. A launchd timer is
 the fallback if the scheduled workflow proves awkward.
