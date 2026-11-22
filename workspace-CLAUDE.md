@@ -172,27 +172,32 @@ fit defiant's 4K. There is no Mac Pro node. Hardware history is in `Ai-router/do
   on mini3 runs `/usr/bin/java`, which picks the newest JDK in `/Library/Java/JavaVirtualMachines`;
   after installing a JDK there, grant the new `java` Full Disk Access on mini3 (see "After a JDK
   change" in `ingest-watcher/CLAUDE.md`) or every feed fetch hangs.
-  Spring Boot 3.5.16 for the six applications
-  (Ai-router, git-agent, mcpsample, ingest-watcher, spock, mealie-helper); the six libraries
-  (mcp-api, mcpclient, mcpserver, rag-common, cloud-chat, frontend-protocols) are plain
-  `java-library` (some take Spring Boot as `compileOnly` for auto-configuration).
-- **Logback forced to 1.5.34** (Spring Boot 3.5.16's version) in the apps that pin it, so no
-  transitive dependency can pull logback-classic out of step with logback-core.
+  Spring Boot 4.2.0 (Spring Framework 7.1, Tomcat 11 / Servlet 6.1) is the target for the six
+  applications (Ai-router, git-agent, mcpsample, ingest-watcher, spock, mealie-helper); mcpsample
+  and the libraries moved 2026-11-21, the other five are being migrated from 3.5.16 (until then
+  `build-logic` keeps their Boot 3.5 version pins). The six libraries (mcp-api, mcpclient,
+  mcpserver, rag-common, cloud-chat, frontend-protocols) are plain `java-library` (some take
+  Spring Boot 4.2 / Spring 7.1 as `compileOnly` for auto-configuration; their main code avoids
+  Servlet 6.1-only calls until no app runs Tomcat 10.1).
+- **Logback forced to Spring Boot's version** in the apps that pin it (1.5.34 for Boot 3.5.16,
+  1.6.6 for Boot 4.2.0), so no transitive dependency can pull logback-classic out of step with
+  logback-core.
 - **Package root `com.lantz.*`** — the shared tool model is `com.lantz.mcp.api` in the `mcp-api`
   artifact.
 - **Quality gates** (every Java repo): Spotless
   (google-java-format, auto-applied on compile), PMD 7.29.0, and JaCoCo coverage verification at
   **LINE ≥ 0.95 AND BRANCH ≥ 0.95**, wired into `./gradlew check`. `bootJar`/`build` alone skips
   these on libraries that only publish; run `check` explicitly to enforce them.
-- **Jackson `2.21.8`** — the libraries' `jacksonVersion` (cloud-chat, mcp-api, mcpclient, mcpserver,
-  frontend-protocols) and, for every Spring Boot app, `ext['jackson-bom.version']` in
-  `build-logic`'s `lantz.app-conventions`, overriding Boot 3.5.16's managed 2.21.4 (affected by the
-  2026-10 jackson-core/databind DoS advisories, fixed in 2.21.7). Keep the two equal; drop the
-  override once Boot manages 2.21.7+.
-- **Tomcat `10.1.62`** — for every Spring Boot app, `ext['tomcat.version']` in `build-logic`'s
-  `lantz.app-conventions`, overriding Boot 3.5.16's managed 10.1.55 (eleven 2026 Tomcat advisories,
-  found by the first dependency-check scan; cluster-build#8). Drop the override once Boot manages
-  10.1.62 or later.
+- **Jackson 2 `2.21.8`, also on Boot 4** — the libraries' `jacksonVersion` (cloud-chat, mcp-api,
+  mcpclient, mcpserver, frontend-protocols) equals Boot 4.2.0's managed `jackson-2-bom` 2.21.8.
+  Our code and LangChain4j stay on Jackson 2 (`com.fasterxml`); Boot 4's default Jackson 3
+  (`tools.jackson`) is on the classpath but unused by our code. An app whose Spring MVC binds
+  Jackson 2 types or that injects a Jackson 2 `ObjectMapper` adds `spring-boot-jackson2` and sets
+  `spring.http.converters.preferred-json-mapper=jackson2` (build-logic README, "Spring Boot 4 and
+  Jackson"). Never set `jackson-bom.version` on Boot 4 (it is the Jackson 3 BOM).
+- **Tomcat `11.0.29`** — for every Boot 4 app, `ext['tomcat.version']` in `build-logic`'s
+  `lantz.app-conventions`, overriding Boot 4.2.0's managed 11.0.27 (Tomcat's 2026-11-13 security fixes in 11.0.29;
+  cluster-build#8). Drop the override once Boot manages 11.0.29 or later.
 - **LangChain4j `1.23.0`** — pinned via BOM in Ai-router, git-agent, and ingest-watcher; `mcpclient`
   pins `langchain4j-mcp` directly (not through a BOM) and must track that artifact's separate beta
   version line (`1.23.0-beta33` for this release) rather than the plain BOM version — see
