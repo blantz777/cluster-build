@@ -100,6 +100,7 @@ step 5), so create_app and reviews wait behind chats.
 | fm serve :1976 (Apple on-device model) | defiant (loopback), shuttle (LAN) | `com.lantz.fm-serve` login agent (`cluster-build/ops/fm-serve/`) | `launchctl kickstart -k gui/$(id -u)/com.lantz.fm-serve` | `cluster-build/ops/fm-serve/install.sh loopback\|lan` |
 | nightly coding evals (02:00) | defiant | `com.lantz.evals-nightly` login agent (`evals/ops/`) | `launchctl kickstart gui/$(id -u)/com.lantz.evals-nightly` (runs it now) | `evals/ops/install-nightly.sh` |
 | nightly dependency scan (04:30) | defiant | `com.lantz.depscan-nightly` login agent (`cluster-build/ops/depscan/`) | `launchctl kickstart gui/$(id -u)/com.lantz.depscan-nightly` (runs it now) | `cluster-build/ops/depscan/install.sh` |
+| weekly doc drift check (Mon 06:00) | defiant | `com.lantz.docdrift-weekly` login agent (`cluster-build/ops/docdrift/`) | `launchctl kickstart gui/$(id -u)/com.lantz.docdrift-weekly` (runs it now) | `cluster-build/ops/docdrift/install.sh` |
 | Forgejo runner (CI) | defiant | `com.lantz.forgejo-runner` system daemon (`cluster-build/ops/ci/`) | `sudo launchctl kickstart -k system/com.lantz.forgejo-runner` | `cluster-build/ops/ci/install-runner.sh <uuid>` |
 | ingest-watcher :8081 | mini3 | `com.lantz.ingest-watcher` login agent (`ingest-watcher/scripts/`) | `ingest-watcher/restart.sh` (ssh) | `ingest-watcher/deploy.sh` |
 

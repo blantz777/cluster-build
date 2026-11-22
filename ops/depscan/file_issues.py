@@ -54,14 +54,14 @@ class Forgejo:
             raw = resp.read()
         return json.loads(raw) if raw else {}
 
-    def open_issue(self, repo):
-        """The open scan issue in a repo, or None."""
+    def open_issue(self, repo, title=TITLE):
+        """The open issue with this title in a repo (the scan's by default), or None."""
         page = 1
         while True:
             issues = self.call(
                 "GET", f"/repos/{OWNER}/{repo}/issues?state=open&type=issues&limit=50&page={page}")
             for issue in issues:
-                if issue.get("title") == TITLE:
+                if issue.get("title") == title:
                     return issue
             if len(issues) < 50:
                 return None
