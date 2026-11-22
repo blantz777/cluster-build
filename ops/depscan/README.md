@@ -38,4 +38,12 @@ First run, 2026-11-22: clean. The only finding at CVSS 7+ is CVE-2026-0994 on pr
 Python-only bug matched by name, suppressed in build-logic and rag-common. Spock's npm audit has
 one low-severity finding.
 
-Not done yet: filing an issue when a run finds something (step 3) and Renovate (step 5).
+**Issues** (step 3, `file_issues.py`, run by `nightly.sh` after the summary): each repo with
+findings gets one open issue labelled `bug`, "Vulnerable dependencies (nightly scan)", with the
+findings and the run. A later run with different findings updates its body and comments with what
+is new and what is gone; the same findings write nothing; a clean scan of that repo closes it. It
+uses the issues token (`~/.config/forgejo/issues-token`). `file_issues.py <run> --dry-run` prints
+what it would do; `DEPSCAN_NO_ISSUES=1 nightly.sh …` skips it. Tests:
+`python3 ops/depscan/test_file_issues.py` (a fake Forgejo).
+
+Not done here: Renovate (step 5 of cluster-build#8), moved to its own issue.
