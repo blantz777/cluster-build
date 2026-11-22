@@ -94,7 +94,7 @@ step 5), so create_app and reviews wait behind chats.
 | git-agent :8082 | defiant | `com.lantz.git-agent` system daemon (`git-agent/deploy/`) | `git-agent/restart.sh` | `git-agent/deploy.sh` |
 | Spock :8083 | defiant | `com.lantz.spock` system daemon (`spock/deploy/`) | `spock/restart.sh` | `spock/deploy.sh` |
 | mealie-helper :8084 | defiant | `com.lantz.mealie-helper` system daemon (`mealie-helper/deploy/`) | `mealie-helper/restart.sh` | `mealie-helper/deploy.sh` |
-| reranker :8090 | defiant | `com.lantz.reranker` login agent (`reranker/`) | `reranker/restart.sh` | (edit in place + restart) |
+| reranker :8090 (loopback) | defiant | `com.lantz.reranker` login agent (`reranker/`) | `reranker/restart.sh` | `reranker/deploy.sh` (releases in `~/ai-env/reranker`, venv from `requirements.lock`) |
 | image Ollama :11435 | defiant | `com.lantz.ollama-image` login agent (`Ai-router/deploy/`) | `Ai-router/deploy/restart-ollama-image.sh` | — |
 | main Ollama's settings (4 parallel, 3 models, keep alive) | defiant | `com.lantz.ollama-env` login agent (`Ai-router/deploy/`): sets them, then restarts the Ollama app | `launchctl kickstart gui/$(id -u)/com.lantz.ollama-env` | (install steps in its header) |
 | fm serve :1976 (Apple on-device model) | defiant (loopback), shuttle (LAN) | `com.lantz.fm-serve` login agent (`cluster-build/ops/fm-serve/`) | `launchctl kickstart -k gui/$(id -u)/com.lantz.fm-serve` | `cluster-build/ops/fm-serve/install.sh loopback\|lan` |
@@ -107,7 +107,7 @@ for system daemons, else SIGTERM to the service's own process and launchd's Keep
 it), then wait for the health URL. The JVM services run as system daemons because macOS Local
 Network privacy drops LAN connections of processes left behind by an ended SSH session.
 
-Every `deploy.sh` (all but reranker) ends in `cluster-build/ops/activate.sh`: the new jar is kept as a
+Every Java service's `deploy.sh` ends in `cluster-build/ops/activate.sh` (reranker's `deploy.sh` does the same for its Python release): the new jar is kept as a
 release (`<home>/releases`, newest 3; on mini3 `~/ingest/releases`), the service restarts, and
 `ops/smoke.sh <service>` checks it does its job (the router answers a chat on the fast model and lists
 git-agent's tools, Spock lists repos, ingest-watcher's staging is writable, …). A failed smoke test
@@ -149,7 +149,7 @@ and the values at the time of writing — check that file before relying on a mo
 
 | Host | Role | Address | Runs |
 |---|---|---|---|
-| Mac Studio M1 Ultra 128GB (`defiant`, 10.0.0.247) | Router host; brainiac (strong), fast and image node; reranker; dev machine | `defiant.blantz.net` — `:8080` router, `:11434` Ollama, `:11435` image Ollama, `:8090` reranker | Ai-router (`~/ai-env/router`), git-agent (:8082), Spock (:8083), mealie-helper (:8084); Ollama brainiac `gpt-oss:120b` + fast `qwen3.5:4b`; image-only Ollama 0.32.5 (`x/flux2-klein:4b`); `reranker` (GPU); `fm serve` (Apple on-device model, router alias `apple`) |
+| Mac Studio M1 Ultra 128GB (`defiant`, 10.0.0.247) | Router host; brainiac (strong), fast and image node; reranker; dev machine | `defiant.blantz.net` — `:8080` router, `:11434` Ollama, `:11435` image Ollama, `:8090` reranker (loopback only) | Ai-router (`~/ai-env/router`), git-agent (:8082), Spock (:8083), mealie-helper (:8084); Ollama brainiac `gpt-oss:120b` + fast `qwen3.5:4b`; image-only Ollama 0.32.5 (`x/flux2-klein:4b`); `reranker` (GPU); `fm serve` (Apple on-device model, router alias `apple`) |
 | Mac Studio M1 Ultra 64GB | Plan/code node (`cluster.ollama.ultra64.url`) | `10.0.1.246:11434` | Ollama: plan `qwen3.6:35b-mlx`, code `qwen3.8:27b-mlx` |
 | Mac Studio M2 Max | Critic/vision node (`cluster.ollama.m2max.url`) | `10.0.1.247:11434`, Whisper `:9000` | Ollama: critics + vision `qwen3.6:35b-mlx`; Whisper |
 | Intel Mac Mini (`mini3`) | Ingest + web search node | `10.0.1.248` — `:8081` ingest, `:8888` SearXNG | `ingest-watcher` (`~/ingest/`), SearXNG |

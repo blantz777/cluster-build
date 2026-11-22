@@ -66,8 +66,7 @@ scrape_configs:
         labels: {service: "mealie-helper", host: "defiant"}
       - targets: ["http://10.0.1.248:8081/actuator/health"]
         labels: {service: "ingest-watcher", host: "mini3"}
-      - targets: ["http://defiant.blantz.net:8090/health"]
-        labels: {service: "reranker", host: "defiant"}
+      # reranker: http://localhost:8090/health not probed (loopback only; mini3 can't reach it)
       - targets: ["http://10.0.1.247:9000/docs"]
         labels: {service: "whisper", host: "m2max"}
       - targets: ["http://10.0.1.248:8888/healthz"]

@@ -72,7 +72,11 @@ def probes(cluster, targets, hosts):
     for service, key, path in SERVICES:
         url = cluster.get(f"cluster.{key}.url")
         if url:
-            found.append((service, url.rstrip("/") + path, None))
+            url = url.rstrip("/") + path
+            # mini3's Prometheus can't reach a loopback-only service (the reranker since
+            # reranker#1); the router's airouter.reranker.failures metric covers it.
+            loopback = urlsplit(url).hostname in LOOPBACK
+            found.append((service, url, "loopback only" if loopback else None))
     for key in sorted(cluster):
         if key.startswith("cluster.ollama.") and key.endswith(".url"):
             node = key[len("cluster.ollama.") : -len(".url")]
