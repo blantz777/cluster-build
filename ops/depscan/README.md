@@ -1,0 +1,41 @@
+# Nightly dependency scan (cluster-build#8, step 2)
+
+`nightly.sh` runs at 04:30 on defiant (login agent `com.lantz.depscan-nightly`, installed by
+`install.sh`; the evals run at 02:00 and the Qdrant backup at 03:30). It is a launchd agent rather
+than a Forgejo scheduled workflow: the runner runs one job at a time (a scan would hold up CI) and
+CI's environment has no NVD key.
+
+Each run:
+
+1. brings clones of the ai repos to `origin/master` in `~/ai-env/depscan/src` (never `~/git/ai`);
+2. runs OWASP dependency-check (`dependencyCheckAnalyze`, CVSS 7 or more fails the task) on every
+   Gradle build through that copy of cluster-build, one at a time (the scanner's database can't be
+   shared by parallel scans): the six apps (`lantz.app-conventions` in build-logic) and the six
+   libraries (their own block in `build.gradle`);
+3. runs `npm audit --omit=dev` in `spock/frontend` and `mealie-helper/frontend`, with the Node
+   Gradle downloads (`~/.gradle/nodejs`);
+4. runs `pip-audit` (2.9.0, in `~/ai-env/depscan/venv`) on reranker's `requirements.lock` and
+   evals' `requirements-dev.txt`;
+5. writes `summary.md` and `summary.json` (`summarize.py`) and one line to
+   `~/ai-env/depscan/results.log`: `clean`, or `findings` with the count per repo.
+
+Reports are in `~/ai-env/depscan/reports/<run>/` (the newest 14 runs). "High+" is CVSS 7 or more
+(dependency-check), severity high or critical (npm), or any known vulnerability (pip-audit, whose
+JSON has no score). Suppressed findings are listed but not counted.
+
+```bash
+~/git/ai/cluster-build/ops/depscan/install.sh                  # install or update the agent
+launchctl kickstart gui/$(id -u)/com.lantz.depscan-nightly     # run it now
+~/git/ai/cluster-build/ops/depscan/nightly.sh ai-router        # by hand: only these Gradle builds
+tail ~/ai-env/depscan/results.log
+```
+
+False positives go in a suppressions file with why and when: build-logic's
+`src/main/resources/dependency-check-suppressions.xml` for the apps, a library's own
+`config/dependency-check-suppressions.xml` for a library (rag-common has one).
+
+First run, 2026-11-22: clean. The only finding at CVSS 7+ is CVE-2026-0994 on protobuf-java, a
+Python-only bug matched by name, suppressed in build-logic and rag-common. Spock's npm audit has
+one low-severity finding.
+
+Not done yet: filing an issue when a run finds something (step 3) and Renovate (step 5).
