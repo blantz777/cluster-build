@@ -12,7 +12,8 @@
 # Reports go to ~/ai-env/depscan/reports/<run>/, with summary.md and summary.json from
 # summarize.py; one line per run in ~/ai-env/depscan/results.log. The newest 14 runs are kept.
 # file_issues.py then opens or updates one `bug` issue per repo with findings and closes it once
-# that repo scans clean (DEPSCAN_NO_ISSUES=1 skips it, e.g. for a partial run by hand).
+# that repo scans clean, and triage.py comments on each new finding with a fixed version, the code
+# that may use it and gpt-oss's verdict (DEPSCAN_NO_ISSUES=1 skips both, e.g. for a partial run).
 #   ops/depscan/nightly.sh            # what launchd runs
 #   ops/depscan/nightly.sh ai-router  # by hand: only these Gradle projects (npm and pip too)
 set -uo pipefail
@@ -98,6 +99,8 @@ done
 python3 "$HERE/summarize.py" "$out" "$HOME_DIR/results.log"
 # One `bug` issue per repo with findings, updated as they change; closed once clean (step 3).
 [[ -z ${DEPSCAN_NO_ISSUES:-} ]] && python3 "$HERE/file_issues.py" "$out"
+# Each new finding judged once: fix available, code that uses it, gpt-oss's verdict (step 4).
+[[ -z ${DEPSCAN_NO_ISSUES:-} ]] && python3 "$HERE/triage.py" "$out"
 # Keep the newest runs (BSD head has no negative count).
 ls -d "$HOME_DIR"/reports/*/ | sort | awk -v k=$KEEP '{a[NR]=$0} END {for (i = 1; i <= NR - k; i++) print a[i]}' \
   | while read -r old; do rm -rf "${old:?}"; done

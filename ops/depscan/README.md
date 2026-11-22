@@ -46,4 +46,20 @@ uses the issues token (`~/.config/forgejo/issues-token`). `file_issues.py <run> 
 what it would do; `DEPSCAN_NO_ISSUES=1 nightly.sh …` skips it. Tests:
 `python3 ops/depscan/test_file_issues.py` (a fake Forgejo).
 
+**Triage** (cluster-build#14, `triage.py`, after the issues): each finding not judged before gets,
+in one comment per repo on its scan issue:
+- the fixed version: for Maven, the newest in the package's major line and overall, from the
+  repository's own `maven-metadata.xml` (Maven Central's search index lags); npm audit and
+  pip-audit name their own;
+- the closest code in that repo (the router's `/api/code/search`, allowed from defiant);
+- gpt-oss's verdict, through the router's node gate at background priority: **LIKELY USED**,
+  **LIKELY NOT USED** or **CAN'T TELL**, and why. The advisory and the code are data in its
+  prompt; it holds no tool.
+
+A failed step says so in the comment. Judged findings are kept in `~/ai-env/depscan/triaged.json`
+(a finding with no open issue to comment on is tried again next run). `triage.py <run> --dry-run`
+prints the comments. Tests: `python3 ops/depscan/test_triage.py`. Checked 2026-11-22 on a made-up
+Tomcat RewriteValve finding: 11.0.29 found as the fix, the router's Tomcat config as the closest
+code, verdict CAN'T TELL with the right reason, 11 s.
+
 Not done here: Renovate (step 5 of cluster-build#8), moved to its own issue.
