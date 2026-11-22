@@ -174,8 +174,11 @@ fit defiant's 4K. There is no Mac Pro node. Hardware history is in `Ai-router/do
   change" in `ingest-watcher/CLAUDE.md`) or every feed fetch hangs.
   All six applications (Ai-router, git-agent, mcpsample, ingest-watcher, spock, mealie-helper) are
   on Spring Boot 4.2.0 (Spring Framework 7.1, Tomcat 11 / Servlet 6.1) since 2026-11-21 (from
-  3.5.16); `build-logic` has only Boot 4 version pins. The apps create_app generates stay on Boot
-  3.5.16 by design (`git-agent.create-app.spring-boot-version`, their own build). The six libraries
+  3.5.16); `build-logic` has only Boot 4 version pins. The apps create_app generates are on Boot 4.2.0
+  too since 2026-11-22 (`git-agent.create-app.spring-boot-version`, their own build; enhance_app
+  moves an app generated earlier on 3.5.16 to Boot 4 in a commit of its own when that builds
+  without a model, else leaves it on 3.5.16).
+  The six libraries
   (mcp-api, mcpclient, mcpserver, rag-common, cloud-chat, frontend-protocols) are plain
   `java-library` (some take Spring Boot 4.2 / Spring 7.1 as `compileOnly` for auto-configuration).
 - **Logback forced to Spring Boot's version** (1.6.6 for Boot 4.2.0) in the apps that pin it, so no
