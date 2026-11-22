@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Nightly backup of Qdrant's documents_v2 to defiant (cluster-build#7): a login agent that runs
+     backup.sh at 03:30, after the 02:00 evals. Install or update: install.sh. Run now:
+     launchctl kickstart gui/$(id -u)/com.lantz.qdrant-backup -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lantz.qdrant-backup</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/brian/git/ai/cluster-build/ops/qdrant-backup/backup.sh</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>3</integer>
+    <key>Minute</key>
+    <integer>30</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>/Users/brian/ai-env/qdrant-backups/backup.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/brian/ai-env/qdrant-backups/backup.log</string>
+  <key>LowPriorityIO</key>
+  <true/>
+</dict>
+</plist>
