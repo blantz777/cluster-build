@@ -33,8 +33,9 @@ SERVICES = [
     ("searxng", "searxng", "/healthz"),
 ]
 
-# Spring Boot apps with /actuator/prometheus (phase C adds git-agent, Spock, mealie-helper).
-METRICS = [("ai-router", "router"), ("ingest-watcher", "ingest")]
+# Spring Boot apps with /actuator/prometheus (phase C adds Spock and mealie-helper; git-agent's
+# gitagent_* run metrics since git-agent#18).
+METRICS = [("ai-router", "router"), ("ingest-watcher", "ingest"), ("git-agent", "git-agent")]
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 

@@ -33,6 +33,12 @@ scrape_configs:
       - targets: ["10.0.1.248:8081"]
         labels: {application: "ingest-watcher", host: "mini3"}
 
+  - job_name: "git-agent"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["defiant.blantz.net:8082"]
+        labels: {application: "git-agent", host: "defiant"}
+
   - job_name: "qdrant"
     metrics_path: "/metrics"
     authorization:
