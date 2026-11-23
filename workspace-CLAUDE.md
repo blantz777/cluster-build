@@ -155,7 +155,7 @@ and the values at the time of writing — check that file before relying on a mo
 | Mac Studio M1 Ultra 64GB | Plan/code node (`cluster.ollama.ultra64.url`) | `10.0.1.246:11434` | Ollama: plan `qwen3.6:35b-mlx`, code `qwen3.8:27b-mlx` |
 | Mac Studio M2 Max | Critic/vision node (`cluster.ollama.m2max.url`) | `10.0.1.247:11434`, Whisper `:9000` | Ollama: critics + vision `qwen3.6:35b-mlx`; Whisper |
 | Intel Mac Mini (`mini3`) | Ingest + web search node | `10.0.1.248` — `:8081` ingest, `:8888` SearXNG | `ingest-watcher` (`~/ingest/`), SearXNG |
-| NAS | Vector store | `10.0.0.254:6334` (gRPC; REST/dashboard on 6333) | Qdrant: `documents_v2` (RAG, written by ingest-watcher) and `code_v1` (code search over `~/git/ai`, written by Ai-router); both 384-dim cosine, AllMiniLM-L6-v2 |
+| NAS | Vector store | `10.0.0.254:6334` (gRPC; REST/dashboard on 6333) | Qdrant: `documents_v2` (RAG, written by ingest-watcher; the router reads it through the alias `documents`, rag-common#1) and `code_v1` (code search over `~/git/ai`, written by Ai-router); both 384-dim cosine, AllMiniLM-L6-v2 |
 
 Chat stays on the LAN: the router's `CloudGate` refuses every call to Groq, Gemini, Anthropic or
 any other off-LAN model host unless `cluster.cloud.enabled=true`, and then caps spend per day
