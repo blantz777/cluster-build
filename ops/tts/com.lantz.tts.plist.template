@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Text to speech for the router's /v1/audio/speech (cluster-build#19). Written by install.sh. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lantz.tts</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{HOME}}/ai-env/tts/.venv/bin/mlx_audio.server</string>
+    <string>--host</string>
+    <string>127.0.0.1</string>
+    <string>--port</string>
+    <string>{{PORT}}</string>
+    <string>--log-dir</string>
+    <string>{{HOME}}/ai-env/tts/logs</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>{{HOME}}/ai-env/tts</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <!-- install.sh downloads the model; the server never reaches the Hub. -->
+    <key>HF_HUB_OFFLINE</key>
+    <string>1</string>
+    <!-- Only the router (same host, server to server) calls it. -->
+    <key>MLX_AUDIO_ALLOWED_ORIGINS</key>
+    <string>http://127.0.0.1</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ProcessType</key>
+  <string>Interactive</string>
+
+  <key>StandardOutPath</key>
+  <string>{{HOME}}/ai-env/tts/logs/server.log</string>
+  <key>StandardErrorPath</key>
+  <string>{{HOME}}/ai-env/tts/logs/server.log</string>
+</dict>
+</plist>
