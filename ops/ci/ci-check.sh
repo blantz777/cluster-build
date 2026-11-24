@@ -57,6 +57,11 @@ else
 fi
 printf '%s\t%s\t%s\t%s\t%ss\n' "$(date '+%F %T')" "$repo" "${commit:0:7}" "$result" \
   "$(($(date +%s) - start))" >> "$CI_ROOT/../results.log"
+# Ai-router#1 phase E: ci_check_{last_timestamp_seconds,total}{repo,outcome} and
+# ci_check_duration_seconds{repo} for node exporter's textfile collector (never fails the check).
+outcome=$([[ $scope == none ]] && echo skipped || { [[ $rc -eq 0 ]] && echo pass || echo fail; })
+python3 "$(dirname "$0")/../monitoring/textfile_event.py" ci_check "repo=$repo" "$outcome" \
+  "$(($(date +%s) - start))" || true
 [[ $scope == none ]] && exit 0 # nothing built: nothing to publish, no .ua to refresh
 
 # A library that passed on master is published as its snapshot to the ai organization's Maven

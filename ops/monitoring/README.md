@@ -16,6 +16,7 @@ memory pressure and defiant's `fm serve` through the textfile collector (`node/`
 | `grafana/install.sh` | Data source + every `grafana/*-dashboard.json` into Grafana through its API (token in `~/.config/grafana/token`) |
 | `node/install.sh` | On a Mac of the cluster: `node_exporter` from Homebrew as login agent `com.lantz.node-exporter` on :9100, and `node/textfile.sh` every 30 s (`com.lantz.node-textfile`); `--fm-url` adds `fm_serve_up` |
 | `node/textfile.sh` | `macos_memory_pressure_level` (1 normal, 2 warning, 4 critical), `macos_memory_free_percent`, `fm_serve_up` |
+| `textfile_event.py` | One CI check or deploy into defiant's textfile directory (phase E): `<metric>_last_timestamp_seconds{label,outcome}`, `<metric>_total{label,outcome}`, `<metric>_duration_seconds{label}`. `ops/ci/ci-check.sh` writes `ci_check_*{repo}` (pass / fail / skipped), `ops/activate.sh` `deploy_*{service}` (ok / rolled-back / rollback / failed). Never fails its caller. Tests: `python3 -m pytest ops/monitoring` |
 | `grafana/cluster-dashboard.json` | Cluster: up now, 24 h availability and check time per service; scrapes; host memory, swap, disk |
 
 ## A host or service moved

@@ -127,8 +127,8 @@ Written by the scripts into node exporter's textfile directory on defiant (no Pu
 | A (**done 2026-11-20**) | `ops/monitoring/` in git; fix the scrape targets (router on defiant, drop shuttle's node job or relabel it fm-serve); blackbox probes for group 1; Grafana data source and Cluster dashboard | me; installs on mini3 and the Synology with you |
 | B (**done 2026-11-24**) | Node exporter on defiant, ultra64, m2max (Homebrew, a launchd plist each) + the memory-pressure textfile script | the plists and script: me; installing on ultra64/m2max: you |
 | C (**done 2026-11-24**; the router, git-agent and ingest-watcher report `app_build_info` from their next deploy) | `/actuator/prometheus` on git-agent (already, git-agent#18), Spock, mealie-helper; `app_build_info` from `build-logic`'s conventions. The `application` and `host` tags are Prometheus target labels (gen-prometheus.py), not app tags | me |
-| D | Router metrics: groups 2, 3 (Ollama poller), 4, 5 | me |
-| E | git-agent metrics (group 6); CI/deploy textfile metrics (group 7) | me |
+| D (**done 2026-11-24**, Ai-router 567d0ef; names in Ai-router's CLAUDE.md, "Metrics") | Router metrics: groups 2, 3 (Ollama poller), 4, 5 | me |
+| E (**built 2026-11-24**; git-agent deploy pending) | git-agent metrics (group 6); CI/deploy textfile metrics (group 7: `ci_check_*{repo,outcome}`, `deploy_*{service,outcome}` from `ops/monitoring/textfile_event.py`; a rollback is `deploy_total{outcome="rolled-back"}`). create_app's coverage isn't read from a passing build: left out | me |
 | F | Dashboards 2–6 as provisioned JSON; alert rules and email | me |
 | G | Loki (+ Promtail/Alloy) for logs; then OTel traces into Tempo | after A–F |
 

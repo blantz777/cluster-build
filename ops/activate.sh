@@ -28,6 +28,14 @@ case $svc in
   *) echo "activate.sh: unknown service '$svc'" >&2; exit 2 ;;
 esac
 
+started=$(date +%s)
+# Ai-router#1 phase E: deploy_{last_timestamp_seconds,total}{service,outcome} and
+# deploy_duration_seconds{service} for node exporter's textfile collector on this host (outcome:
+# ok, rolled-back, rollback, failed). Never fails the deploy.
+metric() {
+  python3 "$OPS/monitoring/textfile_event.py" deploy "service=$svc" "$1" "$(($(date +%s) - started))" || true
+}
+
 release() { # release.sh <cmd> <releases-dir> ... , here or on $remote
   if [[ -n $remote ]]; then ssh "$remote" bash -s -- "$@" < "$OPS/release.sh"; else "$OPS/release.sh" "$@"; fi
 }
@@ -49,7 +57,10 @@ rollback() { # [--drop]: delete the release being left (it just failed its smoke
 
 case $arg in
   --list) release list "$home/releases"; exit 0 ;;
-  --rollback) rollback; exit $? ;;
+  --rollback)
+    if rollback; then metric rollback; exit 0; fi
+    metric failed
+    exit 1 ;;
 esac
 
 jar=$arg
@@ -68,8 +79,9 @@ fi
 
 if restart_and_smoke; then
   echo "=== $svc: deployed $tag"
+  metric ok
   exit 0
 fi
 echo "=== $svc: the new release FAILED; going back" >&2
-rollback --drop || true
+if rollback --drop; then metric rolled-back; else metric failed; fi
 exit 1
