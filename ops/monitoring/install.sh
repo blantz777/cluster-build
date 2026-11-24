@@ -12,15 +12,15 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 HOST=${MONITORING_HOST:-mini3}
 PROM=${PROMETHEUS_URL:-http://10.0.1.248:9090}
 CURL=/usr/bin/curl   # MacPorts curl is blocked by Local Network privacy for LAN hosts
-QDRANT_PROPS="$HERE/../../../Ai-router/src/main/resources/qdrant.properties"
+QDRANT_KEY_FILE=${QDRANT_KEY_FILE:-$HOME/.config/qdrant/api-key}
 
 "$HERE/gen-prometheus.py" --check
 
 TMP=$(mktemp -d)
 trap 'rm -rf "${TMP:?}"' EXIT
 chmod 700 "$TMP"
-KEY=$(sed -n 's/^qdrant.api-key=//p' "$QDRANT_PROPS")
-[ -n "$KEY" ] || { echo "no qdrant.api-key in $QDRANT_PROPS" >&2; exit 1; }
+KEY=$(tr -d '[:space:]' < "$QDRANT_KEY_FILE")
+[ -n "$KEY" ] || { echo "no Qdrant API key in $QDRANT_KEY_FILE" >&2; exit 1; }
 # The key goes into the copy only, never on a command line.
 KEY="$KEY" python3 - "$HERE/prometheus.yml" "$TMP/prometheus.yml" <<'EOF'
 import os, sys
