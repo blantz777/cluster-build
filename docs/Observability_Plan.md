@@ -126,7 +126,7 @@ Written by the scripts into node exporter's textfile directory on defiant (no Pu
 |---|---|---|
 | A (**done 2026-11-20**) | `ops/monitoring/` in git; fix the scrape targets (router on defiant, drop shuttle's node job or relabel it fm-serve); blackbox probes for group 1; Grafana data source and Cluster dashboard | me; installs on mini3 and the Synology with you |
 | B (**done 2026-11-24**) | Node exporter on defiant, ultra64, m2max (Homebrew, a launchd plist each) + the memory-pressure textfile script | the plists and script: me; installing on ultra64/m2max: you |
-| C | `/actuator/prometheus` on git-agent, Spock, mealie-helper; common tags and build info in `build-logic`'s conventions | me |
+| C (**built 2026-11-24**; Spock, mealie-helper deploys and mini3 targets pending) | `/actuator/prometheus` on git-agent (already, git-agent#18), Spock, mealie-helper; `app_build_info` from `build-logic`'s conventions. The `application` and `host` tags are Prometheus target labels (gen-prometheus.py), not app tags | me |
 | D | Router metrics: groups 2, 3 (Ollama poller), 4, 5 | me |
 | E | git-agent metrics (group 6); CI/deploy textfile metrics (group 7) | me |
 | F | Dashboards 2–6 as provisioned JSON; alert rules and email | me |

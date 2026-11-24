@@ -316,6 +316,72 @@
       }
     },
     {
+      "type": "table",
+      "title": "Versions running",
+      "id": 11,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "description": "app_build_info from each Spring Boot app's /actuator/prometheus (build-logic; Ai-router#1 phase C): the commit, whether its work tree was dirty, and when the jar was built.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (application, host, commit, dirty, built) (app_build_info)",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            },
+            "indexByName": {
+              "application": 0,
+              "host": 1,
+              "commit": 2,
+              "dirty": 3,
+              "built": 4
+            },
+            "renameByName": {
+              "application": "App",
+              "host": "Host",
+              "commit": "Commit",
+              "dirty": "Dirty",
+              "built": "Built"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "App",
+            "desc": false
+          }
+        ]
+      }
+    },
+    {
       "type": "row",
       "title": "Hosts (node exporter)",
       "collapsed": false,
@@ -323,7 +389,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 24
+        "y": 31
       },
       "panels": []
     },
@@ -358,7 +424,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 25
+        "y": 32
       }
     },
     {
@@ -391,7 +457,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 25
+        "y": 32
       }
     },
     {
@@ -424,7 +490,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 25
+        "y": 32
       }
     },
     {
@@ -474,7 +540,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 33
+        "y": 40
       },
       "description": "macOS metrics from ops/monitoring/node/textfile.sh (Ai-router#1 phase B)."
     },
@@ -509,7 +575,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 33
+        "y": 40
       },
       "description": "macOS metrics from ops/monitoring/node/textfile.sh (Ai-router#1 phase B)."
     },
@@ -543,7 +609,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 33
+        "y": 40
       },
       "description": "macOS metrics from ops/monitoring/node/textfile.sh (Ai-router#1 phase B)."
     }

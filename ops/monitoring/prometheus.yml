@@ -39,6 +39,18 @@ scrape_configs:
       - targets: ["defiant.blantz.net:8082"]
         labels: {application: "git-agent", host: "defiant"}
 
+  - job_name: "spock"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["defiant.blantz.net:8083"]
+        labels: {application: "spock", host: "defiant"}
+
+  - job_name: "mealie-helper"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["defiant.blantz.net:8084"]
+        labels: {application: "mealie-helper", host: "defiant"}
+
   - job_name: "qdrant"
     metrics_path: "/metrics"
     authorization:
