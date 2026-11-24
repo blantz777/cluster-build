@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Renovate (cluster-build#22): a login agent on defiant that runs ops/renovate/run.sh on
+     Saturdays at 10:05, 11:05, 12:05 and 13:05 (2 new PRs an hour, 3 open at most). Install or
+     update: ops/renovate/install.sh. Run now: launchctl kickstart gui/$(id -u)/com.lantz.renovate-weekly -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lantz.renovate-weekly</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>__HOME__/git/ai/cluster-build/ops/renovate/run.sh</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Weekday</key><integer>6</integer><key>Hour</key><integer>10</integer><key>Minute</key><integer>5</integer></dict>
+    <dict><key>Weekday</key><integer>6</integer><key>Hour</key><integer>11</integer><key>Minute</key><integer>5</integer></dict>
+    <dict><key>Weekday</key><integer>6</integer><key>Hour</key><integer>12</integer><key>Minute</key><integer>5</integer></dict>
+    <dict><key>Weekday</key><integer>6</integer><key>Hour</key><integer>13</integer><key>Minute</key><integer>5</integer></dict>
+  </array>
+  <key>StandardOutPath</key>
+  <string>__HOME__/ai-env/renovate/launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/ai-env/renovate/launchd.log</string>
+  <key>LowPriorityIO</key>
+  <true/>
+</dict>
+</plist>
