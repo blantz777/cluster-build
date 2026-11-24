@@ -10,7 +10,11 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 DIR=$HOME/ai-env/node-exporter
 FM_URL=""
 [ "${1:-}" = "--fm-url" ] && FM_URL=${2:?--fm-url needs a URL}
-BREW=$(command -v brew || ls /opt/homebrew/bin/brew /usr/local/bin/brew 2>/dev/null | head -1)
+BREW=$(command -v brew || true)
+# A plain `ssh host cmd` has no Homebrew on PATH.
+for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+  [ -z "$BREW" ] && [ -x "$b" ] && BREW=$b
+done
 [ -n "$BREW" ] || { echo "Homebrew not found" >&2; exit 1; }
 "$BREW" list node_exporter >/dev/null 2>&1 || "$BREW" install node_exporter
 PREFIX=$("$BREW" --prefix)
