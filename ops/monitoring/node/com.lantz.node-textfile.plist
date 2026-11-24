@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Writes the macOS metrics node_exporter can't read (textfile.sh) every 30 s
+     (Ai-router#1 phase B). Installed by install.sh. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lantz.node-textfile</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>__HOME__/ai-env/node-exporter/textfile.sh</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StartInterval</key>
+  <integer>30</integer>
+  <key>StandardOutPath</key>
+  <string>__HOME__/ai-env/node-exporter/textfile.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/ai-env/node-exporter/textfile.log</string>
+</dict>
+</plist>

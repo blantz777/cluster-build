@@ -50,10 +50,16 @@ scrape_configs:
 
   - job_name: "node"
     static_configs:
+      - targets: ["10.0.0.247:9100"]
+        labels: {host: "defiant"}
+      - targets: ["10.0.1.247:9100"]
+        labels: {host: "m2max"}
       - targets: ["10.0.1.248:9100"]
         labels: {host: "mini3"}
       - targets: ["10.0.1.251:9100"]
         labels: {host: "shuttle"}
+      - targets: ["10.0.1.246:9100"]
+        labels: {host: "ultra64"}
 
   # Health checks through the blackbox exporter: probe_success{service, host}.
   - job_name: "probe"

@@ -2,7 +2,8 @@
 
 Enhancement #7 (Ai-router#1); the plan and what each group tracks: `docs/Observability_Plan.md`.
 Phase A (2026-11-20): config in git, scrape targets fixed, a health probe for every service, the
-Cluster dashboard.
+Cluster dashboard. Phase B (2026-11-24): node exporters on defiant, ultra64 and m2max, with macOS
+memory pressure and defiant's `fm serve` through the textfile collector (`node/`).
 
 | File | What it is |
 |---|---|
@@ -13,6 +14,8 @@ Cluster dashboard.
 | `compose.yml` | The stack on mini3: Prometheus 3.16 (30-day retention) + blackbox exporter 0.27 |
 | `install.sh` | Copies the config to `/opt/prometheus` on mini3, checks it with `promtool`, reloads Prometheus, lists the targets |
 | `grafana/install.sh` | Data source + every `grafana/*-dashboard.json` into Grafana through its API (token in `~/.config/grafana/token`) |
+| `node/install.sh` | On a Mac of the cluster: `node_exporter` from Homebrew as login agent `com.lantz.node-exporter` on :9100, and `node/textfile.sh` every 30 s (`com.lantz.node-textfile`); `--fm-url` adds `fm_serve_up` |
+| `node/textfile.sh` | `macos_memory_pressure_level` (1 normal, 2 warning, 4 critical), `macos_memory_free_percent`, `fm_serve_up` |
 | `grafana/cluster-dashboard.json` | Cluster: up now, 24 h availability and check time per service; scrapes; host memory, swap, disk |
 
 ## A host or service moved
@@ -30,5 +33,11 @@ ops/monitoring/install.sh
 - Grafana 13: `http://synology.blantz.net:3340`. Dashboards are overwritten by
   `grafana/install.sh`: change them here, not in Grafana.
 - Probes run from mini3, so a service bound to loopback (defiant's `fm serve`) can't be probed;
-  phase B's node exporter on defiant will report it.
+  defiant's node exporter reports it as `fm_serve_up`.
+- A Mac's node exporter, installed or updated (no checkout needed on the host):
+
+  ```bash
+  scp -r ~/git/ai/cluster-build/ops/monitoring/node <host>:/tmp/node-exporter
+  ssh <host> /tmp/node-exporter/install.sh            # defiant: --fm-url http://127.0.0.1:1976
+  ```
 - Health checks: `probe_success{job="probe", service, host}`; metrics scrapes: `up{job, host}`.

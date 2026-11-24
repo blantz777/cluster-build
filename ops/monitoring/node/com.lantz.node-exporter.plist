@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Prometheus node exporter (Ai-router#1 phase B): a login agent on :9100 with the textfile
+     collector reading ~/ai-env/node-exporter/textfile (textfile.sh). Installed by install.sh. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lantz.node-exporter</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__BREW__/bin/node_exporter</string>
+    <string>--web.listen-address=:9100</string>
+    <string>--collector.textfile.directory=__HOME__/ai-env/node-exporter/textfile</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>__HOME__/ai-env/node-exporter/node-exporter.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/ai-env/node-exporter/node-exporter.log</string>
+</dict>
+</plist>
