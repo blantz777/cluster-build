@@ -112,6 +112,10 @@ scrape_configs:
         labels: {service: "forgejo", host: "nas"}
       - targets: ["http://10.0.0.254:3340/api/health"]
         labels: {service: "grafana", host: "nas"}
+      - targets: ["http://10.0.0.254:3100/ready"]
+        labels: {service: "loki", host: "nas"}
+      - targets: ["http://10.0.0.254:3200/ready"]
+        labels: {service: "tempo", host: "nas"}
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

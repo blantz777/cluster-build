@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Grafana Alloy: ships this host's service logs to Loki on the Synology (Ai-router#1 phase G).
+  Installed by cluster-build ops/monitoring/alloy/install.sh (__HOME__ and __BREW__ filled in).
+  The UI and metrics listen on loopback only.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lantz.alloy</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__BREW__/bin/alloy</string>
+    <string>run</string>
+    <string>__HOME__/ai-env/alloy/config</string>
+    <string>--storage.path=__HOME__/ai-env/alloy/data</string>
+    <string>--server.http.listen-addr=127.0.0.1:12345</string>
+    <string>--disable-reporting</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+  <key>StandardOutPath</key>
+  <string>__HOME__/ai-env/alloy/alloy.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/ai-env/alloy/alloy.log</string>
+</dict>
+</plist>

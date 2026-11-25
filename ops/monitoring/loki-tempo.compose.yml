@@ -1,0 +1,47 @@
+# Loki and Tempo (Ai-router#1 phase G): these two services are pasted into the Dockhand stack
+# synology-dashboard on the Synology, next to Grafana and Prometheus
+# (/volume1/docker/dockhand/stacks/Synology NAS/synology-dashboard/docker-compose.yml); this file is
+# the copy in git. Their config files and data are in /volume1/docker/grafana/{loki,tempo},
+# written by loki-tempo-install.sh. Grafana reaches them on grafana-net as http://loki:3100 and
+# http://tempo:3200; the cluster's hosts send logs to :3100 and traces to :4318 (OTLP over HTTP).
+services:
+  loki:
+    image: grafana/loki:3.7.10
+    container_name: Loki
+    hostname: loki
+    command: -config.file=/etc/loki/loki.yaml
+    networks:
+      - grafana-net
+    mem_limit: 1g
+    cpu_shares: 512
+    security_opt:
+      - no-new-privileges:true
+    user: 1026:100
+    ports:
+      - 3100:3100
+    volumes:
+      - /volume1/docker/grafana/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - /volume1/docker/grafana/loki/data:/loki:rw
+    # No healthcheck: the image may have no shell or wget. Prometheus probes /ready instead.
+    restart: on-failure:5
+
+  tempo:
+    image: grafana/tempo:3.1.1
+    container_name: Tempo
+    hostname: tempo
+    command: -target=all -config.file=/etc/tempo/tempo.yaml
+    networks:
+      - grafana-net
+    mem_limit: 1g
+    cpu_shares: 512
+    security_opt:
+      - no-new-privileges:true
+    user: 1026:100
+    ports:
+      - 3200:3200
+      - 4317:4317
+      - 4318:4318
+    volumes:
+      - /volume1/docker/grafana/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - /volume1/docker/grafana/tempo/data:/var/tempo:rw
+    restart: on-failure:5

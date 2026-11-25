@@ -102,6 +102,7 @@ step 5), so create_app and reviews wait behind chats.
 | nightly dependency scan (04:30) | defiant | `com.lantz.depscan-nightly` login agent (`cluster-build/ops/depscan/`) | `launchctl kickstart gui/$(id -u)/com.lantz.depscan-nightly` (runs it now) | `cluster-build/ops/depscan/install.sh` |
 | weekly doc drift check (Mon 06:00) | defiant | `com.lantz.docdrift-weekly` login agent (`cluster-build/ops/docdrift/`) | `launchctl kickstart gui/$(id -u)/com.lantz.docdrift-weekly` (runs it now) | `cluster-build/ops/docdrift/install.sh` |
 | Forgejo runner (CI) | defiant | `com.lantz.forgejo-runner` system daemon (`cluster-build/ops/ci/`) | `sudo launchctl kickstart -k system/com.lantz.forgejo-runner` | `cluster-build/ops/ci/install-runner.sh <uuid>` |
+| Alloy (logs to Loki) | defiant, mini3 | `com.lantz.alloy` login agent (`cluster-build/ops/monitoring/alloy/`) | `launchctl kickstart -k gui/$(id -u)/com.lantz.alloy` | `cluster-build/ops/monitoring/alloy/install.sh <host>` |
 | ingest-watcher :8081 | mini3 | `com.lantz.ingest-watcher` login agent (`ingest-watcher/scripts/`) | `ingest-watcher/restart.sh` (ssh) | `ingest-watcher/deploy.sh` |
 
 All restart scripts use `cluster-build/ops/restart-service.sh`: `launchctl kickstart -k` (sudo -n
@@ -155,7 +156,7 @@ and the values at the time of writing — check that file before relying on a mo
 | Mac Studio M1 Ultra 64GB | Plan/code node (`cluster.ollama.ultra64.url`) | `10.0.1.246:11434` | Ollama: plan `qwen3.6:35b-mlx`, code `qwen3.8:27b-mlx` |
 | Mac Studio M2 Max | Critic/vision node (`cluster.ollama.m2max.url`) | `10.0.1.247:11434`, Whisper `:9000` | Ollama: critics + vision `qwen3.6:35b-mlx`; Whisper |
 | Intel Mac Mini (`mini3`) | Ingest + web search node | `10.0.1.248` — `:8081` ingest, `:8888` SearXNG | `ingest-watcher` (`~/ingest/`), SearXNG |
-| NAS | Vector store | `10.0.0.254:6334` (gRPC; REST/dashboard on 6333) | Qdrant: `documents_v2` (RAG, written by ingest-watcher; the router reads it through the alias `documents`, rag-common#1) and `code_v1` (code search over `~/git/ai`, written by Ai-router); both 384-dim cosine, AllMiniLM-L6-v2 |
+| NAS | Vector store; monitoring | `10.0.0.254:6334` (gRPC; REST/dashboard on 6333); Grafana `:3340`, Loki `:3100`, Tempo `:3200` (OTLP `:4318`) | Grafana, Loki and Tempo (Dockhand stack synology-dashboard; `cluster-build/ops/monitoring`); Qdrant: `documents_v2` (RAG, written by ingest-watcher; the router reads it through the alias `documents`, rag-common#1) and `code_v1` (code search over `~/git/ai`, written by Ai-router); both 384-dim cosine, AllMiniLM-L6-v2 |
 
 Chat stays on the LAN: the router's `CloudGate` refuses every call to Groq, Gemini, Anthropic or
 any other off-LAN model host unless `cluster.cloud.enabled=true`, and then caps spend per day

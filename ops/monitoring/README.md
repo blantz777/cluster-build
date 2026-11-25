@@ -1,9 +1,11 @@
-# Monitoring: Prometheus on mini3, Grafana on the Synology
+# Monitoring: Prometheus on mini3; Grafana, Loki and Tempo on the Synology
 
 Enhancement #7 (Ai-router#1); the plan and what each group tracks: `docs/Observability_Plan.md`.
 Phase A (2026-11-20): config in git, scrape targets fixed, a health probe for every service, the
 Cluster dashboard. Phase B (2026-11-24): node exporters on defiant, ultra64 and m2max, with macOS
 memory pressure and defiant's `fm serve` through the textfile collector (`node/`).
+Phase G (2026-11-25): logs in Loki (Grafana Alloy on defiant and mini3) and traces in Tempo (every
+Spring app, through build-logic), both beside Grafana on the Synology; see "Logs and traces".
 
 | File | What it is |
 |---|---|
@@ -19,6 +21,11 @@ memory pressure and defiant's `fm serve` through the textfile collector (`node/`
 | `node/install.sh` | On a Mac of the cluster: `node_exporter` from Homebrew as login agent `com.lantz.node-exporter` on :9100, and `node/textfile.sh` every 30 s (`com.lantz.node-textfile`); `--fm-url` adds `fm_serve_up` |
 | `node/textfile.sh` | `macos_memory_pressure_level` (1 normal, 2 warning, 4 critical), `macos_memory_free_percent`, `fm_serve_up` |
 | `textfile_event.py` | One CI check or deploy into defiant's textfile directory (phase E): `<metric>_last_timestamp_seconds{label,outcome}`, `<metric>_total{label,outcome}`, `<metric>_duration_seconds{label}`. `ops/ci/ci-check.sh` writes `ci_check_*{repo}` (pass / fail / skipped), `ops/activate.sh` `deploy_*{service}` (ok / rolled-back / rollback / failed). Never fails its caller. Tests: `python3 -m pytest ops/monitoring` |
+| `grafana/datasources.py` | The Loki and Tempo data sources (uids `loki`, `tempo`), linked both ways: a log line's `trace_id` opens its trace, a span opens its service's log lines with its trace id; `grafana/install.sh` runs it |
+| `loki/loki.yaml`, `tempo/tempo.yaml` | Loki 3.7 (30 days of logs) and Tempo 3.1 (14 days of traces, OTLP on :4317/:4318), one process each, files on the NAS |
+| `loki-tempo.compose.yml` | The `loki` and `tempo` services, as pasted into the Dockhand stack synology-dashboard |
+| `loki-tempo-install.sh` | Copies the two configs to `/volume1/docker/grafana/{loki,tempo}` and makes their data folders |
+| `alloy/` | Grafana Alloy per host: `common.alloy` (Spring and plain pipelines, Loki), `defiant.alloy` / `mini3.alloy` (which files, which `service`), login agent `com.lantz.alloy`, `install.sh <host>` |
 | `grafana/cluster-dashboard.json` | Cluster: up now, 24 h availability and check time per service; scrapes; host memory, swap, disk |
 
 ## A host or service moved
@@ -58,3 +65,35 @@ ops/monitoring/install.sh
   ssh <host> /tmp/node-exporter/install.sh            # defiant: --fm-url http://127.0.0.1:1976
   ```
 - Health checks: `probe_success{job="probe", service, host}`; metrics scrapes: `up{job, host}`.
+
+## Logs and traces (phase G)
+
+- **Loki** (`http://10.0.0.254:3100`) and **Tempo** (`http://10.0.0.254:3200`, OTLP/HTTP on
+  `:4318`, gRPC `:4317`) are the `Loki` and `Tempo` containers of the Dockhand stack
+  synology-dashboard, next to Grafana, which reads them on `grafana-net` (`http://loki:3100`,
+  `http://tempo:3200`). Config and data: `/volume1/docker/grafana/{loki,tempo}/`. After a config
+  change: `ops/monitoring/loki-tempo-install.sh`, then restart the container in Dockhand.
+- **Logs:** Grafana Alloy (Homebrew `grafana-alloy`, login agent `com.lantz.alloy`, UI on
+  `127.0.0.1:12345`) tails each host's service logs and pushes them to Loki: on defiant the router
+  (`router.log`, `launchd.log`), git-agent, Spock, mealie-helper, the reranker and both Ollamas
+  (their health-check and poll lines dropped); on mini3 ingest-watcher. Labels: `host`, `service`
+  (a Spring app's `spring.application.name`), `filename`, `level`. A Spring line's stack trace stays
+  with it, and its `[traceId-spanId]` becomes the structured metadata `trace_id`/`span_id`.
+
+  ```bash
+  scp -r ~/git/ai/cluster-build/ops/monitoring/alloy <host>:/tmp/alloy
+  ssh <host> /tmp/alloy/install.sh <host>        # defiant or mini3
+  ```
+
+  In Grafana: Explore → Loki, e.g. `{service="ai-router", level="error"}` or
+  `{host="defiant"} |= "NodeBusyException"`.
+- **Traces:** every Spring app (build-logic's `lantz.app-conventions`) records spans with Micrometer
+  Tracing on OpenTelemetry and sends them to Tempo, because `config/cluster.properties` sets
+  `management.opentelemetry.tracing.export.otlp.endpoint` (and samples every request). Requests to
+  `/actuator` (scrapes, health checks) aren't exported. The router adds its own spans under each
+  request (`chat`, `gate.wait`, `model.call`, `rag.retrieval`, `rag.rerank`, `tool.call`; Ai-router's
+  CLAUDE.md, "Traces"). In Grafana: Explore → Tempo, search by service (`ai-router`) or by a tag
+  such as `request_id`; a span's "Logs for this span" opens its log lines in Loki.
+- Prometheus probes `loki` and `tempo` (`/ready`) like the other services, so the service-down
+  alert covers them.
+

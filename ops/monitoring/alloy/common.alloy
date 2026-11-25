@@ -1,0 +1,79 @@
+// Log shipping to Loki on the Synology (Ai-router#1 phase G). alloy/install.sh copies this file
+// and the host's sources (defiant.alloy, mini3.alloy) into ~/ai-env/alloy/config, which Alloy
+// runs as one config; __HOST__ becomes the host's name. Every stream gets the labels host,
+// service and filename, and level when the line names one. A Spring app's service label is its
+// spring.application.name, the service.name of its traces, so Grafana links a trace to its logs.
+
+loki.write "nas" {
+  endpoint {
+    url = "http://10.0.0.254:3100/loki/api/v1/push"
+  }
+  external_labels = {
+    host = "__HOST__",
+  }
+}
+
+// Spring Boot's lines: "2026-11-25T08:48:46.235-05:00  INFO 19709 --- [app] [thread] [trace-span] …".
+// A line that doesn't start with a time (a stack trace) belongs to the one before. With tracing
+// on, the trace and span ids go into structured metadata (not labels: one stream per id would
+// swamp Loki), so Grafana links a log line to its trace in Tempo.
+loki.process "spring" {
+  stage.multiline {
+    firstline     = "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}"
+    max_wait_time = "3s"
+    max_lines     = 500
+  }
+
+  stage.regex {
+    expression = "^\\S+\\s+(?P<level>TRACE|DEBUG|INFO|WARN|ERROR)\\b"
+  }
+
+  stage.regex {
+    expression = "\\[(?P<trace_id>[0-9a-fA-F]{32})-(?P<span_id>[0-9a-fA-F]{16})\\]"
+  }
+
+  stage.template {
+    source   = "level"
+    template = "{{ ToLower .Value }}"
+  }
+
+  stage.labels {
+    values = {
+      level = "",
+    }
+  }
+
+  stage.structured_metadata {
+    values = {
+      trace_id = "",
+      span_id  = "",
+    }
+  }
+
+  forward_to = [loki.write.nas.receiver]
+}
+
+// Everything else (the reranker's Python logging, Ollama's server logs): one line, one entry.
+loki.process "plain" {
+  // Ollama logs every health check and poll (/api/version, /api/ps, /api/tags) every few seconds.
+  stage.drop {
+    expression = "^\\[GIN\\] .*\\| 200 \\|.*\"/api/(version|ps|tags)\""
+  }
+
+  stage.regex {
+    expression = "(?i)(?:^\\S+ \\S+ |level=)(?P<level>debug|info|warn|warning|error|critical)\\b"
+  }
+
+  stage.template {
+    source   = "level"
+    template = "{{ ToLower .Value }}"
+  }
+
+  stage.labels {
+    values = {
+      level = "",
+    }
+  }
+
+  forward_to = [loki.write.nas.receiver]
+}

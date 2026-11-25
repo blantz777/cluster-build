@@ -1,0 +1,36 @@
+// defiant's log files (Ai-router#1 phase G); the pipelines and Loki are in common.alloy.
+// tail_from_end: a first start sends new lines only, not each file's history.
+
+local.file_match "spring" {
+  path_targets = [
+    {"__path__" = "__HOME__/ai-env/router/router.log", "service" = "ai-router"},
+    {"__path__" = "__HOME__/ai-env/router/launchd.log", "service" = "ai-router"},
+    {"__path__" = "__HOME__/git/ai/git-agent/logs/git-agent.log", "service" = "git-agent"},
+    {"__path__" = "__HOME__/ai-env/spock/logs/spock.log", "service" = "spock"},
+    {"__path__" = "__HOME__/ai-env/spock/logs/launchd.log", "service" = "spock"},
+    {"__path__" = "__HOME__/ai-env/mealie-helper/logs/mealie-helper.log", "service" = "mealie-helper"},
+    {"__path__" = "__HOME__/ai-env/mealie-helper/logs/launchd.log", "service" = "mealie-helper"},
+  ]
+  sync_period = "30s"
+}
+
+loki.source.file "spring" {
+  targets       = local.file_match.spring.targets
+  forward_to    = [loki.process.spring.receiver]
+  tail_from_end = true
+}
+
+local.file_match "plain" {
+  path_targets = [
+    {"__path__" = "__HOME__/ai-env/reranker/logs/reranker.log", "service" = "reranker"},
+    {"__path__" = "__HOME__/.ollama/logs/server.log", "service" = "ollama"},
+    {"__path__" = "__HOME__/ollama-image/logs/server.log", "service" = "ollama-image"},
+  ]
+  sync_period = "30s"
+}
+
+loki.source.file "plain" {
+  targets       = local.file_match.plain.targets
+  forward_to    = [loki.process.plain.receiver]
+  tail_from_end = true
+}

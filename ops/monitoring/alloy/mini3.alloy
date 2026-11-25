@@ -1,0 +1,15 @@
+// mini3's log files (Ai-router#1 phase G); the pipelines and Loki are in common.alloy.
+// ingest-watcher's run.sh writes ingest.log fresh at each start (the old one is ingest.log.last).
+
+local.file_match "spring" {
+  path_targets = [
+    {"__path__" = "__HOME__/ingest/logs/ingest.log", "service" = "ingest-watcher"},
+  ]
+  sync_period = "30s"
+}
+
+loki.source.file "spring" {
+  targets       = local.file_match.spring.targets
+  forward_to    = [loki.process.spring.receiver]
+  tail_from_end = true
+}
