@@ -48,6 +48,11 @@ else
   exit 1
 fi
 
+# A planned restart (a deploy, a rollback, restart.sh): recorded for node exporter's textfile
+# collector as restart_*{service} (the launchd label without com.lantz., e.g. ai-router), so the
+# "Service restarting" alert counts only restarts nothing explains (git-agent#25).
+python3 "$(cd "$(dirname "$0")" && pwd)/monitoring/textfile_event.py" restart "service=${label#com.lantz.}" ok || true
+
 for pid in $old_pids; do
   for _ in $(seq 1 60); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
 done

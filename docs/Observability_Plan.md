@@ -130,7 +130,7 @@ Written by the scripts into node exporter's textfile directory on defiant (no Pu
 | D (**done 2026-11-24**, Ai-router 567d0ef; names in Ai-router's CLAUDE.md, "Metrics") | Router metrics: groups 2, 3 (Ollama poller), 4, 5 | me |
 | E (**done 2026-11-24**, git-agent 1fb267e, cluster-build 92d94d3; a deploy's duration is activate.sh's restart and smoke test, not the build) | git-agent metrics (group 6); CI/deploy textfile metrics (group 7: `ci_check_*{repo,outcome}`, `deploy_*{service,outcome}` from `ops/monitoring/textfile_event.py`; a rollback is `deploy_total{outcome="rolled-back"}`). create_app's coverage isn't read from a passing build: left out | me |
 | F (**done 2026-11-25**: installed; Grafana's SMTP on, test email sent) | Dashboards 2–6 as provisioned JSON (`grafana/gen-dashboards.py`); alert rules and email (`grafana/alerts.py`) | me; Grafana's SMTP with you |
-| G (**done 2026-11-25**: Loki and Tempo up, the five apps deployed and tracing, Alloy on defiant; Alloy on mini3 pending) | Loki (+ Alloy on defiant and mini3) for logs; OTel traces from every Spring app into Tempo, the router's own spans (`ops/monitoring/README.md`, "Logs and traces") | me; the NAS stack with you |
+| G (**done 2026-11-25**: Loki and Tempo up, the five apps deployed and tracing, Alloy on defiant and mini3) | Loki (+ Alloy on defiant and mini3) for logs; OTel traces from every Spring app into Tempo, the router's own spans (`ops/monitoring/README.md`, "Logs and traces") | me; the NAS stack with you |
 
 Each phase is its own commit and deploy, asked for each time.
 

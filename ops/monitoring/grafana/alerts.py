@@ -32,6 +32,12 @@ DIAGNOSE_URL = os.environ.get("DIAGNOSE_URL", "http://10.0.0.247:8082/api/alerts
 FOLDER = {"uid": "private-ai", "title": "Private AI"}
 GROUP = "cluster"
 
+_STARTS = 'changes(process_start_time_seconds{job!~"prometheus|blackbox|node"}[1h])'
+_PLANNED = ('sum by (job) (label_replace(changes(restart_last_timestamp_seconds[1h]),'
+            ' "job", "$1", "service", "(.*)"))')
+UNPLANNED_RESTARTS = (f"({_STARTS} - on(job) group_left() {_PLANNED})"
+                      f" or ({_STARTS} unless on(job) {_PLANNED})")
+
 # (uid, title, expr returning the firing series' value, threshold: fires when value > it,
 #  for, summary). The expressions keep the labels the summary names.
 RULES = [
@@ -41,8 +47,12 @@ RULES = [
      "Prometheus can't scrape {{ $labels.job }} ({{ $labels.instance }})"),
     ("ollama-down", "Ollama node down", "1 - ollama_up", 0, "2m",
      "Ollama on {{ $labels.node }} doesn't answer the router's /api/ps"),
-    ("restarts", "Service restarting", "changes(process_start_time_seconds[1h])", 3, "0s",
-     "{{ $labels.job }} on {{ $labels.host }} restarted more than 3 times in an hour"),
+    # Restarts nothing explains: a start of the process minus the planned restarts
+    # (ops/restart-service.sh records each as restart_*{service}, the service named as the job;
+    # deploys and rollbacks go through it too). git-agent#25: four deploys in an hour fired it.
+    ("restarts", "Service restarting", UNPLANNED_RESTARTS, 1, "0s",
+     "{{ $labels.job }} on {{ $labels.host }} restarted more than once in an hour without a"
+     " deploy or a planned restart"),
     ("memory-critical", "Memory pressure critical", "macos_memory_pressure_level", 3, "5m",
      "{{ $labels.host }} is at critical memory pressure"),
     ("disk-low", "Disk almost full",

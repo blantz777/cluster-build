@@ -116,7 +116,7 @@ export CLAUDE_PLUGIN_ROOT=$plugin
     "$CLAUDE" -p "Read the file $plugin/hooks/auto-update-prompt.md and carry out its instructions in \
 this repository ($d). The plugin root (CLAUDE_PLUGIN_ROOT) is $plugin. Work only inside $d. \
 Do not ask for confirmation." \
-      --permission-mode acceptEdits \
+      --permission-mode acceptEdits --add-dir "$plugin" \
       --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Agent" \
       "Bash(git diff:*)" "Bash(git rev-parse:*)" "Bash(git log:*)" "Bash(git ls-files:*)" \
       "Bash(node:*)" "Bash(python3:*)" "Bash(mkdir:*)" "Bash(ls:*)" "Bash(cat:*)" \

@@ -48,6 +48,7 @@ ops/monitoring/install.sh
   file in the data volume, owned by 1026, mode 600):
 
   ```yaml
+      GF_SERVER_ROOT_URL: http://synology.blantz.net:3340/   # links in alert emails and issues
       GF_SMTP_ENABLED: "true"
       GF_SMTP_HOST: smtp.mail.me.com:587
       GF_SMTP_USER: <username in ~/ai-env/router/smtp.properties>
