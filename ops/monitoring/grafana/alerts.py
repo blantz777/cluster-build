@@ -6,7 +6,10 @@
 
 --install puts the rules in folder "Private AI" (uid private-ai), group "cluster", evaluated every
 minute; makes contact point "email" whose address is `to` in the router's mailer settings
-(~/ai-env/router/smtp.properties, read here, never written to git); and sends every alert there.
+(~/ai-env/router/smtp.properties, read here, never written to git); makes contact point "diagnose",
+a webhook to git-agent's /api/alerts with the token in ~/ai-env/git-agent/alerts-token (made here
+when missing, mode 600; git-agent reads the same file), which turns each alert into an explained
+issue (cluster-build#13); and sends every alert to both.
 Grafana sends mail only once its own SMTP is configured (GF_SMTP_* on its container; see
 ops/monitoring/README.md). Rules are installed editable in Grafana's UI, but the next install
 overwrites them: edit them here.
@@ -16,6 +19,7 @@ Token: ~/.config/grafana/token (an Admin service account; never printed).
 
 import json
 import os
+import secrets
 import sys
 import urllib.request
 from pathlib import Path
@@ -23,6 +27,8 @@ from pathlib import Path
 GRAFANA = os.environ.get("GRAFANA_URL", "http://10.0.0.254:3340")
 TOKEN_FILE = Path(os.environ.get("GRAFANA_TOKEN_FILE", Path.home() / ".config/grafana/token"))
 SMTP = Path(os.environ.get("MAILER_SETTINGS", Path.home() / "ai-env/router/smtp.properties"))
+ALERTS_TOKEN = Path(os.environ.get("ALERTS_TOKEN_FILE", Path.home() / "ai-env/git-agent/alerts-token"))
+DIAGNOSE_URL = os.environ.get("DIAGNOSE_URL", "http://10.0.0.247:8082/api/alerts")
 FOLDER = {"uid": "private-ai", "title": "Private AI"}
 GROUP = "cluster"
 
@@ -49,6 +55,10 @@ RULES = [
     ("cloud-budget", "Cloud budget spent", "0.01 - router_cloud_budget_remaining_usd", 0, "0s",
      "Today's cloud budget is spent: cloud calls are refused until tomorrow"),
 ]
+
+# The repo a rule's alerts belong to, when its labels don't name a service (git-agent files the
+# diagnosis there; cluster-build#13).
+REPO = {"cloud-budget": "Ai-router"}
 
 
 def rule(uid, title, expr, threshold, wait, summary, ds):
@@ -79,7 +89,7 @@ def rule(uid, title, expr, threshold, wait, summary, ds):
         "for": wait,
         "noDataState": "OK",
         "execErrState": "Error",
-        "labels": {"cluster": "private-ai"},
+        "labels": {"cluster": "private-ai", **({"repo": REPO[uid]} if uid in REPO else {})},
         "annotations": {"summary": summary},
     }
 
@@ -94,6 +104,16 @@ def mail_to(path=SMTP):
         if key.strip() == "to" and value.strip():
             return value.strip()
     raise SystemExit(f"no 'to' in {path}")
+
+
+def alerts_token(path=ALERTS_TOKEN):
+    """The token Grafana sends git-agent; made (mode 600) when missing. Never printed."""
+    if not path.exists() or not path.read_text().strip():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(secrets.token_urlsafe(32) + "\n")
+        path.chmod(0o600)
+        print("made", path)
+    return path.read_text().strip()
 
 
 def api(method, path, body=None, ok=(200, 201, 202, 204)):
@@ -130,10 +150,21 @@ def install(ds):
     else:
         api("POST", "/api/v1/provisioning/contact-points", contact)
     print("contact point email (the mailer's 'to')")
+    diagnose = {"uid": "diagnose", "name": "diagnose", "type": "webhook",
+                "settings": {"url": DIAGNOSE_URL, "httpMethod": "POST",
+                             "authorization_scheme": "Bearer",
+                             "authorization_credentials": alerts_token()}}
+    if any(p.get("uid") == "diagnose" for p in points):
+        api("PUT", "/api/v1/provisioning/contact-points/diagnose", diagnose)
+    else:
+        api("POST", "/api/v1/provisioning/contact-points", diagnose)
+    print("contact point diagnose ->", DIAGNOSE_URL)
+    # Two child routes: the first continues, so every alert reaches both.
     api("PUT", "/api/v1/provisioning/policies",
         {"receiver": "email", "group_by": ["grafana_folder", "alertname"],
-         "group_wait": "30s", "group_interval": "5m", "repeat_interval": "12h"})
-    print("notification policy: every alert to email")
+         "group_wait": "30s", "group_interval": "5m", "repeat_interval": "12h",
+         "routes": [{"receiver": "diagnose", "continue": True}, {"receiver": "email"}]})
+    print("notification policy: every alert to diagnose and email")
     api("PUT", f"/api/v1/provisioning/folder/{FOLDER['uid']}/rule-groups/{GROUP}", group(ds))
     print(f"rule group {GROUP}: {len(RULES)} rules")
 
