@@ -45,3 +45,6 @@ EOF
 import json, sys; d = json.load(sys.stdin); print("dashboard", d.get("status"), d.get("url"))'
   rm -f "${HDR}.body"
 done
+
+# Ai-router#1 phase F: alert rules, the email contact point and the notification policy.
+GRAFANA_DS="$UID_" GRAFANA_URL="$GRAFANA" GRAFANA_TOKEN_FILE="$TOKEN_FILE" python3 "$HERE/alerts.py" --install

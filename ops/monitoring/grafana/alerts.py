@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Grafana alert rules, email contact point and notification policy (Ai-router#1 phase F).
+
+    ops/monitoring/grafana/alerts.py --print        the rule group as JSON
+    GRAFANA_DS=<uid> ops/monitoring/grafana/alerts.py --install   (install.sh runs this)
+
+--install puts the rules in folder "Private AI" (uid private-ai), group "cluster", evaluated every
+minute; makes contact point "email" whose address is `to` in the router's mailer settings
+(~/ai-env/router/smtp.properties, read here, never written to git); and sends every alert there.
+Grafana sends mail only once its own SMTP is configured (GF_SMTP_* on its container; see
+ops/monitoring/README.md). Rules are installed editable in Grafana's UI, but the next install
+overwrites them: edit them here.
+
+Token: ~/.config/grafana/token (an Admin service account; never printed).
+"""
+
+import json
+import os
+import sys
+import urllib.request
+from pathlib import Path
+
+GRAFANA = os.environ.get("GRAFANA_URL", "http://10.0.0.254:3340")
+TOKEN_FILE = Path(os.environ.get("GRAFANA_TOKEN_FILE", Path.home() / ".config/grafana/token"))
+SMTP = Path(os.environ.get("MAILER_SETTINGS", Path.home() / "ai-env/router/smtp.properties"))
+FOLDER = {"uid": "private-ai", "title": "Private AI"}
+GROUP = "cluster"
+
+# (uid, title, expr returning the firing series' value, threshold: fires when value > it,
+#  for, summary). The expressions keep the labels the summary names.
+RULES = [
+    ("service-down", "Service down", "1 - probe_success", 0, "2m",
+     "{{ $labels.service }} on {{ $labels.host }} fails its health check"),
+    ("scrape-down", "Metrics scrape down", "1 - up", 0, "5m",
+     "Prometheus can't scrape {{ $labels.job }} ({{ $labels.instance }})"),
+    ("ollama-down", "Ollama node down", "1 - ollama_up", 0, "2m",
+     "Ollama on {{ $labels.node }} doesn't answer the router's /api/ps"),
+    ("restarts", "Service restarting", "changes(process_start_time_seconds[1h])", 3, "0s",
+     "{{ $labels.job }} on {{ $labels.host }} restarted more than 3 times in an hour"),
+    ("memory-critical", "Memory pressure critical", "macos_memory_pressure_level", 3, "5m",
+     "{{ $labels.host }} is at critical memory pressure"),
+    ("disk-low", "Disk almost full",
+     '1 - node_filesystem_avail_bytes{mountpoint="/System/Volumes/Data"} / '
+     'node_filesystem_size_bytes{mountpoint="/System/Volumes/Data"}', 0.9, "15m",
+     "{{ $labels.host }}'s data volume is over 90% full"),
+    ("deploy-failed", "Deploy rolled back or failed",
+     'sum by (service, outcome) (increase(deploy_total{outcome=~"rolled-back|failed"}[15m]))', 0,
+     "0s", "A deploy of {{ $labels.service }} ended {{ $labels.outcome }}"),
+    ("cloud-budget", "Cloud budget spent", "0.01 - router_cloud_budget_remaining_usd", 0, "0s",
+     "Today's cloud budget is spent: cloud calls are refused until tomorrow"),
+]
+
+
+def rule(uid, title, expr, threshold, wait, summary, ds):
+    return {
+        "uid": uid,
+        "title": title,
+        "folderUID": FOLDER["uid"],
+        "ruleGroup": GROUP,
+        "condition": "B",
+        "data": [
+            {
+                "refId": "A",
+                "relativeTimeRange": {"from": 600, "to": 0},
+                "datasourceUid": ds,
+                "model": {"refId": "A", "expr": expr, "instant": True, "range": False},
+            },
+            {
+                "refId": "B",
+                "datasourceUid": "__expr__",
+                "model": {
+                    "refId": "B",
+                    "type": "threshold",
+                    "expression": "A",
+                    "conditions": [{"evaluator": {"type": "gt", "params": [threshold]}}],
+                },
+            },
+        ],
+        "for": wait,
+        "noDataState": "OK",
+        "execErrState": "Error",
+        "labels": {"cluster": "private-ai"},
+        "annotations": {"summary": summary},
+    }
+
+
+def group(ds):
+    return {"title": GROUP, "interval": 60, "rules": [rule(*r, ds) for r in RULES]}
+
+
+def mail_to(path=SMTP):
+    for line in path.read_text().splitlines():
+        key, _, value = line.partition("=")
+        if key.strip() == "to" and value.strip():
+            return value.strip()
+    raise SystemExit(f"no 'to' in {path}")
+
+
+def api(method, path, body=None, ok=(200, 201, 202, 204)):
+    req = urllib.request.Request(
+        GRAFANA + path,
+        method=method,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={
+            "Authorization": "Bearer " + TOKEN_FILE.read_text().strip(),
+            "Content-Type": "application/json",
+            "X-Disable-Provenance": "true",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req) as r:
+            text = r.read().decode()
+            return r.status, (json.loads(text) if text else None)
+    except urllib.error.HTTPError as e:
+        if e.code in ok:
+            return e.code, None
+        raise SystemExit(f"{method} {path}: HTTP {e.code} {e.read().decode()[:300]}")
+
+
+def install(ds):
+    folders = api("GET", "/api/folders")[1]
+    if not any(f["uid"] == FOLDER["uid"] for f in folders):
+        api("POST", "/api/folders", FOLDER)
+        print("created folder", FOLDER["title"])
+    contact = {"uid": "email", "name": "email", "type": "email",
+               "settings": {"addresses": mail_to(), "singleEmail": True}}
+    points = api("GET", "/api/v1/provisioning/contact-points")[1]
+    if any(p.get("uid") == "email" for p in points):
+        api("PUT", "/api/v1/provisioning/contact-points/email", contact)
+    else:
+        api("POST", "/api/v1/provisioning/contact-points", contact)
+    print("contact point email (the mailer's 'to')")
+    api("PUT", "/api/v1/provisioning/policies",
+        {"receiver": "email", "group_by": ["grafana_folder", "alertname"],
+         "group_wait": "30s", "group_interval": "5m", "repeat_interval": "12h"})
+    print("notification policy: every alert to email")
+    api("PUT", f"/api/v1/provisioning/folder/{FOLDER['uid']}/rule-groups/{GROUP}", group(ds))
+    print(f"rule group {GROUP}: {len(RULES)} rules")
+
+
+def main(argv):
+    if argv == ["--print"]:
+        print(json.dumps(group("${DS_PROMETHEUS}"), indent=2))
+        return 0
+    if argv == ["--install"]:
+        install(os.environ["GRAFANA_DS"])
+        return 0
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

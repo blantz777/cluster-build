@@ -129,7 +129,7 @@ Written by the scripts into node exporter's textfile directory on defiant (no Pu
 | C (**done 2026-11-24**; the router, git-agent and ingest-watcher report `app_build_info` from their next deploy) | `/actuator/prometheus` on git-agent (already, git-agent#18), Spock, mealie-helper; `app_build_info` from `build-logic`'s conventions. The `application` and `host` tags are Prometheus target labels (gen-prometheus.py), not app tags | me |
 | D (**done 2026-11-24**, Ai-router 567d0ef; names in Ai-router's CLAUDE.md, "Metrics") | Router metrics: groups 2, 3 (Ollama poller), 4, 5 | me |
 | E (**done 2026-11-24**, git-agent 1fb267e, cluster-build 92d94d3; a deploy's duration is activate.sh's restart and smoke test, not the build) | git-agent metrics (group 6); CI/deploy textfile metrics (group 7: `ci_check_*{repo,outcome}`, `deploy_*{service,outcome}` from `ops/monitoring/textfile_event.py`; a rollback is `deploy_total{outcome="rolled-back"}`). create_app's coverage isn't read from a passing build: left out | me |
-| F | Dashboards 2–6 as provisioned JSON; alert rules and email | me |
+| F (**built 2026-11-25**; install and Grafana's SMTP pending) | Dashboards 2–6 as provisioned JSON (`grafana/gen-dashboards.py`); alert rules and email (`grafana/alerts.py`) | me; Grafana's SMTP with you |
 | G | Loki (+ Promtail/Alloy) for logs; then OTel traces into Tempo | after A–F |
 
 Each phase is its own commit and deploy, asked for each time.
