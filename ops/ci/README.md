@@ -18,6 +18,7 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
 | `deploy.yml` | The deploy workflow (`workflow_dispatch`); a copy is `.forgejo/workflows/deploy.yml` in Ai-router, git-agent, spock, mealie-helper and ingest-watcher. Edit here, then copy to those five |
 | `ci-deploy.sh` | What a deploy runs: refuses to restart the router or git-agent while git-agent has a tool run in flight (unless **force**), updates the CI copy, runs `<repo>/deploy.sh` (or `--rollback` / `--list`) |
 | `ua-update.sh` | Refreshes one repo's understand-anything graph (`.ua`, not in git) with Claude Code headless and copies it to `~/git/ai/<repo>/.ua` |
+| `understand-anything.version`, `install-ua-plugin.sh` | The plugin version CI uses (Renovate bumps it), and its installer and build |
 | `ua-worker.sh`, `com.lantz.ua-worker.plist` | The `.ua` worker: takes the repos `ci-check.sh` queued and runs `ua-update.sh` for each, outside the runner |
 | `ci-scope.sh` | Decides what a check builds, from the files changed since the last commit CI passed for the repo |
 | `ci-env.sh` | Sourced by both: JDK, Node, no Gradle daemon, and the CI copy synced to the commit |
@@ -73,6 +74,18 @@ own in `~/ai-env/ci/ua-worker.log`. For a full rebuild, run `/understand --full`
 `~/git/ai/<repo>`: a graph there analysed more recently than the worker's copy replaces it on the
 next refresh. It needs a long-lived Claude Code token (the runner has no login session): `claude
 setup-token`, saved (mode 600) as `~/.config/claude/ci-oauth-token`.
+
+**The plugin's version is pinned** (cluster-build#25): `understand-anything.version` names it,
+Renovate proposes a bump from the plugin's GitHub releases (`ops/renovate/config.js`, its own PR),
+and merging one is the update. `ua-update.sh` uses only the pinned version, passing its folder to
+Claude Code with `--add-dir`; when that version isn't installed or built it runs
+`install-ua-plugin.sh`, which updates the plugin through `claude plugin update`, builds it
+(`pnpm install --frozen-lockfile` and the core's build, with Node 22: corepack's pnpm fails under
+Node 26; `claude plugin update` installs the source only) and checks its structure extraction runs.
+Each run's outcome goes to node exporter's textfile collector as `ua_update_*{repo, outcome}` (ok,
+skipped, full-needed, failed), and Grafana's "Code graph not updating" alert fires when a repo's
+latest update needed a full rebuild or failed for an hour (Ai-router's and git-agent's graphs went
+stale for weeks unnoticed before).
 
 Install the worker once (a login agent, no sudo):
 

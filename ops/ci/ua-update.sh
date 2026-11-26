@@ -24,7 +24,15 @@ LIVE=$HOME/git/ai/$repo/.ua
 TOKEN_FILE=${UA_TOKEN_FILE:-$HOME/.config/claude/ci-oauth-token}
 CLAUDE=${CLAUDE_BIN:-/opt/homebrew/bin/claude}
 d=$CI_ROOT/$repo
+HERE=$(cd "$(dirname "$0")" && pwd)
 log() { echo "ua-update: $repo: $*"; }
+
+# Each run's outcome, for node exporter's textfile collector (cluster-build#25):
+# ua_update_*{repo, outcome}, outcome ok (0), skipped (3), full-needed (4) or failed (other), so
+# Grafana alerts when a repo's graph stops updating (Ai-router's and git-agent's went stale for
+# weeks behind "run /understand --full" log lines).
+outcome_of() { case $1 in 0) echo ok ;; 3) echo skipped ;; 4) echo full-needed ;; *) echo failed ;; esac; }
+trap 'rc_=$?; python3 "$HERE/../monitoring/textfile_event.py" ua_update "repo=$repo" "$(outcome_of "$rc_")" >/dev/null 2>&1 || true' EXIT
 
 # Same filter as the plugin's update: only these files can change the graph's structure.
 SOURCE='\.(ts|tsx|js|jsx|mjs|py|go|rs|java|rb|cpp|c|h|cs|swift|kt|php)$'
@@ -88,13 +96,13 @@ if [[ ! -s $TOKEN_FILE ]]; then
   log "$(wc -l <<<"$changed" | tr -d ' ') source files changed, but no token at $TOKEN_FILE; skipped"
   exit 3
 fi
-plugin=$(ls -d "$HOME"/.claude/plugins/cache/understand-anything/understand-anything/*/ 2>/dev/null |
-  sort -V | tail -1)
-if [[ -z $plugin ]]; then
-  log "the understand-anything plugin isn't installed; skipped"
-  exit 3
+# The plugin version pinned in understand-anything.version (Renovate proposes bumps), installed and
+# built by install-ua-plugin.sh when it isn't ready yet (cluster-build#25).
+plugin=$HOME/.claude/plugins/cache/understand-anything/understand-anything/$(tr -d '[:space:]' <"$HERE/understand-anything.version")
+if [[ ! -f $plugin/packages/core/dist/index.js ]] && ! "$HERE/install-ua-plugin.sh"; then
+  log "the pinned understand-anything plugin isn't ready (install-ua-plugin.sh failed)"
+  exit 1
 fi
-plugin=${plugin%/}
 # The plugin's scripts run on Node: the newest one Gradle downloaded for the frontends.
 node_bin=$(ls -d "$HOME"/.gradle/nodejs/node-v*/bin 2>/dev/null | sort -V | tail -1)
 if [[ -z $node_bin ]]; then

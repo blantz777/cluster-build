@@ -33,6 +33,21 @@ module.exports = {
   // Plain update PRs; the vulnerability ones come from depscan's issues.
   osvVulnerabilityAlerts: false,
 
+  // The understand-anything Claude Code plugin isn't a package Renovate knows: its version is pinned
+  // in cluster-build's ops/ci/understand-anything.version and read here from its GitHub releases
+  // (cluster-build#25). Merging the bump is the update: ua-update.sh installs and builds the pinned
+  // version on its next run (ops/ci/install-ua-plugin.sh).
+  customManagers: [
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^ops/ci/understand-anything\\.version$/'],
+      matchStrings: ['^(?<currentValue>\\d+\\.\\d+\\.\\d+)\\s*$'],
+      depNameTemplate: 'Egonex-AI/Understand-Anything',
+      datasourceTemplate: 'github-releases',
+      extractVersionTemplate: '^v(?<version>.*)$',
+    },
+  ],
+
   packageRules: [
     // Minor and patch bumps: one PR per repo; majors one each (the default).
     {
@@ -75,6 +90,9 @@ module.exports = {
     // - ingest-watcher forces DJL 0.28.0: later releases have no osx-x86_64 build, and mini3 is an
     //   Intel Mac.
     { matchPackageNames: ['/^ai\\.djl[:.]/'], enabled: false },
+    // - the understand-anything plugin: its own PR, so its release notes are read on their own
+    //   and a bump is tried on one repo's graph before it's merged.
+    { matchPackageNames: ['Egonex-AI/Understand-Anything'], groupName: 'understand-anything plugin' },
     // - build-logic's pins with reasons (tomcat.version, Logback) are ext[] properties Renovate
     //   doesn't read, so it can't move or drop them.
   ],

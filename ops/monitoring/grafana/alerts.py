@@ -38,6 +38,12 @@ _PLANNED = ('sum by (job) (label_replace(changes(restart_last_timestamp_seconds[
 UNPLANNED_RESTARTS = (f"({_STARTS} - on(job) group_left() {_PLANNED})"
                       f" or ({_STARTS} unless on(job) {_PLANNED})")
 
+# A repo's .ua graph whose latest update needed a full rebuild or failed (ops/ci/ua-update.sh
+# records ua_update_*{repo, outcome}; cluster-build#25).
+_UA_BAD = 'max by (repo) (ua_update_last_timestamp_seconds{outcome=~"full-needed|failed"})'
+_UA_OK = 'max by (repo) (ua_update_last_timestamp_seconds{outcome="ok"})'
+GRAPH_STUCK = f"({_UA_BAD} > {_UA_OK}) or ({_UA_BAD} unless {_UA_OK})"
+
 # (uid, title, expr returning the firing series' value, threshold: fires when value > it,
 #  for, summary). The expressions keep the labels the summary names.
 RULES = [
@@ -62,6 +68,9 @@ RULES = [
     ("deploy-failed", "Deploy rolled back or failed",
      'sum by (service, outcome) (increase(deploy_total{outcome=~"rolled-back|failed"}[15m]))', 0,
      "0s", "A deploy of {{ $labels.service }} ended {{ $labels.outcome }}"),
+    ("graph-stuck", "Code graph not updating", GRAPH_STUCK, 0, "1h",
+     "The .ua knowledge graph of {{ $labels.repo }} isn't updating: its latest update needed a"
+     " full rebuild (/understand --full in that repo) or failed; see ~/ai-env/ci/ua-logs"),
     ("cloud-budget", "Cloud budget spent", "0.01 - router_cloud_budget_remaining_usd", 0, "0s",
      "Today's cloud budget is spent: cloud calls are refused until tomorrow"),
 ]
