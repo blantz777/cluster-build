@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Speech to text for Spock's dictation (spock#13). Written by install.sh. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lantz.stt</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{HOME}}/ai-env/stt/stt-serve</string>
+    <string>{{PORT}}</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>{{HOME}}/ai-env/stt</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>STT_LOCALE</key>
+    <string>{{LOCALE}}</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ProcessType</key>
+  <string>Interactive</string>
+
+  <key>StandardOutPath</key>
+  <string>{{HOME}}/ai-env/stt/logs/stt.log</string>
+  <key>StandardErrorPath</key>
+  <string>{{HOME}}/ai-env/stt/logs/stt.log</string>
+</dict>
+</plist>
