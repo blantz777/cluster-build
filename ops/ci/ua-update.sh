@@ -119,6 +119,7 @@ OUT=$LOGDIR/$repo.log
 CLAUDE_CODE_OAUTH_TOKEN=$(cat "$TOKEN_FILE")
 export CLAUDE_CODE_OAUTH_TOKEN
 export CLAUDE_PLUGIN_ROOT=$plugin
+run_update() { # one headless incremental update; Claude's output to $OUT
 (
   cd "$d" &&
     "$CLAUDE" -p "Read the file $plugin/hooks/auto-update-prompt.md and carry out its instructions in \
@@ -131,13 +132,33 @@ Do not ask for confirmation." \
       "Bash(rm -rf $d/.ua/intermediate)" "Bash(rm -rf .ua/intermediate)" \
       >"$OUT" 2>&1
 )
+}
+updated() { # did the last run publish a valid graph at $head?
+  now=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("gitCommitHash",""))' "$d/.ua/meta.json" 2>/dev/null)
+  [[ $rc -eq 0 ]] && python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$d/.ua/knowledge-graph.json" &&
+    [[ $now == "$head" ]]
+}
+run_update
 rc=$?
 tail -5 "$OUT"
+# The symbol-loss gate can't verify some Java symbols (an overload added, a method removed): drop
+# those old nodes from the baseline and retry once, so they are analysed as new (Ai-router#30).
+if ! updated && cp "$d/.ua/knowledge-graph.json" "$d/.ua/knowledge-graph.before-drop" &&
+  dropped=$(python3 "$HERE/ua-drop-unverified.py" "$d/.ua" "$head"); then
+  mv "$OUT" "$OUT.first"
+  rm -rf "$d/.ua/intermediate" # the plugin's one-retry state belongs to the first attempt
+  log "the symbol check couldn't verify $dropped old symbol(s); dropped them and retrying once"
+  run_update
+  rc=$?
+  tail -5 "$OUT"
+  if ! updated; then
+    mv "$d/.ua/knowledge-graph.before-drop" "$d/.ua/knowledge-graph.json"
+  fi
+fi
+rm -f "$d/.ua/knowledge-graph.before-drop"
 unset CLAUDE_CODE_OAUTH_TOKEN
 
-now=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("gitCommitHash",""))' "$d/.ua/meta.json" 2>/dev/null)
-if [[ $rc -eq 0 ]] && python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$d/.ua/knowledge-graph.json" &&
-  [[ $now == "$head" ]]; then
+if updated; then
   sync_live
   log "updated to ${head:0:7} in $(($(date +%s) - start))s"
   exit 0
