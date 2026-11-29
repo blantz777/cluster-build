@@ -263,7 +263,7 @@ flowchart LR
             <tr><td class="mono">mealie-helper</td><td><span class="tag app">app :8084</span></td><td>Recipe Helper: recipes from videos, websites or descriptions into Mealie</td></tr>
             <tr><td class="mono">ingest-watcher</td><td><span class="tag app">app :8081</span></td><td>Watches staging folders on mini3; parses, chunks, embeds and upserts into Qdrant</td></tr>
             <tr><td class="mono">mcpsample</td><td><span class="tag app">stdio app</span></td><td>Reference MCP server with <code>get_weather_forecast</code> (Open-Meteo); its jar ships inside the router</td></tr>
-            <tr><td class="mono">reranker</td><td><span class="tag">Python</span></td><td>FastAPI cross-encoder (<code>bge-reranker-v2-m3</code> on MPS), TEI-compatible <code>/rerank</code>; also <code>/embed</code> (<code>Qwen3-Embedding-0.6B</code>) for the router's code search (<code>code_v2</code>)</td></tr>
+            <tr><td class="mono">reranker</td><td><span class="tag">Python</span></td><td>FastAPI cross-encoder (<code>bge-reranker-v2-m3</code> on MPS), TEI-compatible <code>/rerank</code>; also <code>/embed</code> (<code>Qwen3-Embedding-0.6B</code>) for the router's code search (<code>code_v3</code>)</td></tr>
             <tr><td class="mono">build-logic</td><td><span class="tag">Gradle plugin</span></td><td><code>lantz.app-conventions</code>: Java 21, Spotless, PMD, JaCoCo 95% gate</td></tr>
             <tr><td class="mono">cluster-build</td><td><span class="tag">Gradle composite</span></td><td>Builds everything together; <code>check-all.sh</code>, pre-push hook, canonical <code>cluster.properties</code>, <code>restart-service.sh</code></td></tr>
           </tbody>
