@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs (or updates) the nightly documents_v2 backup on defiant as a login agent.
+# Installs (or updates) the nightly documents backup (documents_v3) on defiant as a login agent.
 # Needs Qdrant's API key in ~/.config/qdrant/api-key (mode 600).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"

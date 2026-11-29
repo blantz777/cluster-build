@@ -1,12 +1,12 @@
 #!/bin/bash
-# Nightly backup of Qdrant's documents_v2 collection (cluster-build#7): Qdrant runs on the NAS, so a
+# Nightly backup of Qdrant's live documents collection (cluster-build#7): Qdrant runs on the NAS, so a
 # snapshot left there is no backup. This asks Qdrant for a snapshot, downloads it to defiant,
 # checks its SHA-256 against Qdrant's, deletes it from the NAS and keeps the newest $KEEP here.
 # code_v1 is left out: the router rebuilds it in minutes. Restore: README.md.
 set -euo pipefail
 
 QDRANT="${QDRANT_URL:-http://10.0.0.254:6333}"
-COLLECTION="${COLLECTION:-documents_v2}"
+COLLECTION="${COLLECTION:-documents_v3}"
 DEST="${DEST:-$HOME/ai-env/qdrant-backups/$COLLECTION}"
 KEEP="${KEEP:-3}"
 KEY_FILE="${KEY_FILE:-$HOME/.config/qdrant/api-key}"

@@ -2,7 +2,7 @@
 """The documents alias (rag-common#1): which collection readers search, and moving it.
 
 The router searches the alias "documents" (qdrant.collection); ingest-watcher writes the collection
-it names (documents_v2). To change the embedding model: fill a new collection with it beside the
+it names (documents_v3). To change the embedding model: fill a new collection with it beside the
 live one (documents_<model>_v<n>, rag-common CollectionAlias.collectionName), compare the two with
 the retrieval golden set (evals/retrieval.py, against a router pointed at the new collection), and
 when the new one wins, move the alias. Moving is one atomic change in Qdrant: no reader restarts,
@@ -10,7 +10,7 @@ and no moment without a collection. The router must then embed queries with the 
 
     ops/qdrant/alias.py status                       # aliases, collections, sizes, vector settings
     ops/qdrant/alias.py point documents_<model>_v1   # move "documents" (checks the vectors first)
-    ops/qdrant/alias.py point documents_v2 --dim 384 # back
+    ops/qdrant/alias.py point documents_v2 --dim 384 # back to the chunks-only vectors
 
 Reads cluster.qdrant.host from ~/ai-env/cluster/cluster.properties, the REST port 6333 and the API
 key from ~/.config/qdrant/api-key (never printed).

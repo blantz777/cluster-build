@@ -195,7 +195,7 @@ flowchart LR
   end
 
   subgraph nas["NAS &#183; 10.0.0.254"]
-    qd[("Qdrant :6334<br/>documents_v2")]
+    qd[("Qdrant :6334<br/>documents_v3")]
     mealie["Mealie :9925"]
   end
 
@@ -416,7 +416,7 @@ flowchart LR
     split --> emb1["AllMiniLM-L6-v2<br/>384 dims"]
     emb1 --> up["Upsert versioned chunk ids<br/>then delete the old version"]
   end
-  up --> qd[("Qdrant documents_v2<br/>cosine")]
+  up --> qd[("Qdrant documents_v3<br/>cosine")]
   subgraph read["Read side &#183; router"]
     q["Question or follow-up search text"] --> emb2["AllMiniLM-L6-v2"]
     emb2 --> s1["Stage 1: Qdrant top 20<br/>min score 0.30-0.40"]

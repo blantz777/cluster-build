@@ -65,15 +65,34 @@ sync_live() {
   mkdir -p "$LIVE"
   rsync -a --delete --exclude intermediate/ --exclude tmp/ --exclude ".trash-*/" --exclude diff-overlay.json "$d/.ua"/ "$LIVE"/
 }
-set_meta_commit() {
-  python3 - "$d/.ua/meta.json" "$head" <<'PY'
+set_meta_commit() { # set_meta_commit <commit>: meta.json's and the graph's own commit
+  python3 - "$d/.ua" "$1" <<'PY'
 import json, sys
-p, head = sys.argv[1], sys.argv[2]
-m = json.load(open(p))
-m["gitCommitHash"] = head
-json.dump(m, open(p, "w"), indent=2)
+ua, commit = sys.argv[1], sys.argv[2]
+for name, key in (("meta.json", None), ("knowledge-graph.json", "project")):
+    p = f"{ua}/{name}"
+    data = json.load(open(p))
+    (data.setdefault(key, {}) if key else data)["gitCommitHash"] = commit
+    json.dump(data, open(p, "w"), indent=2)
 PY
 }
+graph_commit() { # the commit the graph itself says it was analysed at
+  python3 -c 'import json,sys
+try: print(json.load(open(sys.argv[1])).get("project",{}).get("gitCommitHash",""))
+except Exception: print("")' "$d/.ua/knowledge-graph.json"
+}
+
+# The plugin (2.9.8+) refuses an update when the graph's own commit isn't meta.json's ("Previous
+# graph commit does not match the requested base"). Graphs written by older plugin versions, and
+# this script's no-source move before 2026-11-28, advanced meta.json alone (reranker#2). Start from
+# the graph's commit instead: the update then covers every source file changed since what the graph
+# really holds.
+gc=$(graph_commit)
+if [[ -n $gc && $gc != "$last" ]] && git -C "$d" cat-file -e "${gc}^{commit}" 2>/dev/null; then
+  log "the graph is at ${gc:0:7} but meta.json says ${last:0:7}; updating from ${gc:0:7}"
+  last=$gc
+  set_meta_commit "$last"
+fi
 
 if [[ $last == "$head" ]]; then
   log "up to date at ${head:0:7}"
@@ -86,7 +105,7 @@ if [[ -z $last ]] || ! git -C "$d" cat-file -e "${last}^{commit}" 2>/dev/null; t
 fi
 changed=$(git -C "$d" diff --name-only "$last..$head" | grep -E "$SOURCE" || true)
 if [[ -z $changed ]]; then
-  set_meta_commit
+  set_meta_commit "$head"
   sync_live
   log "no source files changed since ${last:0:7}; moved to ${head:0:7}"
   exit 0
