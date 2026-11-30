@@ -94,6 +94,33 @@ if [[ -n $gc && $gc != "$last" ]] && git -C "$d" cat-file -e "${gc}^{commit}" 2>
   set_meta_commit "$last"
 fi
 
+# Fingerprints from an older plugin hold some files' imports as bare strings; 2.9.8 expects
+# {source, specifiers} and crashes on them ("i.specifiers is not iterable"), which left
+# frontend-protocols' graph stuck from 2026-11-22. Rewrite each as {source, specifiers: []}: the
+# plugin then sees those files' imports as changed and analyses them again.
+if healed=$(python3 - "$d/.ua/fingerprints.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+try:
+    store = json.load(open(p))
+except Exception:
+    sys.exit(1)
+files = store.get("files", store) if isinstance(store, dict) else {}
+fixed = []
+for path, fp in files.items():
+    imports = fp.get("imports") if isinstance(fp, dict) else None
+    if isinstance(imports, list) and any(isinstance(i, str) for i in imports):
+        fp["imports"] = [{"source": i, "specifiers": []} if isinstance(i, str) else i for i in imports]
+        fixed.append(path)
+if not fixed:
+    sys.exit(1)
+json.dump(store, open(p, "w"), indent=2)
+print(len(fixed))
+PY
+); then
+  log "rewrote old-format imports in $healed file fingerprint(s); those files are analysed again"
+fi
+
 if [[ $last == "$head" ]]; then
   log "up to date at ${head:0:7}"
   sync_live
@@ -138,7 +165,13 @@ OUT=$LOGDIR/$repo.log
 CLAUDE_CODE_OAUTH_TOKEN=$(cat "$TOKEN_FILE")
 export CLAUDE_CODE_OAUTH_TOKEN
 export CLAUDE_PLUGIN_ROOT=$plugin
+plan_action() { # the action of the plugin's last incremental plan, or ""
+  python3 -c 'import json,sys
+try: print(json.load(open(sys.argv[1])).get("action",""))
+except Exception: print("")' "$d/.ua/intermediate/incremental-plan.json"
+}
 run_update() { # one headless incremental update; Claude's output to $OUT
+  rm -f "$d/.ua/intermediate/incremental-plan.json" # a plan left by an earlier run isn't this one's
 (
   cd "$d" &&
     "$CLAUDE" -p "Read the file $plugin/hooks/auto-update-prompt.md and carry out its instructions in \
@@ -182,7 +215,9 @@ if updated; then
   log "updated to ${head:0:7} in $(($(date +%s) - start))s"
   exit 0
 fi
-if grep -q "FULL_UPDATE\|--full" "$OUT"; then
+# Only the plugin's own plan says a full rebuild is needed: Claude's prose names "--full" as an
+# option when the update merely crashes, which reported frontend-protocols' crash as full-needed.
+if [[ $(plan_action) == FULL_UPDATE ]]; then
   log "too much changed for an incremental update; run /understand --full in ~/git/ai/$repo (the next green push picks it up)"
   exit 4
 fi
