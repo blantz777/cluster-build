@@ -407,7 +407,7 @@
     },
     {
       "type": "row",
-      "title": "Cloud",
+      "title": "Mutation testing",
       "collapsed": false,
       "panels": [],
       "id": 9,
@@ -416,6 +416,182 @@
         "w": 24,
         "x": 0,
         "y": 27
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Mutation score (last weekly run)",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "mutation_score",
+          "legendFormat": "{{repo}}",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "description": "Share of PIT's mutants the tests detected (cluster-build#29); the survivors are listed in each repo's 'Surviving mutants' issue.",
+      "id": 10,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 28
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Surviving mutants (last weekly run)",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "mutation_survivors",
+          "legendFormat": "{{repo}}",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "id": 11,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 28
+      }
+    },
+    {
+      "type": "table",
+      "title": "Last mutation run per repo and outcome",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "mutation_last_timestamp_seconds * 1000",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "instance": true,
+              "application": true
+            },
+            "indexByName": {
+              "repo": 0,
+              "outcome": 1,
+              "Value": 2
+            },
+            "renameByName": {
+              "repo": "Repo",
+              "outcome": "Outcome",
+              "Value": "When"
+            }
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "Repo",
+                "Outcome",
+                "When"
+              ]
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "When"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      },
+      "id": 12,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 28
+      }
+    },
+    {
+      "type": "row",
+      "title": "Cloud",
+      "collapsed": false,
+      "panels": [],
+      "id": 13,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 36
       }
     },
     {
@@ -447,7 +623,7 @@
         },
         "overrides": []
       },
-      "id": 10,
+      "id": 14,
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
@@ -456,7 +632,7 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 28
+        "y": 37
       }
     },
     {
@@ -480,7 +656,7 @@
         },
         "overrides": []
       },
-      "id": 11,
+      "id": 15,
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
@@ -489,7 +665,7 @@
         "h": 8,
         "w": 9,
         "x": 6,
-        "y": 28
+        "y": 37
       }
     },
     {
@@ -519,7 +695,7 @@
         },
         "overrides": []
       },
-      "id": 12,
+      "id": 16,
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
@@ -528,7 +704,7 @@
         "h": 8,
         "w": 9,
         "x": 15,
-        "y": 28
+        "y": 37
       }
     }
   ]

@@ -1,0 +1,33 @@
+# Weekly mutation testing (cluster-build#29)
+
+The coverage gates say the tests ran the code; mutation testing says whether a test would fail if
+the code were wrong. PIT changes the code one small way at a time (a flipped condition, a
+`return null`, a removed call) and reruns the tests. A mutant no test detects is a *survivor*.
+
+- `weekly.sh [repo ...]`: launchd runs it on Saturdays at 22:00
+  (`com.lantz.mutation-weekly`; install or update with `install.sh`; run now with
+  `launchctl kickstart gui/$(id -u)/com.lantz.mutation-weekly`). It covers the 12 JVM repos, one
+  at a time, small ones first. A whole pass is about 2 h, mostly git-agent (~1 h) and Ai-router
+  (~20 min).
+- PIT runs only in this job's clones, `~/ai-env/mutation/src/<repo>` on `origin/master`, never in
+  `~/git/ai`. In the first pass a git-agent mutant sent a test's git commands to the real repo
+  and switched its branch. The clones can't push (push URL `no-push`), and each is reset and
+  cleaned before its run. build-logic is cloned beside the apps, which build it from source.
+- Each repo has a time limit (`MUTATION_LIMIT`, default 5400 s). Its PIT report is kept in
+  `~/ai-env/mutation/runs/<run>/<repo>/` (`index.html`, `mutations.xml`; newest 4 runs). There is
+  one line per repo in `~/ai-env/mutation/results.log`.
+- `report.py` reports each repo:
+  - **Metrics** for node exporter's textfile collector: `mutation_score`, `mutation_mutants`,
+    `mutation_survivors` and `mutation_last_timestamp_seconds{repo, outcome}` (CI dashboard,
+    "Mutation testing" row).
+  - **An issue** in the repo, labelled `mutation-testing` and titled "Surviving mutants (weekly
+    mutation testing)". It has one checkbox per method, most survivors first, with the lines and
+    what PIT changed. Each run replaces the body, ticks the methods killed since the last run, and
+    comments on what changed. The issue closes when nothing survives.
+  - `MUTATION_NO_ISSUES=1` skips the issues, and `report.py ... --dry-run` prints them instead.
+- How PIT is set up: the apps use build-logic's `lantz.app-conventions` (`./gradlew pitest`,
+  `appConventions { mutationExcludes, ... }`); the libraries have a `pitest` block in their own
+  `build.gradle`. It is never part of `check`. Every run is a full one: PIT 1.30 moved
+  incremental history to the commercial ArcMutate.
+
+Tests: `python3 ops/mutation/test_report.py`.

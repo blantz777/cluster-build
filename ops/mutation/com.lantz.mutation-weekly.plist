@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The weekly mutation test run (cluster-build#29): a login agent on defiant that runs
+     ops/mutation/weekly.sh on Saturdays at 22:00. Install or update: ops/mutation/install.sh. Run now:
+     launchctl kickstart gui/$(id -u)/com.lantz.mutation-weekly -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lantz.mutation-weekly</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>__HOME__/git/ai/cluster-build/ops/mutation/weekly.sh</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Weekday</key>
+    <integer>6</integer>
+    <key>Hour</key>
+    <integer>22</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>__HOME__/ai-env/mutation/launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/ai-env/mutation/launchd.log</string>
+  <key>LowPriorityIO</key>
+  <true/>
+  <key>Nice</key>
+  <integer>10</integer>
+</dict>
+</plist>
