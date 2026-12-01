@@ -17,7 +17,7 @@ Spring app, through build-logic), both beside Grafana on the Synology; see "Logs
 | `install.sh` | Copies the config to `/opt/prometheus` on mini3, checks it with `promtool`, reloads Prometheus, lists the targets |
 | `grafana/install.sh` | Data source + every `grafana/*-dashboard.json` into Grafana through its API (token in `~/.config/grafana/token`), then `alerts.py --install` |
 | `grafana/gen-dashboards.py` | Writes dashboards 2–6 (Chat, Nodes, RAG, git-agent, CI / deploys / cloud) as `<uid>-dashboard.json`; edit the panels there and rerun (`--check`: the files are current) |
-| `grafana/alerts.py` | Alert rules (folder Private AI, group `cluster`), contact points `email` (the router mailer's `to`) and `diagnose` (git-agent's `/api/alerts`, token `~/ai-env/git-agent/alerts-token`, made when missing; cluster-build#13, `docs/Alert_Diagnosis_Plan.md`) and the policy sending every alert to both: service down 2 min, scrape down 5 min, Ollama node down 2 min, a service restarted more than once in an hour without a deploy or planned restart (`ops/restart-service.sh` records those), critical memory pressure 5 min, data volume > 90% for 15 min, a deploy rolled back or failed, a repo's `.ua` graph whose latest update needed a full rebuild or failed for an hour (`ua_update_*` from `ops/ci/ua-update.sh`), the cloud budget spent. `--print` shows them |
+| `grafana/alerts.py` | Alert rules (folder Private AI, group `cluster`), contact points `email` (the router mailer's `to`) and `diagnose` (git-agent's `/api/alerts`, token `~/ai-env/git-agent/alerts-token`, made when missing; cluster-build#13, `docs/Alert_Diagnosis_Plan.md`) and the policy sending every alert to both: service down 2 min, scrape down 5 min, Ollama node down 2 min, a service restarted more than once in an hour without a deploy or planned restart (`ops/restart-service.sh` records those), critical memory pressure 5 min, data volume > 90% for 15 min, a deploy rolled back or failed, a repo's `.ua` graph whose latest update needed a full rebuild or failed for an hour (`ua_update_*` from `ops/ci/ua-update.sh`), the cloud budget spent. Notifications are grouped by host (one mail and one webhook batch per host). `--print` shows them |
 | `node/install.sh` | On a Mac of the cluster: `node_exporter` from Homebrew as login agent `com.lantz.node-exporter` on :9100, and `node/textfile.sh` every 30 s (`com.lantz.node-textfile`); `--fm-url` adds `fm_serve_up` |
 | `node/textfile.sh` | `macos_memory_pressure_level` (1 normal, 2 warning, 4 critical), `macos_memory_free_percent`, `fm_serve_up` |
 | `textfile_event.py` | One CI check or deploy into defiant's textfile directory (phase E): `<metric>_last_timestamp_seconds{label,outcome}`, `<metric>_total{label,outcome}`, `<metric>_duration_seconds{label}`. `ops/ci/ci-check.sh` writes `ci_check_*{repo}` (pass / fail / skipped), `ops/activate.sh` `deploy_*{service}` (ok / rolled-back / rollback / failed). Never fails its caller. Tests: `python3 -m pytest ops/monitoring` |
@@ -27,6 +27,21 @@ Spring app, through build-logic), both beside Grafana on the Synology; see "Logs
 | `loki-tempo-install.sh` | Copies the two configs to `/volume1/docker/grafana/{loki,tempo}` and makes their data folders |
 | `alloy/` | Grafana Alloy per host: `common.alloy` (Spring and plain pipelines, Loki), `defiant.alloy` / `mini3.alloy` (which files, which `service`), login agent `com.lantz.alloy`, `install.sh <host>` |
 | `grafana/cluster-dashboard.json` | Cluster: up now, 24 h availability and check time per service; scrapes; host memory, swap, disk |
+
+## Planned downtime
+
+Before a reboot, an OS update or other work that takes a host down, silence its alerts so they send
+no mail and git-agent files no issue:
+
+```bash
+ops/maintenance.py start 20m defiant macOS update   # a host, or `all` for the whole cluster
+ops/maintenance.py list
+ops/maintenance.py end all                           # early; it also ends by itself
+```
+
+It's a Grafana silence on the `host` label (`cluster=private-ai` for `all`), at most 12 h. Unplanned
+outages still alert; git-agent puts a host's alerts that start within 10 minutes of each other in
+one issue (`git-agent.alerts.group-window`).
 
 ## A host or service moved
 

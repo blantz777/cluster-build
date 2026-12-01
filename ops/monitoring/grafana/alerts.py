@@ -178,9 +178,12 @@ def install(ds):
     else:
         api("POST", "/api/v1/provisioning/contact-points", diagnose)
     print("contact point diagnose ->", DIAGNOSE_URL)
-    # Two child routes: the first continues, so every alert reaches both.
+    # Two child routes: the first continues, so every alert reaches both. Grouped by host, so a
+    # host going down sends one mail and one webhook batch, not one per rule (2026-12-01: a
+    # reboot of defiant mailed per rule and git-agent filed an issue per service; git-agent now
+    # also groups a host's alerts into one issue, and ops/maintenance.py silences planned work).
     api("PUT", "/api/v1/provisioning/policies",
-        {"receiver": "email", "group_by": ["grafana_folder", "alertname"],
+        {"receiver": "email", "group_by": ["grafana_folder", "host"],
          "group_wait": "30s", "group_interval": "5m", "repeat_interval": "12h",
          "routes": [{"receiver": "diagnose", "continue": True}, {"receiver": "email"}]})
     print("notification policy: every alert to diagnose and email")
