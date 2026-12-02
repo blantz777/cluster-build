@@ -24,10 +24,17 @@ the code were wrong. PIT changes the code one small way at a time (a flipped con
     mutation testing)". It has one checkbox per method, most survivors first, with the lines and
     what PIT changed. Each run replaces the body, ticks the methods killed since the last run, and
     comments on what changed. The issue closes when nothing survives.
+  - At the end of a run, `progress.py` updates one issue in cluster-build, labelled `auto` and
+    titled "Mutation scores: weekly progress to the target": a row per repo with this run's
+    score, the last run's, the change, mutants and survivors, and whether it meets the target.
+    The target is the issue's "**Target:** N%" line (edit it to change it; a new issue starts at
+    `MUTATION_TARGET`, default 90). Each run replaces the body and comments on what moved; a repo
+    that failed or timed out keeps its last score, marked. The issue closes when every repo meets
+    the target. Its history (newest 12 runs per repo) is a marker at the end of the body.
   - `MUTATION_NO_ISSUES=1` skips the issues, and `report.py ... --dry-run` prints them instead.
 - How PIT is set up: the apps use build-logic's `lantz.app-conventions` (`./gradlew pitest`,
   `appConventions { mutationExcludes, ... }`); the libraries have a `pitest` block in their own
   `build.gradle`. It is never part of `check`. Every run is a full one: PIT 1.30 moved
   incremental history to the commercial ArcMutate.
 
-Tests: `python3 ops/mutation/test_report.py`.
+Tests: `python3 ops/mutation/test_report.py` and `python3 ops/mutation/test_progress.py`.

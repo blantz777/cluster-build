@@ -13,7 +13,8 @@
 # kept), then report.py: mutation_score / mutation_survivors / mutation_duration_seconds{repo} for
 # node exporter's textfile collector, and one Forgejo issue per repo with the surviving mutants
 # grouped by method (MUTATION_NO_ISSUES=1 skips the issues). One line per repo in
-# ~/ai-env/mutation/results.log.
+# ~/ai-env/mutation/results.log. At the end, progress.py updates the cluster-build issue that
+# tracks every repo's score against the target, from this run's summary.tsv.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 HOME_DIR=${MUTATION_HOME:-$HOME/ai-env/mutation}
@@ -79,7 +80,10 @@ for repo in $REPOS; do
   echo "$summary"
   printf '%s\t%s\t%s\t%ss\t%s\n' "$(date '+%F %T')" "$repo" "$outcome" "$took" \
     "$(echo "$summary" | tail -1)" >> "$HOME_DIR/results.log"
+  printf '%s\t%s\t%s\n' "$repo" "${outcome%% *}" "$took" >> "$out/summary.tsv"
 done
+
+python3 "$HERE/progress.py" "$out" "${args[@]+"${args[@]}"}"
 
 ls -d "$HOME_DIR"/runs/*/ | sort | awk -v k=$KEEP '{a[NR]=$0} END {for (i = 1; i <= NR - k; i++) print a[i]}' \
   | while read -r old; do rm -rf "${old:?}"; done
