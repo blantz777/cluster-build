@@ -59,8 +59,8 @@ def test_open_then_update_then_close():
     assert progress.track(f, "r1", first) == "opened cluster-build#40"
     made = f.calls[-1][2]
     assert made["labels"] == [4] and "**Target:** 90%" in made["body"]
-    assert "0 of 2 repos at the target" in made["body"]
-    assert "| a | 80% | — | — | 10 | 2 | — |" in made["body"]
+    assert "0 of 2 repos at their targets" in made["body"]
+    assert "| a | 80% | — | — | 10 | 2 | 90% |" in made["body"]
     assert progress.history_of(made["body"])["b"] == [["r1", 0.8, 100, 20]]
 
     # Next run: a improves, b times out and keeps its score; a target edited to 85% applies.
@@ -69,7 +69,7 @@ def test_open_then_update_then_close():
     f = FakeForgejo({"number": 40, "body": edited})
     assert progress.track(f, "r2", second) == "updated cluster-build#40"
     patch, note = f.calls
-    assert "| a | 85% | 80% | +5 pts | 20 | 3 | ✅ |" in patch[2]["body"]
+    assert "| a | 85% | 80% | +5 pts | 20 | 3 | 85% ✅ |" in patch[2]["body"]
     assert "b (timed this run; score from `r1`)" in patch[2]["body"]
     assert "**Target:** 85%" in patch[2]["body"]
     assert "- a: 80% → 85%" in note[2]["body"] and "- b: timed, kept 80%" in note[2]["body"]
@@ -86,7 +86,7 @@ def test_seed_history_and_quiet_runs():
     f = FakeForgejo()
     progress.track(f, "pass1", {"a": {"outcome": "ok"}}, seed)
     text = f.calls[-1][2]["body"]
-    assert "| a | 50% | — | — | 10 | 5 | — |" in text
+    assert "| a | 50% | — | — | 10 | 5 | 90% |" in text
     # A repo left out of a run says so; an unchanged run says nothing moved.
     f = FakeForgejo({"number": 40, "body": text})
     progress.track(f, "r2", {"z": {"outcome": "FAILED"}})
@@ -95,6 +95,22 @@ def test_seed_history_and_quiet_runs():
     assert progress.history_of("no marker") == {}
     assert progress.history_of(progress.MARKER + "bad -->") == {}
     assert progress.change([["r", 0.5, 1, 1], ["s", 0.5, 1, 1]]) == "±0"
+
+
+def test_higher_targets():
+    # A new issue holds the core libraries to 100%; the issue's line is what counts after that.
+    f = FakeForgejo()
+    progress.track(f, "r1", progress.results(run_dir("r1", {"mcpclient": ("ok", 95, 5)})))
+    text = f.calls[-1][2]["body"]
+    assert "**Higher targets:** mcp-api 100%, mcpclient 100%, mcpserver 100%" in text
+    assert "| mcpclient | 95% | — | — | 100 | 5 | 100% |" in text
+    edited = text.replace("mcpclient 100%", "mcpclient 95%")
+    targets = progress.target_of(edited)
+    assert targets.of("mcpclient") == 0.95 and targets.of("mcpserver") == 1.0
+    assert targets.of("other") == 0.9
+    assert progress.target_of("**Target:** 80%").higher == {}
+    assert progress.Targets(0.9, {}).lines() == [
+        "**Target:** 90% for every repo (edit this line to change it)"]
 
 
 def test_main():
