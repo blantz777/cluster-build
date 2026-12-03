@@ -53,13 +53,14 @@ def test_results():
     assert progress.results(Path(tempfile.mkdtemp())) == {}
 
 
-def test_open_then_update_then_close():
+def test_open_then_update_then_stay_open():
     first = progress.results(run_dir("r1", {"a": ("ok", 8, 2), "b": ("ok", 80, 20)}))
     f = FakeForgejo()
     assert progress.track(f, "r1", first) == "opened cluster-build#40"
     made = f.calls[-1][2]
     assert made["labels"] == [4] and "**Target:** 95%" in made["body"]
     assert "0 of 2 repos at their targets" in made["body"]
+    assert "**Below target:** a 80% (target 95%), b 80% (target 95%)" in made["body"]
     assert "| a | 80% | — | — | 10 | 2 | 95% |" in made["body"]
     assert progress.history_of(made["body"])["b"] == [["r1", 0.8, 100, 20]]
 
@@ -74,11 +75,21 @@ def test_open_then_update_then_close():
     assert "**Target:** 85%" in patch[2]["body"]
     assert "- a: 80% → 85%" in note[2]["body"] and "- b: timed, kept 80%" in note[2]["body"]
 
-    # Every repo at the target: closed.
+    # Every repo at the target: the issue stays open and says none are below.
     f = FakeForgejo({"number": 40, "body": patch[2]["body"]})
     third = progress.results(run_dir("r3", {"a": ("ok", 18, 2), "b": ("ok", 96, 4)}))
-    assert progress.track(f, "r3", third) == "closed cluster-build#40"
-    assert f.calls[-1] == ("PATCH", "/repos/ai/cluster-build/issues/40", {"state": "closed"})
+    assert progress.track(f, "r3", third) == "updated cluster-build#40"
+    assert "**Below target:** none" in f.calls[0][2]["body"]
+    assert all(c[2] != {"state": "closed"} for c in f.calls)
+
+    # a slips under its 85% target: the body lists it and the comment flags the drop.
+    f = FakeForgejo({"number": 40, "body": f.calls[0][2]["body"]})
+    fourth = progress.results(run_dir("r4", {"a": ("ok", 16, 4), "b": ("ok", 96, 4)}))
+    assert progress.track(f, "r4", fourth) == "updated cluster-build#40"
+    patch, note = f.calls
+    assert "**Below target:** a 80% (target 85%)" in patch[2]["body"]
+    assert "- ⚠️ a fell below its target: 80% (target 85%)" in note[2]["body"]
+    assert "⚠️ b" not in note[2]["body"]
 
 
 def test_seed_history_and_quiet_runs():

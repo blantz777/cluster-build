@@ -11,8 +11,9 @@ week's, the change, mutants and survivors, and whether the repo meets its target
 the "**Target:** N%" line in the issue body, so editing that line changes it; a new issue starts
 at MUTATION_TARGET (default 95). The "**Higher targets:**" line gives some repos their own
 ("mcpclient 100%, mcpserver 100%"); a new issue starts with HIGHER. A repo that failed or timed out keeps its last score, marked.
-Each run replaces the body and adds a comment with what moved. The issue closes when every repo
-meets its target. The history lives in a marker at the end of the body.
+Each run replaces the body and adds a comment with what moved. The issue stays open: its job is
+keeping every repo at its target, so the body names any repo below its target and the comment
+flags a repo that fell below it this run. The history lives in a marker at the end of the body.
 """
 
 import importlib.util
@@ -28,7 +29,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import report  # noqa: E402
 
-TITLE = "Mutation scores: weekly progress to the target"
+TITLE = "Mutation scores: keep every repo at its target"
 REPO = "cluster-build"
 LABEL = "auto"
 MARKER = "<!-- mutation-progress: "
@@ -130,17 +131,27 @@ def met(history, targets):
     return {repo: rows[-1][1] >= targets.of(repo) for repo, rows in history.items() if rows}
 
 
+def below(history, targets):
+    """Repos whose latest score is under their target, as "repo 93% (target 95%)", lowest first."""
+    low = [(rows[-1][1], repo) for repo, rows in history.items()
+           if rows and rows[-1][1] < targets.of(repo)]
+    return [f"{repo} {pct(score)} (target {pct(targets.of(repo))})" for score, repo in sorted(low)]
+
+
 def body(run, history, now, targets):
     reached = met(history, targets)
     ok = sum(reached.values())
+    low = below(history, targets)
     lines = [
         "Weekly mutation testing (cluster-build#29, `ops/mutation`) changes each JVM repo's code "
         "in small ways and reruns its tests; the score is the share of changes some test "
-        "caught. This issue tracks every repo's score until all of them reach their targets. The "
-        "weekly job updates it after each run (Saturdays 22:00) and closes it when every repo "
-        "is there. The per-repo `mutation-testing` issues list what to test.", "",
+        "caught. Every repo has reached its target; this issue is how we keep it there. The "
+        "weekly job updates it after each run (Saturdays 22:00) and leaves it open. A repo "
+        "below its target needs tests until it's back; its `mutation-testing` issue lists what "
+        "survives.", "",
         *targets.lines(), "",
         f"**Run `{run}`:** {ok} of {len(reached)} repos at their targets.", "",
+        ("**Below target:** " + ", ".join(low)) if low else "**Below target:** none", "",
         "| Repo | Score | Last run | Change | Mutants | Survivors | Target |",
         "|---|---|---|---|---|---|---|"]
     order = sorted(history, key=lambda r: (history[r][-1][1] if history[r] else 0, r))
@@ -169,6 +180,11 @@ def comment(run, before, after, now, targets):
     """What moved this run, a line per repo whose score changed or that didn't finish."""
     lines = [f"Run `{run}`: {sum(met(after, targets).values())} of {len(after)} repos at their "
              "targets."]
+    was, now_met = met(before, targets), met(after, targets)
+    for repo in sorted(after):
+        if was.get(repo) and not now_met.get(repo):
+            lines.append(f"- ⚠️ {repo} fell below its target: {pct(after[repo][-1][1])} "
+                         f"(target {pct(targets.of(repo))})")
     for repo in sorted(after):
         rows, old = after[repo], before.get(repo, [])
         if now.get(repo, {}).get("outcome") not in (None, "ok"):
@@ -190,7 +206,7 @@ def label_id(forgejo):
 
 
 def track(forgejo, run, now, history=None):
-    """Opens, updates or closes the tracking issue; returns a few words on what it did."""
+    """Opens or updates the tracking issue; returns a few words on what it did."""
     owner = depscan.OWNER
     issue = forgejo.open_issue(REPO, TITLE)
     before = history_of(issue.get("body")) if issue else (history or {})
@@ -208,11 +224,6 @@ def track(forgejo, run, now, history=None):
     forgejo.call("PATCH", f"/repos/{owner}/{REPO}/issues/{number}", {"body": text})
     forgejo.call("POST", f"/repos/{owner}/{REPO}/issues/{number}/comments",
                  {"body": comment(run, before, after, now, targets)})
-    if after and all(met(after, targets).values()):
-        forgejo.call("POST", f"/repos/{owner}/{REPO}/issues/{number}/comments",
-                     {"body": "Every repo is at its target; closing."})
-        forgejo.call("PATCH", f"/repos/{owner}/{REPO}/issues/{number}", {"state": "closed"})
-        return f"closed {REPO}#{number}"
     return f"updated {REPO}#{number}"
 
 
