@@ -10,7 +10,8 @@
 # Services: router, git-agent, spock, mealie-helper (defiant, ~/ai-env/<home>) and ingest-watcher
 # (mini3, ~/ingest; release.sh runs there over ssh). Releases: <home>/releases, newest 3 kept.
 # Exit 0: the new jar runs and passed. Exit 1: it failed and the previous release runs again (or
-# the rollback itself failed; the message says which). Redirect output to a file; never pipe it.
+# the rollback itself failed; the message says which), or the mutation gate stopped it before
+# anything changed. Redirect output to a file; never pipe it.
 set -euo pipefail
 
 svc=${1:?usage: activate.sh <service> <built-jar>|--rollback|--list}
@@ -65,6 +66,9 @@ esac
 
 jar=$arg
 [[ -f $jar ]] || { echo "activate.sh: no jar $jar" >&2; exit 2; }
+# The deploy's mutation gate (mutation/gate.py, cluster-build#35): the repo's score in its latest
+# weekly full run must reach its target. SKIP_MUTATION=1 deploys anyway. Rollbacks don't check.
+python3 "$OPS/mutation/gate.py" deploy "$repo" || exit 1
 tag=$(git -C "$GIT/$repo" rev-parse --short HEAD)
 [[ -z $(git -C "$GIT/$repo" status --porcelain --untracked-files=no) ]] || tag+="-dirty"
 

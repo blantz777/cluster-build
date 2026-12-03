@@ -38,5 +38,20 @@ the code were wrong. PIT changes the code one small way at a time (a flipped con
   `appConventions { mutationExcludes, ... }`); the libraries have a `pitest` block in their own
   `build.gradle`. It is never part of `check`. Every run is a full one: PIT 1.30 moved
   incremental history to the commercial ArcMutate.
+- **Gates** (`gate.py`, since 2026-12-03), so every repo stays at its target between weekly runs:
+  - **CI** (`gate.py changed`, from `../ci/ci-check.sh`): after a passing check, PIT mutates only
+    the main classes the push changed (`gate.gradle` narrows `pitest` to `-PgateClasses`; the whole
+    test set still runs). Their score must reach the repo's target, or be no lower than those
+    classes scored in the latest full run, so a class already below the target can be changed
+    without getting worse. New classes must reach the target. A failure fails the check and lists
+    the survivors.
+  - **Deploy** (`gate.py deploy`, from `../activate.sh` before anything changes): the repo's score
+    in its latest full run must reach its target. `SKIP_MUTATION=1` deploys anyway; with no full
+    run yet it warns and deploys. Rollbacks aren't checked.
+  - "Latest full run" is the newest `~/ai-env/mutation/runs/<run>/` whose `summary.tsv` says the
+    repo finished. `20261203-170000-manual` holds the 2026-12-03 reports (Ai-router, git-agent,
+    ingest-watcher, mealie-helper, spock, cloud-chat) until weekly runs replace it.
+  - The targets come from the tracking issue (`progress.py`), read with the issues token; when it
+    can't be read, `MUTATION_TARGET` (95) and `HIGHER`.
 
-Tests: `python3 ops/mutation/test_report.py` and `python3 ops/mutation/test_progress.py`.
+Tests: `python3 ops/mutation/test_report.py`, `test_progress.py` and `test_gate.py`.

@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Mutation-score gates: one for every CI check, one for every deploy.
+
+    gate.py changed <repo> <repo-dir> <base> <commit>   CI: PIT on the classes the push changed
+    gate.py deploy <repo>                                deploy: the repo's latest full score
+
+Both hold a repo to its target from the cluster-build issue that tracks the scores (progress.py:
+its "**Target:**" and "**Higher targets:**" lines; MUTATION_TARGET and HIGHER when it can't be
+read). Exit 0: pass; 1: below the target; 2: usage.
+
+changed: the main Java classes added or changed between <base> and <commit> (src/main/java) are
+mutated in <repo-dir> with gate.gradle (the whole test set still runs), and the score of their
+mutants together must reach the target. A class already below the target on its own may stay
+there as long as the change doesn't make it worse: when the score is under the target, it passes
+if those classes scored no lower in the latest full run (the "baseline"). New classes have no
+baseline and must reach the target. Survivors are listed by method, for the log git-agent reads to
+repair a failed pull request check. PIT runs only in CI's own copy, never in ~/git/ai; the copy
+can't push while it runs and is put back on <commit> afterwards.
+
+deploy: the repo's score in its latest full run (weekly.sh, ~/ai-env/mutation/runs) must reach the
+target. No full run yet: a warning, and the deploy goes on. SKIP_MUTATION=1 skips it.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import progress  # noqa: E402
+import report  # noqa: E402
+
+RUNS = Path(os.environ.get("MUTATION_RUNS", "~/ai-env/mutation/runs")).expanduser()
+LIMIT = int(os.environ.get("MUTATION_GATE_LIMIT", "2700"))  # seconds for the CI gate's PIT run
+STALE_DAYS = 21
+SHOWN = 40  # survivors listed in a failure
+
+
+def targets(opener=None):
+    """The tracking issue's targets, or the defaults when it can't be read."""
+    try:
+        # The issues token, as progress.py (the read-only token can't read issues); GETs only.
+        token = Path(os.path.expanduser(progress.depscan.TOKEN_FILE)).read_text().strip()
+        forgejo = progress.depscan.Forgejo(
+            token, False, opener or (lambda req: urllib.request.urlopen(req, timeout=10)))
+        issue = forgejo.open_issue(progress.REPO, progress.TITLE)
+        if issue:
+            return progress.target_of(issue.get("body"))
+        print("mutation gate: no open tracking issue; using the default targets")
+    except Exception as e:  # noqa: BLE001 - any failure falls back to the defaults
+        print(f"mutation gate: can't read the targets ({type(e).__name__}); using the defaults")
+    return progress.target_of(None)
+
+
+def latest(repo, runs=None):
+    """(run name, mutations.xml) of the newest full run where repo finished, or (None, None)."""
+    runs = runs or RUNS
+    if not runs.is_dir():
+        return None, None
+    for run in sorted((d for d in runs.iterdir() if d.is_dir()), reverse=True):
+        summary = run / "summary.tsv"
+        xml_path = run / repo / "mutations.xml"
+        if not summary.is_file() or not xml_path.is_file():
+            continue
+        for line in summary.read_text().splitlines():
+            parts = line.split("\t")
+            if len(parts) >= 2 and parts[0] == repo and parts[1] == "ok":
+                return run.name, xml_path
+    return None, None
+
+
+def classes_of(files):
+    """Fully qualified class names of src/main/java/**/*.java paths."""
+    out = []
+    for f in files:
+        _, sep, rest = f.partition("src/main/java/")
+        if sep and rest.endswith(".java") and not rest.endswith("package-info.java"):
+            out.append(rest[:-len(".java")].replace("/", "."))
+    return sorted(set(out))
+
+
+def of_classes(mutants, classes):
+    """The mutants in these classes or their nested classes."""
+    wanted = set(classes)
+    return [m for m in mutants if m["class"].split("$")[0] in wanted]
+
+
+def pct(share):
+    return f"{share * 100:.1f}%"
+
+
+def survivor_lines(survivors):
+    rows = sorted(survivors, key=lambda s: (s["class"], s["method"], s["line"]))
+    lines = [f"  {report.short(s['class'])}.{s['method']} L{s['line']}: {s['description']}"
+             + (" (no test runs it)" if s["status"] == "NO_COVERAGE" else "")
+             for s in rows[:SHOWN]]
+    if len(rows) > SHOWN:
+        lines.append(f"  ... and {len(rows) - SHOWN} more")
+    return lines
+
+
+def verdict(repo, classes, mutants, target, baseline):
+    """(passed, lines) for the changed classes' mutants; baseline is (run, mutants) or None."""
+    if not mutants:
+        return True, [f"mutation gate {repo}: pass, no mutants in the changed classes"]
+    survivors = [m for m in mutants if m["status"] in report.SURVIVED]
+    score = report.score(mutants, survivors)
+    head = (f"mutation gate {repo}: {pct(score)} of {len(mutants)} mutants detected in "
+            f"{len(classes)} changed class(es), target {pct(target)}")
+    if score >= target:
+        return True, [head + ": pass"]
+    if baseline and baseline[1]:
+        run, old = baseline
+        old_score = report.score(old, [m for m in old if m["status"] in report.SURVIVED])
+        if score >= old_score:
+            return True, [head + f": pass, no lower than in full run {run} ({pct(old_score)})"]
+        head += f", and lower than in full run {run} ({pct(old_score)})"
+    return False, [head + ": FAIL. Kill these survivors (or show them equivalent):",
+                   *survivor_lines(survivors)]
+
+
+def git(repo_dir, *args):
+    return subprocess.run(["git", "-C", str(repo_dir), *args], capture_output=True, text=True,
+                          check=True).stdout
+
+
+def changed(repo, repo_dir, base, commit):
+    repo_dir = Path(repo_dir)
+    base = git(repo_dir, "rev-parse", "--verify", "--end-of-options", base).strip()
+    files = git(repo_dir, "diff", "--name-only", "--diff-filter=AMR", base, commit,
+                "--", "*src/main/java/*.java").split()
+    classes = classes_of(files)
+    if not classes:
+        print(f"mutation gate {repo}: pass, no main Java classes changed")
+        return 0
+    print(f"mutation gate {repo}: PIT on {len(classes)} changed class(es) since {base[:7]}: "
+          + ", ".join(report.short(c) for c in classes))
+    globs = ",".join(g for c in classes for g in (c, c + "$*"))
+    reports = repo_dir / "build" / "reports" / "pitest"
+    subprocess.run(["rm", "-rf", str(reports)], check=False)
+    # A mutant can send a test's git commands to the copy itself (weekly.sh's first pass did):
+    # it can't push, and it's put back on the commit afterwards.
+    git(repo_dir, "remote", "set-url", "--push", "origin", "no-push")
+    started = time.time()
+    try:
+        run = subprocess.run(
+            ["gtimeout", "-k", "60", str(LIMIT), "./gradlew", "--no-daemon", "-q",
+             "-I", str(HERE / "gate.gradle"), "pitest", f"-PgateClasses={globs}"],
+            cwd=repo_dir, capture_output=True, text=True, check=False)
+    finally:
+        git(repo_dir, "checkout", "-q", "--force", "--detach", commit)
+        git(repo_dir, "clean", "-q", "-fd")
+    xml_path = reports / "mutations.xml"
+    if run.returncode != 0 or not xml_path.is_file():
+        print((run.stdout + run.stderr)[-4000:])
+        why = "timed out" if run.returncode in (124, 137) else f"rc={run.returncode}"
+        print(f"mutation gate {repo}: FAIL, PIT didn't finish ({why}, {time.time() - started:.0f}s)")
+        return 1
+    mutants = of_classes(report.read(xml_path)[0], classes)
+    run_name, old_xml = latest(repo)
+    baseline = (run_name, of_classes(report.read(old_xml)[0], classes)) if old_xml else None
+    passed, lines = verdict(repo, classes, mutants, targets().of(repo), baseline)
+    print("\n".join(lines))
+    print(f"mutation gate {repo}: took {time.time() - started:.0f}s")
+    return 0 if passed else 1
+
+
+def deploy(repo, now=None):
+    if os.environ.get("SKIP_MUTATION") == "1":
+        print(f"mutation gate {repo}: skipped (SKIP_MUTATION=1)")
+        return 0
+    run_name, xml_path = latest(repo)
+    if not xml_path:
+        print(f"mutation gate {repo}: WARNING, no full mutation run yet; deploying anyway")
+        return 0
+    mutants, survivors = report.read(xml_path)
+    score = report.score(mutants, survivors)
+    target = targets().of(repo)
+    age = ((now or time.time()) - xml_path.stat().st_mtime) / 86400
+    stale = f" (WARNING: {age:.0f} days old)" if age > STALE_DAYS else ""
+    head = (f"mutation gate {repo}: {pct(score)} in full run {run_name}{stale}, "
+            f"target {pct(target)}")
+    if score >= target:
+        print(head + ": pass")
+        return 0
+    print(head + ": FAIL. Raise the score (its mutation-testing issue lists the survivors), "
+          "or deploy with SKIP_MUTATION=1.")
+    return 1
+
+
+def main(argv):
+    if len(argv) == 6 and argv[1] == "changed":
+        return changed(*argv[2:])
+    if len(argv) == 3 and argv[1] == "deploy":
+        return deploy(argv[2])
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

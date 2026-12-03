@@ -7,11 +7,15 @@
 # to compare with, or one the commit doesn't descend from (a rewritten branch, a pull request off an
 # older master), the answer is the repo's usual check: "all" for build-logic and cluster-build, the
 # repo itself for the others.
+#   ci-scope.sh <repo> <repo-dir> <commit> --base
+# prints that earlier passed commit instead (nothing when there's none to compare with); the
+# mutation gate (ci-check.sh) mutates the classes changed since then.
 set -euo pipefail
 
 repo=${1:?usage: ci-scope.sh <repo> <repo-dir> <commit>}
 dir=${2:?usage: ci-scope.sh <repo> <repo-dir> <commit>}
 commit=${3:?usage: ci-scope.sh <repo> <repo-dir> <commit>}
+mode=${4:-}
 RESULTS=${CI_RESULTS:-$(dirname "$(cd "$dir/.." && pwd)")/results.log}
 
 # The apps built with build-logic's conventions; the libraries and reranker don't use it.
@@ -29,7 +33,11 @@ usual() {
 last=$(awk -F'\t' -v r="$repo" '$2 == r && $4 ~ /^pass/ {c = $3} END {print c}' "$RESULTS" 2>/dev/null || true)
 if [[ -z $last ]] || ! base=$(git -C "$dir" rev-parse -q --verify "$last^{commit}" 2>/dev/null) ||
   ! git -C "$dir" merge-base --is-ancestor "$base" "$commit" 2>/dev/null; then
-  usual
+  [[ $mode == --base ]] || usual
+  exit 0
+fi
+if [[ $mode == --base ]]; then
+  echo "$base"
   exit 0
 fi
 changed=$(git -C "$dir" diff --name-only "$base" "$commit")

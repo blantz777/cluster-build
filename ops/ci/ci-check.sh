@@ -50,6 +50,28 @@ case $scope in
     "$CI_ROOT/cluster-build/check-all.sh" $scope ;;
 esac 2>&1 | tee "$logs/$repo-$commit.log"
 rc=${PIPESTATUS[0]}
+
+# The mutation gate (cluster-build/ops/mutation/gate.py, cluster-build#35): after a passing check of
+# a JVM repo, PIT mutates the main classes the push changed (since the commit CI last passed, else
+# since where it left master, else its parent) and their score must reach the repo's target, or be
+# no lower than in the latest weekly full run. A failure fails the check, so nothing is published.
+JVM="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat mcpsample Ai-router git-agent
+ingest-watcher spock mealie-helper"
+if [[ $rc -eq 0 && $scope != none ]] && grep -qw -- "$repo" <<<"$JVM"; then
+  d=$CI_ROOT/$repo
+  base=$("$(dirname "$0")/ci-scope.sh" "$repo" "$d" "$commit" --base || true)
+  if [[ -z $base ]]; then
+    base=$(git -C "$d" merge-base "$commit" origin/master 2>/dev/null || true)
+    [[ $base != $(git -C "$d" rev-parse "$commit") ]] || base=$(git -C "$d" rev-parse -q --verify "$commit^" || true)
+  fi
+  if [[ -n $base ]]; then
+    python3 "$CI_ROOT/cluster-build/ops/mutation/gate.py" changed "$repo" "$d" "$base" "$commit" 2>&1 |
+      tee -a "$logs/$repo-$commit.log"
+    rc=${PIPESTATUS[0]}
+  else
+    echo "mutation gate $repo: skipped, nothing to compare $commit with" | tee -a "$logs/$repo-$commit.log"
+  fi
+fi
 if [[ $scope == none ]]; then
   result="pass (no build change)"
 else

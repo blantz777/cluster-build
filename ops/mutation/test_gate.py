@@ -1,0 +1,133 @@
+"""Tests the mutation gates without PIT or Forgejo: python3 ops/mutation/test_gate.py"""
+
+import io
+import json
+import os
+import sys
+import tempfile
+from contextlib import redirect_stdout
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import gate  # noqa: E402
+import progress  # noqa: E402
+from test_report import mutation  # noqa: E402
+
+
+def m(status, cls="com.x.A", method="a", line=1):
+    return {"status": status, "class": cls, "method": method, "line": line, "description": "d"}
+
+
+def runs_dir(runs):
+    """runs maps a run name to {repo: (outcome, killed, survived)}."""
+    root = Path(tempfile.mkdtemp())
+    for name, repos in runs.items():
+        d = root / name
+        d.mkdir()
+        lines = []
+        for repo, (outcome, killed, survived) in repos.items():
+            lines.append(f"{repo}\t{outcome}\t1")
+            (d / repo).mkdir()
+            ms = [mutation("KILLED", "A", "a", 1, "x")] * killed
+            ms += [mutation("SURVIVED", "A", "a", 2, "y")] * survived
+            (d / repo / "mutations.xml").write_text("<mutations>" + "".join(ms) + "</mutations>")
+        (d / "summary.tsv").write_text("\n".join(lines) + "\n")
+    return root
+
+
+def test_classes_of():
+    files = ["src/main/java/com/x/A.java", "sub/src/main/java/com/x/y/B.java",
+             "src/main/java/com/x/package-info.java", "src/test/java/com/x/ATest.java",
+             "src/main/resources/a.properties", "src/main/java/com/x/A.java"]
+    assert gate.classes_of(files) == ["com.x.A", "com.x.y.B"]
+
+
+def test_of_classes():
+    ms = [m("KILLED", "com.x.A"), m("KILLED", "com.x.A$Inner"), m("KILLED", "com.x.AB")]
+    assert len(gate.of_classes(ms, ["com.x.A"])) == 2
+
+
+def test_verdict():
+    classes = ["com.x.A"]
+    ok, lines = gate.verdict("r", classes, [], 0.95, None)
+    assert ok and "no mutants" in lines[0]
+    ms = [m("KILLED")] * 19 + [m("SURVIVED")]
+    ok, lines = gate.verdict("r", classes, ms, 0.95, None)
+    assert ok and lines[0].endswith("target 95.0%: pass")
+    weak = [m("KILLED")] * 9 + [m("NO_COVERAGE", line=7)]
+    ok, lines = gate.verdict("r", classes, weak, 0.95, None)
+    assert not ok and "FAIL" in lines[0]
+    assert lines[1] == "  A.a L7: d (no test runs it)"
+    # Below the target but no worse than the baseline: passes.
+    old = [m("KILLED")] * 8 + [m("SURVIVED")] * 2
+    ok, lines = gate.verdict("r", classes, weak, 0.95, ("w1", old))
+    assert ok and "no lower than in full run w1 (80.0%)" in lines[0]
+    # Worse than the baseline: fails, and says so.
+    ok, lines = gate.verdict("r", classes, old, 0.95, ("w1", weak))
+    assert not ok and "lower than in full run w1 (90.0%)" in lines[0]
+    # A baseline with none of these classes (all new) doesn't excuse anything.
+    ok, _ = gate.verdict("r", classes, weak, 0.95, ("w1", []))
+    assert not ok
+
+
+def test_survivor_list_is_capped():
+    ms = [m("SURVIVED", line=i) for i in range(gate.SHOWN + 5)]
+    lines = gate.survivor_lines(ms)
+    assert len(lines) == gate.SHOWN + 1 and lines[-1] == "  ... and 5 more"
+
+
+def test_latest():
+    root = runs_dir({"20261201-a": {"r": ("ok", 9, 1)}, "20261208-b": {"r": ("FAILED", 0, 0)},
+                     "20261202-c": {"s": ("ok", 1, 0)}})
+    run, xml_path = gate.latest("r", root)
+    assert run == "20261201-a" and xml_path.name == "mutations.xml"
+    assert gate.latest("none", root) == (None, None)
+    assert gate.latest("r", root / "missing") == (None, None)
+
+
+def test_deploy():
+    root = runs_dir({"20261201-a": {"good": ("ok", 96, 4), "bad": ("ok", 90, 10)}})
+    gate.RUNS = root
+    gate.targets = lambda: progress.Targets(0.95, {})
+    out = io.StringIO()
+    with redirect_stdout(out):
+        assert gate.deploy("good") == 0
+        assert gate.deploy("bad") == 1
+        assert gate.deploy("new") == 0
+        os.environ["SKIP_MUTATION"] = "1"
+        try:
+            assert gate.deploy("bad") == 0
+        finally:
+            del os.environ["SKIP_MUTATION"]
+        assert gate.deploy("good", now=(root / "20261201-a/good/mutations.xml").stat().st_mtime
+                           + 30 * 86400) == 0
+    text = out.getvalue()
+    assert "good: 96.0% in full run 20261201-a, target 95.0%: pass" in text
+    assert "bad: 90.0% in full run 20261201-a, target 95.0%: FAIL" in text
+    assert "new: WARNING, no full mutation run yet" in text
+    assert "skipped (SKIP_MUTATION=1)" in text and "(WARNING: 30 days old)" in text
+
+
+def test_targets_fallback():
+    def broken(req):
+        raise OSError("down")
+    out = io.StringIO()
+    with redirect_stdout(out):
+        t = gate.__dict__["_targets"](broken)
+    assert t.of("mcp-api") == 1.0 and t.of("x") == 0.95 and "using the defaults" in out.getvalue()
+
+
+def test_main_usage():
+    with redirect_stdout(io.StringIO()):
+        assert gate.main(["gate.py"]) == 2
+
+
+gate._targets = gate.targets  # test_deploy replaces gate.targets
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)
+    print(json.dumps({"passed": True}))

@@ -1,0 +1,19 @@
+// Gradle init script for gate.py: `./gradlew -I gate.gradle pitest -PgateClasses=a.B,a.B$*` mutates
+// only those classes (globs) while still running the repo's whole test set, and finds no mutants
+// without failing (a change to an excluded class, such as *Application). Works for the apps
+// (build-logic's conventions) and the libraries (their own pitest block) alike: it runs after
+// either has configured PIT.
+allprojects {
+    plugins.withId('info.solidsoft.pitest') {
+        afterEvaluate {
+            def classes = project.findProperty('gateClasses')
+            if (classes) {
+                def pit = project.extensions.getByName('pitest')
+                def tests = pit.targetTests.getOrElse([] as Set)
+                pit.targetTests.set(tests ?: pit.targetClasses.get())
+                pit.targetClasses.set(classes.toString().split(',').toList())
+                pit.failWhenNoMutations.set(false)
+            }
+        }
+    }
+}
