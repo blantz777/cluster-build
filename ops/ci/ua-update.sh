@@ -170,6 +170,13 @@ plan_action() { # the action of the plugin's last incremental plan, or ""
 try: print(json.load(open(sys.argv[1])).get("action",""))
 except Exception: print("")' "$d/.ua/intermediate/incremental-plan.json"
 }
+# The same rules as --allowedTools below, as settings: --allowedTools covers only the main session,
+# so the plugin's file-analyzer subagents were denied `node` (2026-12-03, Ai-router#37).
+UA_SETTINGS=$(python3 -c 'import json,sys; d,p=sys.argv[1:]; print(json.dumps({"permissions":{"allow":[
+  "Read","Write","Edit","Glob","Grep","Agent","Bash(git diff:*)","Bash(git rev-parse:*)",
+  "Bash(git log:*)","Bash(git ls-files:*)","Bash(node:*)","Bash(python3:*)","Bash(mkdir:*)",
+  "Bash(ls:*)","Bash(cat:*)","Bash(rm -rf %s/.ua/intermediate)" % d,"Bash(rm -rf .ua/intermediate)"],
+  "additionalDirectories":[p]}}))' "$d" "$plugin")
 run_update() { # one headless incremental update; Claude's output to $OUT
   rm -f "$d/.ua/intermediate/incremental-plan.json" # a plan left by an earlier run isn't this one's
 (
@@ -177,6 +184,7 @@ run_update() { # one headless incremental update; Claude's output to $OUT
     "$CLAUDE" -p "Read the file $plugin/hooks/auto-update-prompt.md and carry out its instructions in \
 this repository ($d). The plugin root (CLAUDE_PLUGIN_ROOT) is $plugin. Work only inside $d. \
 Do not ask for confirmation." \
+      --settings "$UA_SETTINGS" \
       --permission-mode acceptEdits --add-dir "$plugin" \
       --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Agent" \
       "Bash(git diff:*)" "Bash(git rev-parse:*)" "Bash(git log:*)" "Bash(git ls-files:*)" \
