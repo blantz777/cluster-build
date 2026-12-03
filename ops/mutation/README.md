@@ -28,7 +28,7 @@ the code were wrong. PIT changes the code one small way at a time (a flipped con
     titled "Mutation scores: weekly progress to the target": a row per repo with this run's
     score, the last run's, the change, mutants and survivors, and whether it meets the target.
     The target is the issue's "**Target:** N%" line (edit it to change it; a new issue starts at
-    `MUTATION_TARGET`, default 90). The "**Higher targets:**" line holds some repos to more
+    `MUTATION_TARGET`, default 95). The "**Higher targets:**" line holds some repos to more
     (mcp-api, mcpclient and mcpserver at 100% since 2026-12-02, `HIGHER`). Each run replaces the body and comments on what moved; a repo
     that failed or timed out keeps its last score, marked. The issue closes when every repo meets
     the target. Its history (newest 12 runs per repo) is a marker at the end of the body.

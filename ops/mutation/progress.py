@@ -9,7 +9,7 @@ repo, outcome word, seconds) and each finished repo's PIT report (<repo>/mutatio
 The issue (TITLE, label `auto`, in cluster-build) has one row per repo: this week's score, last
 week's, the change, mutants and survivors, and whether the repo meets its target. The target is
 the "**Target:** N%" line in the issue body, so editing that line changes it; a new issue starts
-at MUTATION_TARGET (default 90). The "**Higher targets:**" line gives some repos their own
+at MUTATION_TARGET (default 95). The "**Higher targets:**" line gives some repos their own
 ("mcpclient 100%, mcpserver 100%"); a new issue starts with HIGHER. A repo that failed or timed out keeps its last score, marked.
 Each run replaces the body and adds a comment with what moved. The issue closes when every repo
 meets its target. The history lives in a marker at the end of the body.
@@ -95,7 +95,7 @@ class Targets:
 def target_of(issue_body):
     """The body's Target and Higher targets lines; a new issue's from MUTATION_TARGET and HIGHER."""
     m = TARGET_LINE.search(issue_body or "")
-    percent = float(m.group(1)) if m else float(os.environ.get("MUTATION_TARGET", "90"))
+    percent = float(m.group(1)) if m else float(os.environ.get("MUTATION_TARGET", "95"))
     if issue_body is None:
         higher = HIGHER
     else:
