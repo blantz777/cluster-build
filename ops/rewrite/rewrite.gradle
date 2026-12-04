@@ -1,0 +1,27 @@
+// OpenRewrite on demand, for any cluster repo (apps and libraries alike) without touching its build:
+//   ops/rewrite/rewrite.sh <repo-dir> [recipe] [--apply]
+// runs `./gradlew -I rewrite.gradle rewriteDryRun` (or rewriteRun) with the recipe. Never part of a
+// build or CI. Recipes: the modules below, versions from the recipe BOM.
+// Plugin 7.39.0 and recipe BOM 3.37.0 (rewrite 8.89.0): 7.40/7.41 and BOM 3.38 need rewrite-bom
+// 8.91.0, which wasn't on Maven Central on 2026-12-03.
+initscript {
+    repositories { gradlePluginPortal(); mavenCentral() }
+    dependencies { classpath 'org.openrewrite:plugin:7.39.0' }
+}
+
+rootProject {
+    if (gradle.parent != null) return   // the main build only, not included ones such as build-logic
+    apply plugin: org.openrewrite.gradle.RewritePlugin
+    repositories { mavenCentral() }
+    dependencies {
+        rewrite platform('org.openrewrite.recipe:rewrite-recipe-bom:3.37.0')
+        rewrite 'org.openrewrite.recipe:rewrite-static-analysis'
+        rewrite 'org.openrewrite.recipe:rewrite-migrate-java'
+        rewrite 'org.openrewrite.recipe:rewrite-spring'
+        rewrite 'org.openrewrite.recipe:rewrite-testing-frameworks'
+    }
+    rewrite {
+        activeRecipe(System.getProperty('rewrite.recipe', 'org.openrewrite.staticanalysis.CommonStaticAnalysis'))
+        exportDatatables = false
+    }
+}
