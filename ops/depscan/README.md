@@ -30,6 +30,10 @@ launchctl kickstart gui/$(id -u)/com.lantz.depscan-nightly     # run it now
 tail ~/ai-env/depscan/results.log
 ```
 
+Compiler-only configurations (`errorprone`, `annotationProcessor`, `testAnnotationProcessor`) are
+skipped (`skipConfigurations`, 2026-12-04): Error Prone's dataflow jar shades an old Guava, and its
+protobuf matched CVE-2026-0994, but neither ships.
+
 False positives go in a suppressions file with why and when: build-logic's
 `src/main/resources/dependency-check-suppressions.xml` for the apps, a library's own
 `config/dependency-check-suppressions.xml` for a library (rag-common has one).
