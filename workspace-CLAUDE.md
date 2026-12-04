@@ -77,6 +77,12 @@ Topology (hosts, models per role, `num_ctx` per model) lives in
 startup (override without a rebuild). `ingest-watcher/deploy.sh` copies the same file to mini3,
 where ingest-watcher imports it too (its Qdrant host is `cluster.qdrant.host`). Clients of the same Ollama model must send the same `num_ctx`, or Ollama reloads it.
 
+Secrets are never in git (since 2026-12-03). The router, ingest-watcher and mealie-helper import
+`optional:configtree:~/.config/ai-secrets/` last: one 0600 file per property, named after it
+(`qdrant.api-key`, a symlink to `~/.config/qdrant/api-key`; `mealie.token`). mini3 has its own copy
+of `qdrant.api-key` for ingest-watcher. A new secret property: add the file on each host that runs
+the service and leave the property blank in `src/main/resources`.
+
 The router queues every Ollama call per node and model (enhancement #9; "Node gates" in
 `Ai-router/CLAUDE.md`). It runs at most `cluster.node.<id>.slots-per-model` at once, and the rest
 wait: interactive, then vision, then background. Defiant takes 4 per model (llama-server,
@@ -194,6 +200,12 @@ fit defiant's 4K. There is no Mac Pro node. Hardware history is in `Ai-router/do
   (google-java-format, auto-applied on compile), PMD 7.29.0, and JaCoCo coverage verification at
   **LINE ≥ 0.95 AND BRANCH ≥ 0.95**, wired into `./gradlew check`. `bootJar`/`build` alone skips
   these on libraries that only publish; run `check` explicitly to enforce them.
+  Since 2026-12-03 also: Error Prone + NullAway on every compile (NullAway warns only), ArchUnit
+  architecture rules in the apps' tests (frozen per app in `src/test/resources/archunit_store`),
+  and Dependency Analysis (`buildHealth`, in `check`: an unused dependency fails). CI adds a
+  gitleaks secrets scan (also the pre-push hook), ShellCheck + ruff (`cluster-build/ops/lint`) and
+  a mutation-score gate on the changed classes (`ops/mutation/gate.py`; deploys check the weekly
+  score). OpenRewrite is on demand only: `cluster-build/ops/rewrite/rewrite.sh <repo> [recipe]`.
 - **Jackson 2 `2.21.8`, also on Boot 4** — the libraries' `jacksonVersion` (cloud-chat, mcp-api,
   mcpclient, mcpserver, frontend-protocols) equals Boot 4.2.0's managed `jackson-2-bom` 2.21.8.
   Our code and LangChain4j stay on Jackson 2 (`com.fasterxml`); Boot 4's default Jackson 3
