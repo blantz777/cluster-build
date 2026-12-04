@@ -48,7 +48,7 @@ def api(method, path, body=None):
             text = r.read().decode()
             return json.loads(text) if text else None
     except urllib.error.HTTPError as e:
-        raise SystemExit(f"{method} {path}: HTTP {e.code} {e.read().decode()[:300]}")
+        raise SystemExit(f"{method} {path}: HTTP {e.code} {e.read().decode()[:300]}") from e
 
 
 def duration(text):

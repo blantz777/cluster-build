@@ -21,7 +21,6 @@ deploy: the repo's score in its latest full run (weekly.sh, ~/ai-env/mutation/ru
 target. No full run yet: a warning, and the deploy goes on. SKIP_MUTATION=1 skips it.
 """
 
-import json
 import os
 import subprocess
 import sys

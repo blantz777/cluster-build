@@ -21,6 +21,7 @@ dir=${2:?releases dir required}
 KEEP=${KEEP:-3}
 mkdir -p "$dir"
 
+# shellcheck disable=SC2010 # release names are ours: yyyyMMdd-HHmmss-<tag>.jar
 releases() { ls -1 "$dir" | grep -E '^[0-9]{8}-[0-9]{6}-.*\.jar$' | sort || true; }
 current() { cat "$dir/current" 2>/dev/null || true; }
 

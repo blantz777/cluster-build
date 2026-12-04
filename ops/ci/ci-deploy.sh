@@ -15,7 +15,9 @@ commit=${2:?usage: ci-deploy.sh <repo> <commit> <deploy|rollback|list> <force>}
 action=${3:-deploy}
 force=${4:-false}
 CI_ROOT=${CI_ROOT:-$HOME/ai-env/ci/ai}
+# shellcheck disable=SC2034 # used by ci-env.sh, which this script sources
 SERVER=${CI_GIT_SERVER:-ssh://git@synology.blantz.net:2222/ai}
+# shellcheck disable=SC2034 # used by ci-env.sh, which this script sources
 REPOS="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat mcpsample Ai-router
 git-agent ingest-watcher reranker spock mealie-helper build-logic cluster-build"
 

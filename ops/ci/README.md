@@ -43,7 +43,11 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
    `lantz.frontend-conventions` downloads a pinned Node) (a daemon started from the job's environment must not
    serve your own builds; the npm pushes failed that way once). reranker's tests use the live
    `reranker/.venv` through a symlink.
-5. **The mutation gate** (since 2026-12-03, `../mutation/gate.py changed`): when the check of a
+5. **Secrets and lint** (since 2026-12-03), for every push, before the build: `../secrets/scan.sh`
+   (gitleaks on the push's commits, `../secrets/README.md`) and `../lint/lint.sh` (ShellCheck, ruff,
+   and cluster-build's ops tests, `../lint/README.md`). Either failing fails the check; the build
+   doesn't run.
+6. **The mutation gate** (since 2026-12-03, `../mutation/gate.py changed`): when the check of a
    JVM repo passed and the push changed something it builds, PIT mutates only the main classes the
    push added or changed (since the commit CI last passed for the repo, from `ci-scope.sh <repo>
    <dir> <commit> --base`; else since where the commit left `master`; else its parent), with the
@@ -52,7 +56,7 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
    scored in the latest weekly full run. Otherwise the check fails, survivors listed by method, and
    nothing is published. It takes seconds in the libraries and a minute or two in the big apps
    (longer for a change to a huge class such as git-agent's `AppGenerator`).
-6. If the check passed, the repo is one of the six libraries (mcp-api, mcpclient, mcpserver,
+7. If the check passed, the repo is one of the six libraries (mcp-api, mcpclient, mcpserver,
    rag-common, cloud-chat, frontend-protocols) and the push is to `master`, it runs that library's
    `publishAllPublicationsToForgejoRepository`, which publishes its `-SNAPSHOT` to
    `http://synology.blantz.net:3000/api/packages/ai/maven` with the credentials in

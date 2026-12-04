@@ -11,6 +11,7 @@ set -euo pipefail
 repo=${1:?usage: ci-check.sh <repo> <commit>}
 commit=${2:?usage: ci-check.sh <repo> <commit>}
 CI_ROOT=${CI_ROOT:-$HOME/ai-env/ci/ai}
+# shellcheck disable=SC2034 # used by ci-env.sh, which this script sources
 SERVER=${CI_GIT_SERVER:-ssh://git@synology.blantz.net:2222/ai}
 REPOS="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat mcpsample Ai-router
 git-agent ingest-watcher reranker spock mealie-helper build-logic cluster-build evals"
@@ -42,28 +43,45 @@ start=$(date +%s)
 logs="$CI_ROOT/../logs"
 mkdir -p "$logs"
 find "$logs" -name '*.log' -mtime +7 -delete 2>/dev/null || true
+# What this push adds: the commits since the one CI last passed for the repo, else since where it
+# left master, else just this commit. The secrets scan and the mutation gate look at that range.
+d=$CI_ROOT/$repo
+base=$("$(dirname "$0")/ci-scope.sh" "$repo" "$d" "$commit" --base || true)
+if [[ -z $base ]]; then
+  base=$(git -C "$d" merge-base "$commit" origin/master 2>/dev/null || true)
+  [[ $base != $(git -C "$d" rev-parse "$commit") ]] || base=$(git -C "$d" rev-parse -q --verify "$commit^" || true)
+fi
+range=$([[ -n $base ]] && echo "$base..$commit" || echo "$commit -1")
+
 set +e
-case $scope in
-  none) true ;;
-  all) "$CI_ROOT/cluster-build/check-all.sh" ;;
-  *) # shellcheck disable=SC2086
-    "$CI_ROOT/cluster-build/check-all.sh" $scope ;;
-esac 2>&1 | tee "$logs/$repo-$commit.log"
+# The secrets scan (cluster-build/ops/secrets/scan.sh, gitleaks) runs for every push, docs included;
+# a secret fails the check before anything is built or published. The pre-push hook runs it too.
+"$CI_ROOT/cluster-build/ops/secrets/scan.sh" "$d" "$range" 2>&1 | tee "$logs/$repo-$commit.log"
 rc=${PIPESTATUS[0]}
+# The script lint (cluster-build/ops/lint/lint.sh: ShellCheck, ruff, and in cluster-build the ops
+# tests) runs for every push too: no build reads those scripts, so ci-scope.sh's "none" doesn't skip it.
+if [[ $rc -eq 0 ]]; then
+  "$CI_ROOT/cluster-build/ops/lint/lint.sh" "$d" 2>&1 | tee -a "$logs/$repo-$commit.log"
+  rc=${PIPESTATUS[0]}
+fi
+if [[ $rc -eq 0 ]]; then
+  case $scope in
+    none) true ;;
+    all) "$CI_ROOT/cluster-build/check-all.sh" ;;
+    *) # shellcheck disable=SC2086
+      "$CI_ROOT/cluster-build/check-all.sh" $scope ;;
+  esac 2>&1 | tee -a "$logs/$repo-$commit.log"
+  rc=${PIPESTATUS[0]}
+else
+  scope=failed # so the result below says FAIL, not "no build change"
+fi
 
 # The mutation gate (cluster-build/ops/mutation/gate.py, cluster-build#35): after a passing check of
-# a JVM repo, PIT mutates the main classes the push changed (since the commit CI last passed, else
-# since where it left master, else its parent) and their score must reach the repo's target, or be
+# a JVM repo, PIT mutates the main classes the push changed (in the range above) and their score must reach the repo's target, or be
 # no lower than in the latest weekly full run. A failure fails the check, so nothing is published.
 JVM="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat mcpsample Ai-router git-agent
 ingest-watcher spock mealie-helper"
 if [[ $rc -eq 0 && $scope != none ]] && grep -qw -- "$repo" <<<"$JVM"; then
-  d=$CI_ROOT/$repo
-  base=$("$(dirname "$0")/ci-scope.sh" "$repo" "$d" "$commit" --base || true)
-  if [[ -z $base ]]; then
-    base=$(git -C "$d" merge-base "$commit" origin/master 2>/dev/null || true)
-    [[ $base != $(git -C "$d" rev-parse "$commit") ]] || base=$(git -C "$d" rev-parse -q --verify "$commit^" || true)
-  fi
   if [[ -n $base ]]; then
     python3 "$CI_ROOT/cluster-build/ops/mutation/gate.py" changed "$repo" "$d" "$base" "$commit" 2>&1 |
       tee -a "$logs/$repo-$commit.log"

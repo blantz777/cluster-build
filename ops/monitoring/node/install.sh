@@ -33,7 +33,7 @@ for label in com.lantz.node-textfile com.lantz.node-exporter; do
   launchctl bootstrap "gui/$(id -u)" "$dest"
 done
 for _ in $(seq 1 15); do
-  if /usr/bin/curl -s -m 2 http://127.0.0.1:9100/metrics | grep -q '^macos_memory_pressure_level'; then
+  if grep -q '^macos_memory_pressure_level' <<<"$(/usr/bin/curl -s -m 2 http://127.0.0.1:9100/metrics)"; then
     echo "node exporter up on :9100 ($("$PREFIX/bin/node_exporter" --version 2>&1 | head -1)); macOS metrics present"
     exit 0
   fi

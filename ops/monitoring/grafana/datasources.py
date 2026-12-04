@@ -76,7 +76,7 @@ def api(method, path, body=None):
     except urllib.error.HTTPError as e:
         if method == "GET" and e.code == 404:
             return 404
-        raise SystemExit(f"{method} {path}: HTTP {e.code} {e.read().decode()[:300]}")
+        raise SystemExit(f"{method} {path}: HTTP {e.code} {e.read().decode()[:300]}") from e
 
 
 def main():

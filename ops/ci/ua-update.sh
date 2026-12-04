@@ -32,6 +32,7 @@ log() { echo "ua-update: $repo: $*"; }
 # Grafana alerts when a repo's graph stops updating (Ai-router's and git-agent's went stale for
 # weeks behind "run /understand --full" log lines).
 outcome_of() { case $1 in 0) echo ok ;; 3) echo skipped ;; 4) echo full-needed ;; *) echo failed ;; esac; }
+# shellcheck disable=SC2154 # rc_ is set inside the trap itself
 trap 'rc_=$?; python3 "$HERE/../monitoring/textfile_event.py" ua_update "repo=$repo" "$(outcome_of "$rc_")" >/dev/null 2>&1 || true' EXIT
 
 # Same filter as the plugin's update: only these files can change the graph's structure.
@@ -171,7 +172,10 @@ try: print(json.load(open(sys.argv[1])).get("action",""))
 except Exception: print("")' "$d/.ua/intermediate/incremental-plan.json"
 }
 # The same rules as --allowedTools below, as settings: --allowedTools covers only the main session,
-# so the plugin's file-analyzer subagents were denied `node` (2026-12-03, Ai-router#37).
+# so the plugin's file-analyzer subagents were denied `node` (2026-12-03, Ai-router#37). They also
+# wrote their input files with compound shell commands (`cd … && cat > file <<EOF`) that no rule
+# allows (nor Claude Code's sandbox, tried the same day), so the prompt below has the main session
+# write those files with the Write tool and the subagents run only `node`.
 UA_SETTINGS=$(python3 -c 'import json,sys; d,p=sys.argv[1:]; print(json.dumps({"permissions":{"allow":[
   "Read","Write","Edit","Glob","Grep","Agent","Bash(git diff:*)","Bash(git rev-parse:*)",
   "Bash(git log:*)","Bash(git ls-files:*)","Bash(node:*)","Bash(python3:*)","Bash(mkdir:*)",
@@ -183,7 +187,12 @@ run_update() { # one headless incremental update; Claude's output to $OUT
   cd "$d" &&
     "$CLAUDE" -p "Read the file $plugin/hooks/auto-update-prompt.md and carry out its instructions in \
 this repository ($d). The plugin root (CLAUDE_PLUGIN_ROOT) is $plugin. Work only inside $d. \
-Do not ask for confirmation." \
+Do not ask for confirmation. Shell commands here may only be single plain commands (node, python3, \
+git, ls, cat, mkdir), with no heredocs, redirection to files, or variable assignments: write every \
+file with the Write tool. Before you dispatch a file-analyzer, write its input JSON \
+($d/.ua/tmp/ua-file-analyzer-input-<batchIndex>.json) yourself with the Write tool, and tell the \
+analyzer that the file is already there and that its only shell command is the node extraction \
+command with absolute paths." \
       --settings "$UA_SETTINGS" \
       --permission-mode acceptEdits --add-dir "$plugin" \
       --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Agent" \

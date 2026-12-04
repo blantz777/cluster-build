@@ -153,7 +153,7 @@ def api(method, path, body=None, ok=(200, 201, 202, 204)):
     except urllib.error.HTTPError as e:
         if e.code in ok:
             return e.code, None
-        raise SystemExit(f"{method} {path}: HTTP {e.code} {e.read().decode()[:300]}")
+        raise SystemExit(f"{method} {path}: HTTP {e.code} {e.read().decode()[:300]}") from e
 
 
 def install(ds):

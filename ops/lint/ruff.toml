@@ -1,0 +1,9 @@
+# ruff rules for every cluster repo's Python (ops/lint/lint.sh), pinned here so a personal ruff
+# config doesn't change what CI enforces. Bugs, not style: pyflakes, pycodestyle's import and
+# syntax errors, flake8-bugbear and pylint's errors. Not zip(strict=) (B905), and not E402: scripts
+# put their own folder on sys.path before importing their neighbours.
+target-version = "py313"
+
+[lint]
+select = ["E4", "E9", "F", "B", "PLE"]
+ignore = ["B905", "E402"]

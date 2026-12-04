@@ -31,7 +31,7 @@ check() {
 }
 
 get() { $CURL -fsS --max-time "${2:-10}" "$1"; }
-up() { get "$1" | grep -q '"status":"UP"'; }
+up() { grep -q '"status":"UP"' <<<"$(get "$1")"; }
 has_tools() { # <mcp url> <names...>
   local listed; listed=$("$OPS/mcp-tools.py" "$1") || return 1; shift
   local missing=""

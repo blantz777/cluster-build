@@ -29,7 +29,7 @@ esac
 
 [ -x /usr/bin/fm ] || { echo "no /usr/bin/fm (needs macOS 27.2+)" >&2; exit 1; }
 # The terms must be accepted once per Mac before the model answers.
-if ! fm license </dev/null 2>&1 | grep -q "already agreed"; then
+if ! grep -q "already agreed" <<<"$(fm license </dev/null 2>&1)"; then
   echo "accept Apple's terms first: sudo fm license" >&2
   exit 1
 fi
@@ -41,7 +41,7 @@ launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
 launchctl bootstrap "$DOMAIN" "$PLIST"
 
 for _ in $(seq 1 20); do
-  if /usr/bin/curl -s -m 2 "http://127.0.0.1:$PORT/health" | grep -q '"available":true'; then
+  if grep -q '"available":true' <<<"$(/usr/bin/curl -s -m 2 "http://127.0.0.1:$PORT/health")"; then
     echo "$LABEL: fm serve on $HOST:$PORT, model 'system' available"
     exit 0
   fi

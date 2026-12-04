@@ -2,6 +2,7 @@
 # Sourced by ci-check.sh and ci-deploy.sh: the build environment the runner's launchd setup lacks,
 # and the CI copy of the cluster in $CI_ROOT with every repo on origin/master except $repo, which
 # goes to $commit. Never the live ~/git/ai checkouts. Expects $repo, $commit, $CI_ROOT, $SERVER, $REPOS.
+# shellcheck disable=SC2154 # repo and commit come from the script that sources this one
 
 # The runner's launchd environment has no SDKMAN JDK; set it here. Node needs no setup: Spock's and
 # mealie-helper's builds download a pinned Node (build-logic's lantz.frontend-conventions).

@@ -16,7 +16,6 @@ keeping every repo at its target, so the body names any repo below its target an
 flags a repo that fell below it this run. The history lives in a marker at the end of the body.
 """
 
-import importlib.util
 import json
 import os
 import re

@@ -1,5 +1,8 @@
 """Tests file_issues.py against a fake Forgejo: python3 ops/depscan/test_file_issues.py"""
-import io, json, os, sys, tempfile
+import io
+import json
+import sys
+import tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import file_issues as fi
