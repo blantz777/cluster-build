@@ -1,6 +1,6 @@
 # Renovate (cluster-build#22)
 
-Version-bump pull requests for the 16 `ai` repos, gated by the existing CI check (`check.yml`).
+Version-bump pull requests for the 17 `ai` repos, gated by the existing CI check (`check.yml`).
 Nothing merges itself and nothing deploys: you merge, and deploys stay by hand. The generated apps
 in the `apps` org are left out.
 

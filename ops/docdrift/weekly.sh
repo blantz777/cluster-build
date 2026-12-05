@@ -12,7 +12,7 @@ HOME_DIR=${DOCDRIFT_HOME:-$HOME/ai-env/docdrift}
 SRC=$HOME_DIR/src
 SERVER=${DOCDRIFT_GIT:-ssh://git@synology.blantz.net:2222/ai}
 REPOS="cluster-build build-logic mcp-api mcpclient mcpserver frontend-protocols rag-common
-cloud-chat mcpsample Ai-router git-agent ingest-watcher spock mealie-helper reranker evals"
+cloud-chat mcpsample Ai-router git-agent ingest-watcher spock mealie-helper music-maker reranker evals"
 KEEP=8
 
 run=$(date +%Y%m%d-%H%M%S)

@@ -19,10 +19,10 @@ CI_ROOT=${CI_ROOT:-$HOME/ai-env/ci/ai}
 SERVER=${CI_GIT_SERVER:-ssh://git@synology.blantz.net:2222/ai}
 # shellcheck disable=SC2034 # used by ci-env.sh, which this script sources
 REPOS="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat mcpsample Ai-router
-git-agent ingest-watcher reranker spock mealie-helper build-logic cluster-build"
+git-agent ingest-watcher reranker spock mealie-helper music-maker build-logic cluster-build"
 
 case $repo in
-  Ai-router | git-agent | spock | mealie-helper | ingest-watcher) ;;
+  Ai-router | git-agent | spock | mealie-helper | music-maker | ingest-watcher) ;;
   *) echo "ci-deploy.sh: '$repo' has no deploy" >&2; exit 2 ;;
 esac
 case $action in

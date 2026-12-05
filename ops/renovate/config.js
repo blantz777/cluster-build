@@ -9,8 +9,8 @@ module.exports = {
   repositories: [
     'ai/Ai-router', 'ai/build-logic', 'ai/cloud-chat', 'ai/cluster-build', 'ai/evals',
     'ai/frontend-protocols', 'ai/git-agent', 'ai/ingest-watcher', 'ai/mcp-api', 'ai/mcpclient',
-    'ai/mcpsample', 'ai/mcpserver', 'ai/mealie-helper', 'ai/rag-common', 'ai/reranker',
-    'ai/spock',
+    'ai/mcpsample', 'ai/mcpserver', 'ai/mealie-helper', 'ai/music-maker', 'ai/rag-common',
+    'ai/reranker', 'ai/spock',
   ],
   // Updating the Gradle wrapper runs the repo's own gradlew (our repos, so trusted).
   allowedUnsafeExecutions: ['gradleWrapper'],

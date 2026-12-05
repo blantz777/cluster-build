@@ -7,15 +7,15 @@ was removed 2026-11-15). The result
 shows on the commit and the branch in Forgejo (Actions tab). A passing push to a library's
 `master` also publishes that library's snapshot to the Forgejo Maven registry.
 
-The five services also have a **deploy** workflow, started by hand: the repo → Actions → deploy →
+The six services also have a **deploy** workflow, started by hand: the repo → Actions → deploy →
 **Run workflow** (choose deploy, rollback or list). It runs the repo's `deploy.sh` from CI's copy of
 the cluster at that commit, so a deploy goes through the same check-all, release, smoke test and
 automatic rollback as running `deploy.sh` yourself, without touching the `~/git/ai` checkouts.
 
 | File | What |
 |---|---|
-| `check.yml` | The workflow; a copy is each repo's `.forgejo/workflows/check.yml`. Edit here, then copy to all 16 |
-| `deploy.yml` | The deploy workflow (`workflow_dispatch`); a copy is `.forgejo/workflows/deploy.yml` in Ai-router, git-agent, spock, mealie-helper and ingest-watcher. Edit here, then copy to those five |
+| `check.yml` | The workflow; a copy is each repo's `.forgejo/workflows/check.yml`. Edit here, then copy to all 17 |
+| `deploy.yml` | The deploy workflow (`workflow_dispatch`); a copy is `.forgejo/workflows/deploy.yml` in Ai-router, git-agent, spock, mealie-helper, music-maker and ingest-watcher. Edit here, then copy to those six |
 | `ci-deploy.sh` | What a deploy runs: refuses to restart the router or git-agent while git-agent has a tool run in flight (unless **force**), updates the CI copy, runs `<repo>/deploy.sh` (or `--rollback` / `--list`) |
 | `ua-update.sh` | Refreshes one repo's understand-anything graph (`.ua`, not in git) with Claude Code headless and copies it to `~/git/ai/<repo>/.ua` |
 | `understand-anything.version`, `install-ua-plugin.sh` | The plugin version CI uses (Renovate bumps it), and its installer and build |
@@ -33,7 +33,7 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
    label runs on the Mac itself, no container).
 2. The step calls `~/git/ai/cluster-build/ops/ci/ci-check.sh <repo> <commit>` (from the live
    checkout, so a change to it applies at once; nothing is built there).
-3. `ci-check.sh` keeps its own clones of all 16 repos in `~/ai-env/ci/ai/`, never the live
+3. `ci-check.sh` keeps its own clones of all 17 repos in `~/ai-env/ci/ai/`, never the live
    `~/git/ai` checkouts, whose `build/libs` jars the services run from. It fetches all of them,
    puts every repo on `origin/master` and the pushed repo on the pushed commit, removes untracked
    files (keeping ignored `build/`, `node_modules/`, `.gradle/` so builds stay incremental), and
@@ -114,8 +114,8 @@ commit CI passed for that repo (in `results.log`):
 | The push changes | Checked |
 |---|---|
 | only docs and notes (`*.md`, `docs/`, `documentation/`, `.forgejo/`, `.gitignore`, `.ua/`, `.DS_Store`), a service's `deploy.sh` / `restart.sh` / `run.sh`, `deploy/`, `scripts/`; in cluster-build also `ops/`, `hooks/`, `config/`, `install-hooks.sh`, `deploy-all.sh` | nothing: `pass (no build change)` at once, no publish, no `.ua` refresh |
-| build-logic's `lantz.frontend-conventions` only | Spock and mealie-helper |
-| anything else in build-logic | the six apps (not the libraries or reranker, which don't use it) |
+| build-logic's `lantz.frontend-conventions` only | Spock, mealie-helper and music-maker |
+| anything else in build-logic | the seven apps (not the libraries or reranker, which don't use it) |
 | anything else in cluster-build (`settings.gradle`, `build.gradle`, `check-all.sh`, the wrapper) | the whole cluster |
 | anything else in another repo | that repo and the repos depending on it (`check-all.sh <repo>`) |
 
@@ -135,7 +135,7 @@ already passed that commit (`SKIP_CHECKS=1`); otherwise it checks first, as befo
 4. The runner shows as **Idle** in the Runners list. Log: `~/ai-env/forgejo-runner/runner.log`.
 5. Commit and push each repo's `.forgejo/workflows/check.yml`. Each push is its first check.
 
-The first check clones the 16 repos and builds from scratch (several minutes); later ones are
+The first check clones the 17 repos and builds from scratch (several minutes); later ones are
 incremental.
 
 ## Operating

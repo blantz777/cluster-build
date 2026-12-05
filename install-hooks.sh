@@ -5,7 +5,7 @@
 # to check before pushing, run ./check-all.sh <repo>.
 set -euo pipefail
 cd "$(dirname "$0")"
-for r in mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat mcpsample Ai-router git-agent ingest-watcher reranker spock mealie-helper build-logic cluster-build evals; do
+for r in mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat mcpsample Ai-router git-agent ingest-watcher reranker spock mealie-helper music-maker build-logic cluster-build evals; do
   d=../$r/.git/hooks
   if [[ -d $d ]]; then
     install -m 755 hooks/post-commit "$d/post-commit"

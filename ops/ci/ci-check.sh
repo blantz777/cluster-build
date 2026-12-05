@@ -14,7 +14,7 @@ CI_ROOT=${CI_ROOT:-$HOME/ai-env/ci/ai}
 # shellcheck disable=SC2034 # used by ci-env.sh, which this script sources
 SERVER=${CI_GIT_SERVER:-ssh://git@synology.blantz.net:2222/ai}
 REPOS="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat mcpsample Ai-router
-git-agent ingest-watcher reranker spock mealie-helper build-logic cluster-build evals"
+git-agent ingest-watcher reranker spock mealie-helper music-maker build-logic cluster-build evals"
 
 if ! grep -qw -- "$repo" <<<"$REPOS"; then
   echo "ci-check.sh: '$repo' is not a cluster repo" >&2
@@ -33,7 +33,7 @@ done
 # Each result is also appended to $CI_ROOT/../results.log (time, repo, commit, exit code, seconds),
 # so it can be read on defiant without signing in to Forgejo.
 # Only what the push can affect (ci-scope.sh): nothing for docs, notes and CI scripts; the apps for
-# build-logic's app conventions, Spock and mealie-helper for its frontend conventions; the repo and
+# build-logic's app conventions, Spock, mealie-helper and music-maker for its frontend conventions; the repo and
 # its dependents otherwise; the whole cluster for cluster-build's build files.
 scope=$("$(dirname "$0")/ci-scope.sh" "$repo" "$CI_ROOT/$repo" "$commit")
 echo "ci-check: scope: $scope"
@@ -80,7 +80,7 @@ fi
 # a JVM repo, PIT mutates the main classes the push changed (in the range above) and their score must reach the repo's target, or be
 # no lower than in the latest weekly full run. A failure fails the check, so nothing is published.
 JVM="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat mcpsample Ai-router git-agent
-ingest-watcher spock mealie-helper"
+ingest-watcher spock mealie-helper music-maker"
 if [[ $rc -eq 0 && $scope != none ]] && grep -qw -- "$repo" <<<"$JVM"; then
   if [[ -n $base ]]; then
     python3 "$CI_ROOT/cluster-build/ops/mutation/gate.py" changed "$repo" "$d" "$base" "$commit" 2>&1 |
