@@ -51,6 +51,12 @@ scrape_configs:
       - targets: ["defiant.blantz.net:8084"]
         labels: {application: "mealie-helper", host: "defiant"}
 
+  - job_name: "music-maker"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["defiant.blantz.net:8085"]
+        labels: {application: "music-maker", host: "defiant"}
+
   - job_name: "qdrant"
     metrics_path: "/metrics"
     authorization:
@@ -88,6 +94,8 @@ scrape_configs:
         labels: {service: "spock", host: "defiant"}
       - targets: ["http://defiant.blantz.net:8084/actuator/health"]
         labels: {service: "mealie-helper", host: "defiant"}
+      - targets: ["http://defiant.blantz.net:8085/actuator/health"]
+        labels: {service: "music-maker", host: "defiant"}
       - targets: ["http://10.0.1.248:8081/actuator/health"]
         labels: {service: "ingest-watcher", host: "mini3"}
       # reranker: http://localhost:8090/health not probed (loopback only; mini3 can't reach it)

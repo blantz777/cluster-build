@@ -10,6 +10,8 @@ local.file_match "spring" {
     {"__path__" = "__HOME__/ai-env/spock/logs/launchd.log", "service" = "spock"},
     {"__path__" = "__HOME__/ai-env/mealie-helper/logs/mealie-helper.log", "service" = "mealie-helper"},
     {"__path__" = "__HOME__/ai-env/mealie-helper/logs/launchd.log", "service" = "mealie-helper"},
+    {"__path__" = "__HOME__/ai-env/music-maker/logs/music-maker.log", "service" = "music-maker"},
+    {"__path__" = "__HOME__/ai-env/music-maker/logs/launchd.log", "service" = "music-maker"},
   ]
   sync_period = "30s"
 }
