@@ -29,6 +29,7 @@ it a second time when working in cluster-build. To restore: copy it back to `~/g
 | [ingest-watcher](ingest-watcher/CLAUDE.md) | Parses + embeds + upserts documents into Qdrant for RAG | Java app (Spring Boot) |
 | [spock](spock/README.md) | Chat web app (React) + saved-conversation API; talks to the router's OpenAI API. Coding: file attachments, side-by-side diffs, projects (repo + branch read through git-agent via the router's `/mcp`), "Apply to branch" (git-agent `git_apply_files`, which opens a pull request), a list of git-agent's pull requests with Revise and Close (`git_list_pulls`, `revise_pr`, `git_close_pull`) | Java app (Spring Boot, port 8083) |
 | [mealie-helper](mealie-helper/README.md) | Recipe Helper page + API: recipes from videos (yt-dlp, Whisper, vision), websites or a description into Mealie; was the router's `/mealie` | Java app (Spring Boot, port 8084) |
+| [music-maker](music-maker/README.md) | Music Maker page + API: a few questions about someone (names, occasion, how you met, style, voice, tone) become a song; lyrics from the router's `brainiac`, music from the router's `/v1/audio/music` (ACE-Step 1.5 on the 64 GB Studio, `cluster-build/ops/music`; the router unloads that Studio's coder model meanwhile); new 2026-12-04, not yet in Forgejo, CI or launchd | Java app (Spring Boot, port 8085) |
 | [reranker](reranker/README.md) | Cross-encoder reranker server (MPS), TEI-compatible `/rerank` | Python (FastAPI) |
 | [build-logic](build-logic/README.md) | `lantz.app-conventions` Gradle plugin for the apps (Java 27, Spotless, PMD ruleset, JaCoCo 95% gate); `lantz.frontend-conventions` (Spock, mealie-helper: npm with a pinned, downloaded Node) | Gradle included build |
 | [evals](evals/README.md) | Coding eval suite (#8): tasks from these repos' history, run against each role's model through the router's node gates; `run.py`, results in `~/ai-env/evals/` | Python (stdlib; pytest) |
@@ -43,8 +44,8 @@ mcp-api ──► mcpclient ─────────────────�
                 └───────► git-agent
 frontend-protocols (wire formats; ChatBackend SPI) ─► Ai-router
 rag-common ─────────────► Ai-router, ingest-watcher
-cloud-chat ─────────────► Ai-router, mealie-helper
-build-logic (plugin) ───► Ai-router, git-agent, mcpsample, ingest-watcher, spock, mealie-helper
+cloud-chat ─────────────► Ai-router, mealie-helper, music-maker
+build-logic (plugin) ───► Ai-router, git-agent, mcpsample, ingest-watcher, spock, mealie-helper, music-maker
 ```
 
 The libraries (mcp-api, mcpclient, mcpserver, rag-common, cloud-chat, frontend-protocols) each build, test and

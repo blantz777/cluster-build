@@ -3,7 +3,7 @@
 # deploy.sh with SKIP_CHECKS=1 in dependency order, each ending in its smoke test (and a rollback
 # of that service if it fails). Stops at the first failure; services after it are not touched.
 #
-#   ./deploy-all.sh                         git-agent router spock mealie-helper ingest-watcher
+#   ./deploy-all.sh                         git-agent router spock mealie-helper music-maker ingest-watcher
 #   ./deploy-all.sh router spock            only these (still in that order)
 #   SKIP_CHECKS=1 ./deploy-all.sh ...       no check-all
 #
@@ -12,7 +12,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 GIT="$(cd .. && pwd)"
-ORDER="git-agent router spock mealie-helper ingest-watcher"
+ORDER="git-agent router spock mealie-helper music-maker ingest-watcher"
 
 wanted=${*:-$ORDER}
 for s in $wanted; do

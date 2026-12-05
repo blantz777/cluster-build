@@ -13,9 +13,9 @@ dependents() {
     mcpserver)          echo mcpserver mcpsample ai-router git-agent ;;
     frontend-protocols) echo frontend-protocols ai-router ;;
     rag-common)         echo rag-common ingest-watcher ai-router ;;
-    cloud-chat)         echo cloud-chat mealie-helper ai-router ;;
+    cloud-chat)         echo cloud-chat mealie-helper music-maker ai-router ;;
     Ai-router|ai-router) echo ai-router ;;
-    mcpsample|git-agent|ingest-watcher|spock|mealie-helper) echo "$1" ;;
+    mcpsample|git-agent|ingest-watcher|spock|mealie-helper|music-maker) echo "$1" ;;
     reranker)           echo reranker ;;
     evals)              echo evals ;;
     *) echo "check-all.sh: unknown build '$1'" >&2; return 1 ;;

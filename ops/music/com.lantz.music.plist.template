@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The music server (ACE-Step 1.5 REST API) on the 64 GB Studio, for the router's /v1/audio/music.
+     music-server.py restarts it when idle to free its memory. Written by install.sh. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lantz.music</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{HOME}}/ai-env/music/ACE-Step-1.5/.venv/bin/python</string>
+    <string>{{HOME}}/ai-env/music/music-server.py</string>
+    <string>--host</string>
+    <string>0.0.0.0</string>
+    <string>--port</string>
+    <string>{{PORT}}</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>{{HOME}}/ai-env/music/ACE-Step-1.5</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <!-- install.sh downloads the models; the server never reaches the Hub. -->
+    <key>HF_HUB_OFFLINE</key>
+    <string>1</string>
+    <!-- Apple Silicon: the planner on MLX (the DiT picks MLX by itself). -->
+    <key>ACESTEP_LM_BACKEND</key>
+    <string>mlx</string>
+    <key>ACESTEP_INIT_LLM</key>
+    <string>true</string>
+    <key>ACESTEP_CONFIG_PATH</key>
+    <string>{{DIT}}</string>
+    <key>ACESTEP_LM_MODEL_PATH</key>
+    <string>{{LM}}</string>
+    <!-- Nothing is loaded until the first song; music-server.py restarts the server after this
+         many idle seconds with models loaded, so the memory comes back. -->
+    <key>MUSIC_IDLE_SECONDS</key>
+    <string>120</string>
+    <key>MUSIC_PORT</key>
+    <string>{{PORT}}</string>
+    <key>ACESTEP_NO_INIT</key>
+    <string>true</string>
+    <key>ACESTEP_TMPDIR</key>
+    <string>{{HOME}}/ai-env/music/tmp</string>
+    <key>TOKENIZERS_PARALLELISM</key>
+    <string>false</string>
+    <key>PATH</key>
+    <string>{{HOME}}/ai-env/music/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ProcessType</key>
+  <string>Interactive</string>
+
+  <key>StandardOutPath</key>
+  <string>{{HOME}}/ai-env/music/logs/server.log</string>
+  <key>StandardErrorPath</key>
+  <string>{{HOME}}/ai-env/music/logs/server.log</string>
+</dict>
+</plist>

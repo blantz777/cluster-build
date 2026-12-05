@@ -1,0 +1,67 @@
+# music: the music server for Music Maker
+
+[ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5)'s REST API server on the 64 GB Studio
+(10.0.1.246), on MLX. It turns style tags and lyrics into a sung song (MP3). The router's
+`POST /v1/audio/music` (Ai-router, `music/`) is its one caller; Music Maker calls the router.
+
+```
+music-maker :8085 ── POST /v1/audio/music ──► router :8080
+   router: unload the Studio's coder model (Ollama, keep_alive 0, ~3 s)
+   router ── POST /release_task {prompt (style tags), lyrics, audio_duration, bpm?} ──► Studio :8096
+          → poll POST /query_result {task_id_list} until status 1
+          → GET /v1/audio?path=…  → MP3 → back to music-maker
+   Studio: two idle minutes later music-server.py restarts ACE-Step, which frees its memory
+   router: /health reports no models → load the coder model again (~3 s)
+```
+
+A song is made in two phases: a small language model (the "5Hz LM") plans it (tempo, key, a
+sketch of the audio), then a diffusion transformer (the "DiT") renders the audio.
+
+ACE-Step is its own server with its own loader: Ollama can't load or unload its models, and its
+API has no unload. Ending the process is the only way to free the memory, which is what
+`music-server.py` (the program the agent runs) does: it starts `acestep-api`, watches `/health`
+and `/v1/stats`, and restarts it once the models are loaded and no job has been queued or running
+for `MUSIC_IDLE_SECONDS` (120). A fresh server answers `/health` in about a minute.
+
+## Install (from defiant; it works over ssh)
+
+```bash
+cd ~/git/ai/cluster-build/ops/music
+./install.sh            # checkout at a pinned commit, venv (uv), models, ffmpeg, agent
+./install.sh --remove   # stop it and remove the agent
+```
+
+It's a login agent on the Studio (`~/Library/LaunchAgents/com.lantz.music.plist`) running
+`music-server.py --host 0.0.0.0 --port 8096` with the checkout's Python, from
+`~/ai-env/music/ACE-Step-1.5`, with `HF_HUB_OFFLINE=1`. Needs `uv` in the Studio's `~/.local/bin`
+(it has no Homebrew). Models are in the checkout's `checkpoints/` (about 10 GB for the set in use;
+the XL model and 4B planner are there too, 36 GB in all, unused). MP3 export needs ffmpeg, which
+comes from the `imageio-ffmpeg` package (`~/ai-env/music/bin/ffmpeg`). Logs:
+`~/ai-env/music/logs/server.log`; finished audio: `~/ai-env/music/tmp/api_audio`.
+
+```bash
+/usr/bin/curl -s http://10.0.1.246:8096/health     # models_initialized says whether they are loaded
+ssh 10.0.1.246 'launchctl kickstart -k gui/$(id -u)/com.lantz.music'    # restart now
+```
+
+## Memory and speed (measured 2026-12-04 on the Studio, a 60 s song)
+
+The Studio's Ollama keeps two models loaded: the planner's (26 GB) and the coder's (17.8 GB).
+
+| Music set | Ollama models loaded | First song (with model load) | Next song | Notes |
+|---|---|---|---|---|
+| 2B turbo + 1.7B planner | both | 114 s | 74 s | swap went from 0.5 to 23.5 GB |
+| 2B turbo + 1.7B planner | planner's only | 63.5 s | 60 s | free memory stayed above half; **the set-up in use** |
+| XL turbo (4B) + 4B planner | planner's only | 176 s | 99 s | the music server peaked near 71 GB; 34 GB of swap |
+
+The music server holds about 23 GB while a song is made with the 2B set, far more than the
+weights' size on disk. Unloading or loading the coder model takes 3 to 4 s. The XL set doesn't fit
+on this machine even with one chat model out.
+
+## Notes
+
+- No auth: like Ollama, the server trusts the LAN. `/v1/audio` only serves files under its own
+  audio directory.
+- `install.sh` pins the ACE-Step commit it was tested with; to update, change `COMMIT` and rerun.
+- The API has more than the router uses: reference audio (style transfer), repainting part of a
+  song, covers. See `docs/en/API.md` in the checkout.
