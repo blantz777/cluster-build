@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The art server (mflux: Z-Image Turbo and Qwen-Image 2512) on defiant, for the router's
+<!-- The art server (mflux: Z-Image Turbo and Qwen-Image 2512) on the 64 GB Studio, for the router's
      /v1/images/art. It ends itself when idle to free its memory; launchd starts it again.
      Written by install.sh. -->
 <plist version="1.0">
@@ -24,9 +24,9 @@
     <string>1</string>
     <key>ART_PORT</key>
     <string>{{PORT}}</string>
-    <!-- The router is on this machine; nothing else calls. -->
+    <!-- The router is on defiant, so the server listens on the LAN; the router is its one caller. -->
     <key>ART_HOST</key>
-    <string>127.0.0.1</string>
+    <string>0.0.0.0</string>
     <key>ART_MODELS</key>
     <string>{{HOME}}/ai-env/art/models</string>
     <!-- Nothing is loaded until the first picture; after this many seconds without a request

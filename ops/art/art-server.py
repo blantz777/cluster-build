@@ -3,8 +3,9 @@
 
 launchd runs it (com.lantz.art) with the mflux venv's Python. It holds one model at a time:
 
-  slide  Z-Image Turbo, 8-bit   about 8 GB, 9 steps, under a minute for 1280x720
-  cover  Qwen-Image 2512, 4-bit about 29 GB, 20 steps, four to five minutes; spells a title right
+  slide  Z-Image Turbo, 8-bit   about 21 GB while painting, 9 steps, under a minute for 1280x720
+  cover  Qwen-Image 2512, 4-bit about 29 GB and up to 49 GB at its end, 20 steps, five to six
+         minutes; letters a title
 
   GET  /health    {"status": "ok", "loaded": "slide" | "cover" | null, "busy": true | false}
   POST /generate  {"kind": "slide" | "cover", "prompt": "...", "width": 1280, "height": 720,
