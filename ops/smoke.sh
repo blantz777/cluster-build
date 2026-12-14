@@ -2,7 +2,7 @@
 # Checks that a deployed service does its job, not only that it answers. Run by activate.sh after
 # every deploy and rollback; exits non-zero naming the first check that failed.
 #
-#   smoke.sh router|git-agent|spock|mealie-helper|music-maker|poster-maker|ingest-watcher
+#   smoke.sh router|git-agent|spock|mealie-helper|music-maker|poster-maker|word-search|ingest-watcher
 #
 # router          /api/status; a one-word chat on the fast model through /v1/chat/completions; its
 #                 /mcp lists git-agent's tools (it lists them only when it connects).
@@ -11,6 +11,7 @@
 # mealie-helper   /actuator/health; the page; /api/config.
 # music-maker     /actuator/health; the page; /api/choices lists the styles.
 # poster-maker    /actuator/health; the page; /api/choices lists the styles.
+# word-search     /actuator/health; the page; /api/choices lists the topics.
 # ingest-watcher  /ingest/status; /ingest/access ok (staging writable, i.e. Full Disk Access).
 set -uo pipefail
 
@@ -88,6 +89,11 @@ case $svc in
     check "health UP" up http://localhost:8087/actuator/health
     check "page loads" get http://localhost:8087/
     check "/api/choices lists the styles" sh -c "$CURL -fsS --max-time 10 http://localhost:8087/api/choices | grep -q '\"styles\":\\['"
+    ;;
+  word-search)
+    check "health UP" up http://localhost:8089/actuator/health
+    check "page loads" get http://localhost:8089/
+    check "/api/choices lists the topics" sh -c "$CURL -fsS --max-time 10 http://localhost:8089/api/choices | grep -q '\"topics\":\\['"
     ;;
   ingest-watcher)
     check "/ingest/status answers" get http://10.0.1.248:8081/ingest/status

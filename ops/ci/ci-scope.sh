@@ -19,8 +19,8 @@ mode=${4:-}
 RESULTS=${CI_RESULTS:-$(dirname "$(cd "$dir/.." && pwd)")/results.log}
 
 # The apps built with build-logic's conventions; the libraries and reranker don't use it.
-APPS="mcpsample ai-router git-agent ingest-watcher spock mealie-helper music-maker poster-maker"
-FRONTENDS="spock mealie-helper music-maker poster-maker"
+APPS="mcpsample ai-router git-agent ingest-watcher spock mealie-helper music-maker poster-maker word-search"
+FRONTENDS="spock mealie-helper music-maker poster-maker word-search"
 
 usual() {
   case $repo in
