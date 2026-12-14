@@ -12,6 +12,8 @@ local.file_match "spring" {
     {"__path__" = "__HOME__/ai-env/mealie-helper/logs/launchd.log", "service" = "mealie-helper"},
     {"__path__" = "__HOME__/ai-env/music-maker/logs/music-maker.log", "service" = "music-maker"},
     {"__path__" = "__HOME__/ai-env/music-maker/logs/launchd.log", "service" = "music-maker"},
+    {"__path__" = "__HOME__/ai-env/poster-maker/logs/poster-maker.log", "service" = "poster-maker"},
+    {"__path__" = "__HOME__/ai-env/poster-maker/logs/launchd.log", "service" = "poster-maker"},
   ]
   sync_period = "30s"
 }
