@@ -1,5 +1,6 @@
 #!/bin/bash
-# Installs the art server (mflux on MLX: Z-Image Turbo for slides, Qwen-Image 2512 for covers) as
+# Installs the art server (mflux on MLX: Z-Image Turbo for slides, Qwen-Image 2512 for covers,
+# FLUX.2 klein 4B for posters painted from a photo) as
 # the login agent com.lantz.art on the 64 GB Studio. Run it on defiant: it works over ssh. The
 # router's /v1/images/art is the server's one caller. See README.md.
 #
@@ -20,7 +21,7 @@ MFLUX=0.24.0
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SSH="ssh -o BatchMode=yes -o ConnectTimeout=10 $HOST"
 # Saved model folder, mflux model, bits.
-MODELS="z-image-turbo-q8:z-image-turbo:8 qwen-image-2512-q4:qwen-image:4"
+MODELS="z-image-turbo-q8:z-image-turbo:8 qwen-image-2512-q4:qwen-image:4 flux2-klein-4b-q8:flux2-klein-4b:8"
 
 if [ "${1:-}" = "--remove" ]; then
   $SSH "launchctl bootout gui/\$(id -u)/$LABEL 2>/dev/null || true; rm -f ~/Library/LaunchAgents/$LABEL.plist"

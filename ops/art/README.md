@@ -1,10 +1,13 @@
-# art: the picture server for Music Maker
+# art: the picture server for Music Maker and Poster Maker
 
-Paints Music Maker's pictures on the 64 GB Studio (10.0.1.246): slides with Z-Image Turbo (8-bit,
+Paints pictures on the 64 GB Studio (10.0.1.246): Music Maker's slides with Z-Image Turbo (8-bit,
 about 55 s for 1280x720) and song covers with Qwen-Image 2512 (4-bit, five to six minutes for
-1024x1024; it letters the song's title). Both run on MLX through
+1024x1024; it letters the song's title), and Poster Maker's posters with FLUX.2 klein 4B (8-bit,
+kind `poster`: painted from a photo sent with the request, keeping the people in it recognisable;
+36 s for 832x1216 and 50 s for 1024x1504 on defiant, about 10 GB, not yet measured on the
+Studio). All run on MLX through
 [mflux](https://github.com/filipstrand/mflux). The router's `POST /v1/images/art` (Ai-router,
-`art/`) is its one caller; Music Maker calls the router.
+`art/`) is its one caller; Music Maker and Poster Maker (:8087) call the router.
 
 ```
 music-maker :8085 ── POST /v1/images/art ──► router :8080 ── POST /generate ──► art-server :8097
@@ -17,8 +20,8 @@ memory is free between uses.
 
 | | |
 |---|---|
-| `GET /health` | `{"status":"ok","loaded":"slide"\|"cover"\|null,"busy":bool}` |
-| `POST /generate` | `{"kind":"slide"\|"cover","prompt","width","height","seed"}` → PNG; sizes are multiples of 16 from 256 to 1536; 400 and 500 answer `{"error"}` |
+| `GET /health` | `{"status":"ok","loaded":"slide"\|"cover"\|"poster"\|null,"busy":bool}` |
+| `POST /generate` | `{"kind":"slide"\|"cover"\|"poster","prompt","width","height","seed","image"}` → PNG; `image` is a poster's photo (base64 of a JPEG or PNG, at most 20 MB; turned as its camera held it and brought down to 1536 pixels, written only to a temporary folder for the model); sizes are multiples of 16 from 256 to 1536; 400 and 500 answer `{"error"}` |
 
 ## Why the Studio, and what it costs there
 
@@ -47,14 +50,14 @@ Run on defiant; it works over ssh, as `ops/music/install.sh` does.
 
 ```bash
 cd ~/git/ai/cluster-build/ops/art
-./install.sh                 # venv, both models, login agent com.lantz.art, waits for /health
+./install.sh                 # venv, the three models, login agent com.lantz.art, waits for /health
 ./install.sh --remove        # stop it on the Studio (venv and models stay)
 ./install.sh --remove-local  # stop the agent that ran on defiant until 2026-12-13
 ```
 
-The saved, quantized models (10 GB and 26 GB) are copied from `~/ai-env/art/models` on defiant
-when they are there. Otherwise they are made on the Studio from the Hugging Face weights (33 GB and
-58 GB, downloaded once into `~/ai-env/art/hf` there, no account needed), and that download cache
+The saved, quantized models (10 GB, 26 GB and 8 GB) are copied from `~/ai-env/art/models` on defiant
+when they are there. Otherwise they are made on the Studio from the Hugging Face weights (33 GB,
+58 GB and 22 GB, downloaded once into `~/ai-env/art/hf` there, no account needed), and that download cache
 can be deleted afterwards. The Studio needs `uv` in `~/.local/bin`.
 
 Moving the server is three steps, in this order: `./install.sh` (the Studio's server starts,
