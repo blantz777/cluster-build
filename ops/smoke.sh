@@ -2,7 +2,7 @@
 # Checks that a deployed service does its job, not only that it answers. Run by activate.sh after
 # every deploy and rollback; exits non-zero naming the first check that failed.
 #
-#   smoke.sh router|git-agent|spock|mealie-helper|music-maker|poster-maker|word-search|maze-maker|bible|ingest-watcher
+#   smoke.sh router|git-agent|spock|mealie-helper|music-maker|poster-maker|word-search|maze-maker|bible|spot-the-difference|ingest-watcher
 #
 # router          /api/status; a one-word chat on the fast model through /v1/chat/completions; its
 #                 /mcp lists git-agent's tools (it lists them only when it connects).
@@ -15,6 +15,7 @@
 # maze-maker      /actuator/health; the page; /api/maze makes a maze.
 # bible           /actuator/health; the page; /api/today has a verse; a reference is looked up; a
 #                 question finds verses (Qdrant's `bible` and the reranker's /embed).
+# spot-the-difference  /actuator/health; the page; /api/choices lists the scenes; /api/today answers.
 # ingest-watcher  /ingest/status; /ingest/access ok (staging writable, i.e. Full Disk Access).
 set -uo pipefail
 
@@ -109,6 +110,12 @@ case $svc in
     check "/api/today has a verse" sh -c "$CURL -fsS --max-time 20 http://localhost:8093/api/today | grep -q '\"ref\":\"'"
     check "a reference is looked up" sh -c "$CURL -fsS --max-time 20 'http://localhost:8093/api/search?q=John%203:16' | grep -q 'only begotten Son'"
     check "a question finds verses" sh -c "$CURL -fsS --max-time 30 'http://localhost:8093/api/search?q=love%20thy%20neighbour' | grep -q '\"how\":\"words\"'"
+    ;;
+  spot-the-difference)
+    check "health UP" up http://localhost:8094/actuator/health
+    check "page loads" get http://localhost:8094/
+    check "/api/choices lists the scenes" sh -c "$CURL -fsS --max-time 10 http://localhost:8094/api/choices | grep -q '\"scenes\":\\['"
+    check "/api/today answers" sh -c "$CURL -fsS --max-time 10 http://localhost:8094/api/today | grep -q '\"stage\":\"'"
     ;;
   ingest-watcher)
     check "/ingest/status answers" get http://10.0.1.248:8081/ingest/status
