@@ -31,6 +31,7 @@ SERVICES = [
     ("poster-maker", "poster-maker", "/actuator/health"),
     ("word-search", "word-search", "/actuator/health"),
     ("maze-maker", "maze-maker", "/actuator/health"),
+    ("bible", "bible", "/actuator/health"),
     ("ingest-watcher", "ingest", "/actuator/health"),
     ("reranker", "reranker", "/health"),
     ("whisper", "whisper", "/docs"),
@@ -49,6 +50,7 @@ METRICS = [
     ("poster-maker", "poster-maker"),
     ("word-search", "word-search"),
     ("maze-maker", "maze-maker"),
+    ("bible", "bible"),
 ]
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
