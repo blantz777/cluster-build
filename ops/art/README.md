@@ -58,7 +58,10 @@ cd ~/git/ai/cluster-build/ops/art
 The saved, quantized models (10 GB, 26 GB and 8 GB) are copied from `~/ai-env/art/models` on defiant
 when they are there. Otherwise they are made on the Studio from the Hugging Face weights (33 GB,
 58 GB and 22 GB, downloaded once into `~/ai-env/art/hf` there, no account needed), and that download cache
-can be deleted afterwards. The Studio needs `uv` in `~/.local/bin`.
+can be deleted afterwards. The Studio needs `uv` in `~/.local/bin`. `install.sh` keeps defiant's
+`~/ai-env/art/models` out of Time Machine: defiant backs up to the NAS, and the backup that followed
+the first 33 GB of saved models (2026-12-11) stalled the NAS's disks for ten minutes, so Grafana
+there failed its health check (cluster-build#41).
 
 Moving the server is three steps, in this order: `./install.sh` (the Studio's server starts,
 unused), deploy the router (`cluster.art.url` and `art.swap-backends` point it at the Studio),

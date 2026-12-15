@@ -5,6 +5,11 @@
 #   macos_memory_free_percent    the "memory free percentage" of `memory_pressure -Q`
 #   fm_serve_up                  1 if fm serve answers /v1/models (only where ~/ai-env/node-exporter/fm-url
 #                                names it: defiant's is on loopback, which mini3's probes can't reach)
+#   macos_timemachine_running    1 while a Time Machine backup runs (`tmutil status`), else 0
+#   macos_timemachine_copied_bytes  what the running backup has copied so far. defiant backs up to
+#                                the NAS: a backup of tens of GB (new model weights in a folder
+#                                that isn't excluded) stalls the NAS's disks, and Grafana there
+#                                fails its health check (cluster-build#41)
 set -u
 DIR=$HOME/ai-env/node-exporter
 OUT=$DIR/textfile/macos.prom
@@ -19,6 +24,17 @@ free=$(memory_pressure -Q 2>/dev/null | sed -n 's/.*percentage: \([0-9]*\)%.*/\1
     echo "# HELP macos_memory_free_percent System-wide memory free percentage (memory_pressure -Q)."
     echo "# TYPE macos_memory_free_percent gauge"
     echo "macos_memory_free_percent $free"
+  fi
+  tm=$(tmutil status 2>/dev/null)
+  if [ -n "$tm" ]; then
+    running=$(printf '%s\n' "$tm" | sed -n 's/^ *Running = \([0-9]*\);.*/\1/p' | head -1)
+    copied=$(printf '%s\n' "$tm" | sed -n 's/^ *bytes = \([0-9]*\);.*/\1/p' | head -1)
+    echo "# HELP macos_timemachine_running Whether a Time Machine backup is running on this host."
+    echo "# TYPE macos_timemachine_running gauge"
+    echo "macos_timemachine_running ${running:-0}"
+    echo "# HELP macos_timemachine_copied_bytes Bytes the running Time Machine backup has copied so far."
+    echo "# TYPE macos_timemachine_copied_bytes gauge"
+    echo "macos_timemachine_copied_bytes ${copied:-0}"
   fi
   if [ -r "$DIR/fm-url" ]; then
     url=$(head -1 "$DIR/fm-url")

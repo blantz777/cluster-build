@@ -45,6 +45,16 @@ mkdir -p "\$ROOT/logs" "\$ROOT/models" "\$HOME/Library/LaunchAgents"
 uv pip install -q --python "\$ROOT/venv/bin/python" "mflux==$MFLUX"
 REMOTE
 
+# This machine's copy of the models stays out of Time Machine: defiant backs up to the NAS, and a
+# backup of new model weights stalls its disks, so Grafana there fails its health check
+# (cluster-build#41). The models can be made again from the Hugging Face weights.
+if [ -d "$HOME/ai-env/art/models" ]; then
+  case "$(tmutil isexcluded "$HOME/ai-env/art/models")" in
+    "[Excluded]"*) ;;
+    *) tmutil addexclusion "$HOME/ai-env/art/models" && echo "excluded ~/ai-env/art/models from Time Machine" ;;
+  esac
+fi
+
 for entry in $MODELS; do
   folder=${entry%%:*}
   rest=${entry#*:}
