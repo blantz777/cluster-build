@@ -137,7 +137,7 @@ release (`<home>/releases`, newest 3; on mini3 `~/ingest/releases`), the service
 `ops/smoke.sh <service>` checks it does its job (the router answers a chat on the fast model and lists
 git-agent's tools, Spock lists repos, ingest-watcher's staging is writable, …). A failed smoke test
 restarts the previous release and the deploy exits 1. `<repo>/deploy.sh --rollback` goes back one
-release, `--list` shows them. Each of those five repos also has a manual Forgejo Actions **deploy** workflow (Actions → deploy →
+release, `--list` shows them. Each Java service's repo also has a manual Forgejo Actions **deploy** workflow (Actions → deploy →
 Run workflow: deploy, rollback or list) that runs the same `deploy.sh` from CI's copy at that commit
 (`cluster-build/ops/ci/ci-deploy.sh`; it won't restart the router or git-agent during a git-agent
 tool run unless forced). `cluster-build/deploy-all.sh [services]` runs one check-all, then deploys
@@ -205,9 +205,9 @@ fit defiant's 4K. There is no Mac Pro node. Hardware history is in `Ai-router/do
   on mini3 runs `/usr/bin/java`, which picks the newest JDK in `/Library/Java/JavaVirtualMachines`;
   after installing a JDK there, grant the new `java` Full Disk Access on mini3 (see "After a JDK
   change" in `ingest-watcher/CLAUDE.md`) or every feed fetch hangs.
-  All six applications (Ai-router, git-agent, mcpsample, ingest-watcher, spock, mealie-helper) are
-  on Spring Boot 4.2.0 (Spring Framework 7.1, Tomcat 11 / Servlet 6.1) since 2026-11-21 (from
-  3.5.16); `build-logic` has only Boot 4 version pins. The apps create_app generates are on Boot 4.2.0
+  Every application is on Spring Boot 4.2.0 (Spring Framework 7.1, Tomcat 11 / Servlet 6.1):
+  Ai-router, git-agent, mcpsample, ingest-watcher, spock and mealie-helper since 2026-11-21 (from
+  3.5.16), the makers and puzzles from their first day; `build-logic` has only Boot 4 version pins. The apps create_app generates are on Boot 4.2.0
   too since 2026-11-22 (`git-agent.create-app.spring-boot-version`, their own build; enhance_app
   moves an app generated earlier on 3.5.16 to Boot 4 in a commit of its own when that builds
   without a model, else leaves it on 3.5.16).
@@ -238,9 +238,9 @@ fit defiant's 4K. There is no Mac Pro node. Hardware history is in `Ai-router/do
 - **Tomcat `11.0.29`** — for every Boot 4 app, `ext['tomcat.version']` in `build-logic`'s
   `lantz.app-conventions`, overriding Boot 4.2.0's managed 11.0.27 (Tomcat's 2026-11-13 security fixes in 11.0.29;
   cluster-build#8). Drop the override once Boot manages 11.0.29 or later.
-- **LangChain4j `1.23.0`** — pinned via BOM in Ai-router, git-agent, and ingest-watcher; `mcpclient`
+- **LangChain4j `1.24.1`** — pinned via BOM in Ai-router, git-agent, and ingest-watcher; `mcpclient`
   pins `langchain4j-mcp` directly (not through a BOM) and must track that artifact's separate beta
-  version line (`1.23.0-beta33` for this release) rather than the plain BOM version — see
+  version line (`1.24.1-beta34` for this release) rather than the plain BOM version — see
   `mcpclient/CLAUDE.md`'s "MCP protocol version compatibility" section. mcpserver is built on the
   official MCP Java SDK (`io.modelcontextprotocol.sdk:mcp-core` 2.1.0), which negotiates
   2025-03-26 / 2025-06-18 / 2025-11-25 over HTTP (stdio also 2024-11-05). Keep Ai-router and ingest-watcher on the

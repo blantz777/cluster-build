@@ -36,7 +36,9 @@ def key(f):
 def body(run, repo, found):
     lines = [f"The weekly doc drift check (`cluster-build/ops/docdrift`, run `{run}`) found names "
              f"in **{repo}**'s docs that the code used to have and no longer does: a deleted or "
-             "renamed file or class, a member gone from its class, a property key no longer set.",
+             "renamed file or class, a member gone from its class, a property key no longer set, "
+             "or a version, collection or model that the build files and cluster.properties "
+             "no longer set.",
              ""]
     for f in found:
         lines.append(f"- `{f['file']}:{f['line']}` — `{f['name']}` ({f['kind']})")

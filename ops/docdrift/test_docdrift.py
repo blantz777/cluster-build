@@ -33,14 +33,17 @@ git(app, "init", "-q")
 write(app, "src/Old.java", "class Old { void gone() {} }")
 write(app, "src/Kept.java", "class Kept { void gone() {} void stays() {} }")
 write(app, "src/Moved.java", "class Moved {}")
-write(app, "app.properties", "app.feature.flag=true\napp.feature.kept=1\n")
+write(app, "app.properties",
+      "app.feature.flag=true\napp.feature.kept=1\nqdrant.collection=docs_v2\n")
+write(app, "build.gradle", 'mavenBom "dev.langchain4j:langchain4j-bom:1.23.0"\n'
+      "id 'org.springframework.boot' version '3.5.16'\n")
+write(app, "cluster.properties", "cluster.model.fast=old:8b\ncluster.model.code=gone:1b\n")
 git(app, "add", "-A")
 git(app, "commit", "-qm", "one")
 (app / "src/Old.java").unlink()
 git(app, "mv", "src/Moved.java", "src/Renamed.java")
 write(app, "src/Renamed.java", "class Renamed {}")
 write(app, "src/Kept.java", "class Kept { void stays() {} }")
-write(app, "app.properties", "app.feature.kept=1\n")
 write(app, "CLAUDE.md", """# App
 - `Old` and `src/Old.java`; `Kept` and `Kept.stays()`.
 
@@ -70,6 +73,21 @@ The key `app.feature.flag`; `app.feature.kept`; `app.feature.never`.
 `Old` inside a fence is skipped
 ```
 """)
+write(app, "build.gradle", 'mavenBom "dev.langchain4j:langchain4j-bom:1.24.1"\n'
+      "id 'org.springframework.boot' version '4.2.0'\n")
+write(app, "app.properties", "app.feature.kept=1\nqdrant.collection=docs_v3\n")
+write(app, "cluster.properties", "cluster.model.fast=new:4b\n")
+write(app, "ops/tool/README.md", "Snapshots `docs_v2` nightly.\n")
+write(app, "README.md", """# Values
+LangChain4j `1.23.0` is pinned; LangChain4j BOM `1.24.1` is right; LangChain4j 0.9.9 is unknown.
+The collection is `docs_v2`, read as docs_v2 too; `docs_v3` is live.
+The fast model is `old:8b` or `gone:1b`; `new:4b` is right; `other:1b` is unknown.
+Spring Boot 3.5.16 runs here.
+The build went Spring Boot 3.5.16 → 4.2.0.
+`docs_v2` is kept for rollback.
+On Boot 3.5.16 since 2026-01-02.
+<!-- docdrift: ignore old:8b -->
+""")
 git(app, "add", "-A")
 git(app, "commit", "-qm", "two")
 lib = ws / "lib"
@@ -88,7 +106,20 @@ assert found == {
     ("Kept.gone()", "member"),
     ("Moved", "type"),
     ("app.feature.flag", "key"),
+    ("1.23.0", "LangChain4j version"),
+    ("docs_v2", "collection"),
+    ("3.5.16", "Spring Boot version"),
+    ("gone:1b", "model"),
 }, found
+values = [(f["file"], f["line"], f["name"]) for f in result["app"] if " " in f["kind"]
+          or f["kind"] in ("collection", "model")]
+assert values == [
+    ("README.md", 2, "1.23.0"),
+    ("README.md", 3, "docs_v2"),
+    ("README.md", 4, "gone:1b"),
+    ("README.md", 5, "3.5.16"),
+    ("ops/tool/README.md", 1, "docs_v2"),
+], values
 assert {(f["name"], f["kind"]) for f in result["lib"]} == {("app/src/Old.java", "path")}
 assert result["app"][0]["file"] == "CLAUDE.md" and result["app"][0]["line"] == 2
 

@@ -13,6 +13,14 @@ each other's files and classes). A name is drift when it **used to exist and no 
 - a property key (dotted, at least three parts) that some repo's .properties files once set and
   no tracked file mentions now.
 
+The same goes for **values** the docs repeat (cluster-build#46), wherever they stand in a line:
+
+- a version of a library or tool (LangChain4j, Spring Boot, Tomcat, Gradle, PMD) that a build
+  file once set and none sets now;
+- a collection name (documents_v2) that a .properties file once set as a collection and none
+  does now;
+- a model (qwen3:8b) that cluster.properties once gave a role and gives none now.
+
 Names that never existed in any repo (library classes, runtime folders, JSON-RPC methods, files of
 generated apps) can't be told from typos without a classpath, so they are left alone: the check
 reports only what it can prove. No model. Lines about the past (retired, removed,
@@ -30,7 +38,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DOCS = ["CLAUDE.md", "README.md", "frontend/README.md"]
+DOCS = ["CLAUDE.md", "README.md", "frontend/README.md", "workspace-CLAUDE.md", "ops/*/README.md"]
 EXTENSIONS = (
     ".java .kt .kts .py .js .jsx .ts .tsx .sh .properties .md .json .yml .yaml .gradle .plist "
     ".html .css .toml .txt .tsv .xml .sql .lock"
@@ -41,7 +49,45 @@ KEY_SOURCES = (".properties", ".yml", ".yaml", ".java", ".kt", ".py", ".sh", ".p
 PAST = re.compile(
     r"\b(retired|removed|deleted|renamed|replaced|no longer|used to|was |were |before |"
     r"until \d|gone|dropped|old |formerly|legacy|instead of)\b", re.I)
+# A line that sets an old value beside the new one, or keeps it on purpose, is about the past too.
+PAST_VALUE = re.compile(
+    r"\b(rollback|roll back|since \d|from \d|moved? (?:to|from)|bump(?:ed)?|upgrad\w+|downgrad\w+|"
+    r"then|earlier|previous(?:ly)?|history|as of \d|\d{4}-\d\d-\d\d)\b|→|->", re.I)
 INLINE = re.compile(r"`([^`\n]+)`")
+VERSION = r"(\d+\.\d+\.\d+(?:-beta\d+)?)"
+# Values the docs repeat: (kind, how a doc line names one, the files that set it, how they set it).
+# A value is drift when those files once set it (their git history) and none sets it now.
+FACTS = [
+    ("LangChain4j version",
+     re.compile(r"langchain4j[\w:.-]*`?[\s:]*(?:BOM\s*)?`?" + VERSION, re.I),
+     ["*.gradle"],
+     re.compile(r"langchain4j-bom:" + VERSION + r"|langchain4jVersion\s*=\s*'" + VERSION + "'")),
+    ("Spring Boot version",
+     re.compile(r"\bBoot\s+`?" + VERSION),
+     ["*.gradle", "*.properties"],
+     re.compile(r"org\.springframework\.boot'\s+version\s+'" + VERSION
+                + r"'|spring-boot-version\s*=\s*" + VERSION)),
+    ("Tomcat version",
+     re.compile(r"\bTomcat\s+`?" + VERSION),
+     ["*.gradle"],
+     re.compile(r"tomcat\.version'\]\s*=\s*'" + VERSION + "'")),
+    ("Gradle version",
+     re.compile(r"\bGradle\s+`?" + VERSION),
+     ["*gradle-wrapper.properties"],
+     re.compile(r"gradle-" + VERSION + r"-(?:bin|all)\.zip")),
+    ("PMD version",
+     re.compile(r"\bPMD\s+`?" + VERSION),
+     ["*.gradle"],
+     re.compile(r"toolVersion\s*=\s*'" + VERSION + "'")),
+    ("collection",
+     re.compile(r"(?<![\w/.-])([a-z][a-z0-9]*_v\d+)(?![\w-])"),
+     ["*.properties"],
+     re.compile(r"collection\s*=\s*([a-z][a-z0-9]*_v\d+)\s*$")),
+    ("model",
+     re.compile(r"`([A-Za-z0-9][\w./-]*:[\w.-]+)`"),
+     ["*cluster.properties"],
+     re.compile(r"^cluster\.model\.[\w.-]+\s*=\s*(\S+)\s*$")),
+]
 TYPE = re.compile(r"^[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$")
 MEMBER = re.compile(r"^([A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*)[.#]([a-z][A-Za-z0-9_]*)(\(\))?$")
 KEY = re.compile(r"^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*){2,}(\.\*)?$")
@@ -97,6 +143,35 @@ def property_keys_ever(repo):
     return keys
 
 
+def values_ever(repo, pathspecs, pattern):
+    """Every value the repo's files matching pathspecs have set, in all of its history."""
+    out = subprocess.run(
+        ["git", "-C", str(repo), "log", "-p", "--format=", "--", *pathspecs],
+        capture_output=True, text=True, errors="ignore")
+    values = set()
+    for line in out.stdout.splitlines():
+        if line.startswith(("+", "-")) and not line.startswith(("+++", "---")):
+            for m in pattern.finditer(line[1:]):
+                values.update(g for g in m.groups() if g)
+    return values
+
+
+def values_now(repo, pathspecs, pattern):
+    """Every value the repo's tracked files matching pathspecs set now."""
+    out = subprocess.run(["git", "-C", str(repo), "ls-files", "--", *pathspecs],
+                         capture_output=True, text=True)
+    values = set()
+    for rel in out.stdout.splitlines():
+        try:
+            text = (repo / rel).read_text(errors="ignore")
+        except OSError:
+            continue
+        for line in text.splitlines():
+            for m in pattern.finditer(line):
+                values.update(g for g in m.groups() if g)
+    return values
+
+
 def tracked(repo):
     out = subprocess.run(["git", "-C", str(repo), "ls-files"], capture_output=True, text=True)
     return [line for line in out.stdout.splitlines() if line]
@@ -144,6 +219,14 @@ class Index:
                     self.gone_types.add(Path(old).stem)
             self.old_keys |= property_keys_ever(repo)
         self.gone_types -= set(self.types)
+        # Per fact: the values no file sets any more.
+        self.gone_values = {}
+        for kind, _, pathspecs, pattern in FACTS:
+            ever, now = set(), set()
+            for repo in self.repos.values():
+                ever |= values_ever(repo, pathspecs, pattern)
+                now |= values_now(repo, pathspecs, pattern)
+            self.gone_values[kind] = ever - now
 
     def gone_path(self, name):
         """A path some repo once tracked (it, or one ending with it) and none tracks now."""
@@ -224,9 +307,9 @@ def check_doc(path, rel, index):
             continue
         # A sentence about the past often wraps: look at two lines on either side too.
         around = INLINE.sub(" ", " ".join(lines[max(0, number - 3):number + 2]))
-        if fenced or PAST.search(around):
+        if fenced:
             continue
-        for name in INLINE.findall(line):
+        for name in ([] if PAST.search(around) else INLINE.findall(line)):
             name = name.strip()
             if name in ignored:
                 continue
@@ -243,6 +326,18 @@ def check_doc(path, rel, index):
                 gone = index.gone_key(name)
             if gone:
                 findings.append({"file": rel, "line": number, "name": name, "kind": kind})
+        # A value is checked against its own line only: versions sit in long paragraphs, where
+        # two lines either side nearly always hold a date or a "was".
+        here = INLINE.sub(" ", line)
+        if PAST.search(here) or PAST_VALUE.search(line):
+            continue
+        for kind, naming, _, _ in FACTS:
+            for m in naming.finditer(line):
+                value = m.group(1)
+                if value in index.gone_values[kind] and value not in ignored:
+                    finding = {"file": rel, "line": number, "name": value, "kind": kind}
+                    if finding not in findings:
+                        findings.append(finding)
     return findings
 
 
@@ -251,10 +346,10 @@ def check(workspace):
     result = {}
     for repo in sorted(p for p in workspace.iterdir() if (p / ".git").exists()):
         found = []
-        for doc in DOCS:
-            f = repo / doc
-            if f.is_file():
-                found += check_doc(f, doc, index)
+        for pattern in DOCS:
+            for f in sorted(repo.glob(pattern)):
+                if f.is_file():
+                    found += check_doc(f, f.relative_to(repo).as_posix(), index)
         result[repo.name] = found
     return result
 
