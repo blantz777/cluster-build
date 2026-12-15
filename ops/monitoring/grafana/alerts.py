@@ -61,6 +61,14 @@ RULES = [
      " deploy or a planned restart"),
     ("memory-critical", "Memory pressure critical", "macos_memory_pressure_level", 3, "5m",
      "{{ $labels.host }} is at critical memory pressure"),
+    # Swap in use above a quarter of the host's memory: models and services no longer fit
+    # (cluster-build#47). In the two weeks to 2026-12-15 only defiant got there, four times
+    # (74 GB on 12-05). Not the rate of node_memory_swapped_in_bytes_total: on macOS that counts
+    # every page-in, file reads too, and sits above 5 MB/s on defiant most of the day.
+    ("swap-high", "Swap in heavy use",
+     "node_memory_swap_used_bytes / node_memory_total_bytes", 0.25, "10m",
+     "{{ $labels.host }} has swap in use above a quarter of its memory: what runs there no"
+     " longer fits"),
     ("disk-low", "Disk almost full",
      '1 - node_filesystem_avail_bytes{mountpoint="/System/Volumes/Data"} / '
      'node_filesystem_size_bytes{mountpoint="/System/Volumes/Data"}', 0.9, "15m",

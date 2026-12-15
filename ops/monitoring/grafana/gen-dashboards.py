@@ -237,9 +237,10 @@ def nodes():
         series("CPU busy",
                [('1 - avg by (host) (rate(node_cpu_seconds_total{mode="idle"}[5m]))',
                  "{{host}}")], "percentunit", minimum=0),
-        series("Swapped in per second",
+        series("Paged in per second",
                [("rate(node_memory_swapped_in_bytes_total[5m])", "{{host}}")], "Bps", minimum=0,
-               desc="The M4 Mini's old trouble: a host paging models back in."),
+               desc="Every page read back into memory, files as well as swap (on macOS the "
+                    "metric counts both), so a model loading shows here too."),
     ])
 
 

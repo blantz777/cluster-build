@@ -396,7 +396,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Swapped in per second",
+      "title": "Paged in per second",
       "targets": [
         {
           "datasource": {
@@ -415,7 +415,7 @@
         },
         "overrides": []
       },
-      "description": "The M4 Mini's old trouble: a host paging models back in.",
+      "description": "Every page read back into memory, files as well as swap (on macOS the metric counts both), so a model loading shows here too.",
       "id": 11,
       "datasource": {
         "type": "prometheus",
