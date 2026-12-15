@@ -15,7 +15,7 @@ dependents() {
     rag-common)         echo rag-common ingest-watcher ai-router ;;
     cloud-chat)         echo cloud-chat mealie-helper music-maker ai-router ;;
     Ai-router|ai-router) echo ai-router ;;
-    mcpsample|git-agent|ingest-watcher|spock|mealie-helper|music-maker|poster-maker|word-search) echo "$1" ;;
+    mcpsample|git-agent|ingest-watcher|spock|mealie-helper|music-maker|poster-maker|word-search|maze-maker) echo "$1" ;;
     reranker)           echo reranker ;;
     evals)              echo evals ;;
     *) echo "check-all.sh: unknown build '$1'" >&2; return 1 ;;
