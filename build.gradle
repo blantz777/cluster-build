@@ -9,6 +9,6 @@ tasks.register('publishLibraries') {
     group = 'publishing'
     description = 'Publishes the shared libraries (snapshots) to the ai organization\'s Maven registry on Forgejo.'
     dependsOn gradle.includedBuilds
-        .findAll { it.name in ['mcp-api', 'mcpclient', 'mcpserver', 'frontend-protocols', 'rag-common', 'cloud-chat'] }
+        .findAll { it.name in ['mcp-api', 'mcpclient', 'mcpserver', 'frontend-protocols', 'rag-common', 'cloud-chat', 'app-commons'] }
         .collect { it.task(':publishAllPublicationsToForgejoRepository') }
 }

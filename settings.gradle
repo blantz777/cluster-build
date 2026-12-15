@@ -7,7 +7,7 @@
 //   ./gradlew :ai-router:bootJar   (or any task in any included build)
 rootProject.name = 'cluster-build'
 
-['mcp-api', 'mcpclient', 'mcpserver', 'frontend-protocols', 'rag-common', 'cloud-chat',
+['mcp-api', 'mcpclient', 'mcpserver', 'frontend-protocols', 'rag-common', 'cloud-chat', 'app-commons',
  'mcpsample', 'Ai-router', 'git-agent', 'ingest-watcher', 'spock', 'mealie-helper', 'music-maker', 'poster-maker', 'word-search', 'maze-maker', 'bible', 'spot-the-difference'].each { dir ->
     if (file("../$dir/settings.gradle").exists()) includeBuild "../$dir"
 }

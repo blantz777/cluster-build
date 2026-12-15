@@ -18,7 +18,7 @@ CI_ROOT=${CI_ROOT:-$HOME/ai-env/ci/ai}
 # shellcheck disable=SC2034 # used by ci-env.sh, which this script sources
 SERVER=${CI_GIT_SERVER:-ssh://git@synology.blantz.net:2222/ai}
 # shellcheck disable=SC2034 # used by ci-env.sh, which this script sources
-REPOS="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat mcpsample Ai-router
+REPOS="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat app-commons mcpsample Ai-router
 git-agent ingest-watcher reranker spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference build-logic cluster-build"
 
 case $repo in

@@ -13,7 +13,7 @@ commit=${2:?usage: ci-check.sh <repo> <commit>}
 CI_ROOT=${CI_ROOT:-$HOME/ai-env/ci/ai}
 # shellcheck disable=SC2034 # used by ci-env.sh, which this script sources
 SERVER=${CI_GIT_SERVER:-ssh://git@synology.blantz.net:2222/ai}
-REPOS="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat mcpsample Ai-router
+REPOS="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat app-commons mcpsample Ai-router
 git-agent ingest-watcher reranker spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference build-logic cluster-build evals"
 
 if ! grep -qw -- "$repo" <<<"$REPOS"; then
@@ -79,7 +79,7 @@ fi
 # The mutation gate (cluster-build/ops/mutation/gate.py, cluster-build#35): after a passing check of
 # a JVM repo, PIT mutates the main classes the push changed (in the range above) and their score must reach the repo's target, or be
 # no lower than in the latest weekly full run. A failure fails the check, so nothing is published.
-JVM="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat mcpsample Ai-router git-agent
+JVM="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat app-commons mcpsample Ai-router git-agent
 ingest-watcher spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference"
 if [[ $rc -eq 0 && $scope != none ]] && grep -qw -- "$repo" <<<"$JVM"; then
   if [[ -n $base ]]; then
@@ -108,7 +108,7 @@ python3 "$(dirname "$0")/../monitoring/textfile_event.py" ci_check "repo=$repo" 
 # registry on Forgejo, where standalone builds (git-agent's build checks, other machines) get it.
 # Credentials: forgejoMavenUser / forgejoMavenToken in ~/.gradle/gradle.properties (the runner
 # runs as the same user). Pull requests and other branches are checked, never published.
-LIBRARIES="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat"
+LIBRARIES="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat app-commons"
 if [[ $rc -eq 0 ]] && grep -qw -- "$repo" <<<"$LIBRARIES" &&
   [[ $(git -C "$CI_ROOT/$repo" rev-parse HEAD) == $(git -C "$CI_ROOT/$repo" rev-parse origin/master) ]]; then
   echo "ci-check: publishing $repo to the Forgejo Maven registry"

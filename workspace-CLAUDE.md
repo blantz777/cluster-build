@@ -22,6 +22,7 @@ it a second time when working in cluster-build. To restore: copy it back to `~/g
 | [mcpserver](mcpserver/CLAUDE.md) | MCP server library — Streamable HTTP + stdio transport, JSON-RPC 2.0 | Java lib `com.lantz:mcpserver:2.1.1-SNAPSHOT` |
 | [rag-common](rag-common/README.md) | Qdrant RAG contract shared by writer and reader: payload keys, embedding model + splitter, payload decoder, searcher, collection check | Java lib `com.lantz:rag-common:1.0.1-SNAPSHOT` |
 | [cloud-chat](cloud-chat/README.md) | Framework-free chat clients: OpenAI-compatible `/chat/completions` and Anthropic Messages (`CloudChatProvider`, `CloudChatRequest`, `ChatTurn`, `CloudHttp`) | Java lib `com.lantz:cloud-chat:1.0.1-SNAPSHOT` |
+| [app-commons](app-commons/README.md) | What the small public apps share (cluster-build#49): `Makers` (a browser key, no accounts), `HomeNetwork`, `AddressLimiter`, `GuardedFetcher` (public links only), `ArtPainter` (the router's `/v1/images/art`), `Uploads`, and test fixtures (`TestNet`, `DirectExecutorService`); a new app builds on it, not on a copy of another app | Java lib `com.lantz:app-commons:1.0.0-SNAPSHOT` |
 | [frontend-protocols](frontend-protocols/CLAUDE.md) | Wire-format protocol library — Anthropic/OpenAI/Ollama/Gemini translation | Java lib `com.lantz:frontend-protocols:3.3.2-SNAPSHOT` |
 | [mcpsample](mcpsample/CLAUDE.md) | Reference MCP server (weather tool); bundled into Ai-router | Java app |
 | [Ai-router](Ai-router/CLAUDE.md) | The router — routes all AI client traffic to cluster nodes, RAG, MCP tools, skills, plugins | Java app (Spring Boot) |
@@ -50,10 +51,11 @@ mcp-api ──► mcpclient ─────────────────�
 frontend-protocols (wire formats; ChatBackend SPI) ─► Ai-router
 rag-common ─────────────► Ai-router, ingest-watcher
 cloud-chat ─────────────► Ai-router, mealie-helper, music-maker
+app-commons ────────────► music-maker, poster-maker, spot-the-difference; word-search, bible (test fixtures only)
 build-logic (plugin) ───► Ai-router, git-agent, mcpsample, ingest-watcher, spock, mealie-helper, music-maker, poster-maker, word-search, maze-maker, bible, spot-the-difference
 ```
 
-The libraries (mcp-api, mcpclient, mcpserver, rag-common, cloud-chat, frontend-protocols) each build, test and
+The libraries (mcp-api, mcpclient, mcpserver, rag-common, cloud-chat, app-commons, frontend-protocols) each build, test and
 publish on their own and keep a self-contained build file and PMD ruleset — they are meant to be
 reusable outside this cluster. The apps share build conventions through `build-logic`.
 
@@ -210,7 +212,7 @@ fit defiant's 4K. There is no Mac Pro node. Hardware history is in `Ai-router/do
   moves an app generated earlier on 3.5.16 to Boot 4 in a commit of its own when that builds
   without a model, else leaves it on 3.5.16).
   The six libraries
-  (mcp-api, mcpclient, mcpserver, rag-common, cloud-chat, frontend-protocols) are plain
+  (mcp-api, mcpclient, mcpserver, rag-common, cloud-chat, app-commons, frontend-protocols) are plain
   `java-library` (some take Spring Boot 4.2 / Spring 7.1 as `compileOnly` for auto-configuration).
 - **Logback forced to Spring Boot's version** (1.6.6 for Boot 4.2.0) in the apps that pin it, so no
   transitive dependency can pull logback-classic out of step with logback-core.

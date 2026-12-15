@@ -24,7 +24,7 @@ own; this build just lets one command build them together.
 ## Composite build
 
 `settings.gradle` includes each sibling repo that exists (`../mcp-api`, `../mcpclient`,
-`../mcpserver`, `../frontend-protocols`, `../rag-common`, `../cloud-chat`, `../mcpsample`,
+`../mcpserver`, `../frontend-protocols`, `../rag-common`, `../cloud-chat`, `../app-commons`, `../mcpsample`,
 `../Ai-router`, `../git-agent`, `../ingest-watcher`, `../spock`, `../mealie-helper`). Inside this
 build, Gradle substitutes every `com.lantz:*` dependency with the sibling's source. That means no
 publish round trip, no build order to get right, and no stale library jar.

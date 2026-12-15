@@ -14,6 +14,7 @@ dependents() {
     frontend-protocols) echo frontend-protocols ai-router ;;
     rag-common)         echo rag-common ingest-watcher ai-router ;;
     cloud-chat)         echo cloud-chat mealie-helper music-maker ai-router ;;
+    app-commons)        echo app-commons music-maker poster-maker word-search bible spot-the-difference ;;
     Ai-router|ai-router) echo ai-router ;;
     mcpsample|git-agent|ingest-watcher|spock|mealie-helper|music-maker|poster-maker|word-search|maze-maker|bible|spot-the-difference) echo "$1" ;;
     reranker)           echo reranker ;;

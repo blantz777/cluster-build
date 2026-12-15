@@ -23,8 +23,8 @@ SRC=$HOME_DIR/src
 SERVER=${DEPSCAN_GIT:-ssh://git@synology.blantz.net:2222/ai}
 KEEP=14
 REPOS="cluster-build build-logic mcp-api mcpclient mcpserver frontend-protocols rag-common
-cloud-chat mcpsample Ai-router git-agent ingest-watcher spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference reranker evals"
-PROJECTS=${*:-"mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat mcpsample
+cloud-chat app-commons mcpsample Ai-router git-agent ingest-watcher spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference reranker evals"
+PROJECTS=${*:-"mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat app-commons mcpsample
 ai-router git-agent ingest-watcher spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference"}
 PIP_AUDIT_VERSION=2.9.0
 

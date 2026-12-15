@@ -56,8 +56,8 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
    scored in the latest weekly full run. Otherwise the check fails, survivors listed by method, and
    nothing is published. It takes seconds in the libraries and a minute or two in the big apps
    (longer for a change to a huge class such as git-agent's `AppGenerator`).
-7. If the check passed, the repo is one of the six libraries (mcp-api, mcpclient, mcpserver,
-   rag-common, cloud-chat, frontend-protocols) and the push is to `master`, it runs that library's
+7. If the check passed, the repo is one of the seven libraries (mcp-api, mcpclient, mcpserver,
+   rag-common, cloud-chat, app-commons, frontend-protocols) and the push is to `master`, it runs that library's
    `publishAllPublicationsToForgejoRepository`, which publishes its `-SNAPSHOT` to
    `http://synology.blantz.net:3000/api/packages/ai/maven` with the credentials in
    `~/.gradle/gradle.properties`. A failed publish fails the job. Pull requests and other branches
