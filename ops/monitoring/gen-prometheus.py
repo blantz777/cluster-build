@@ -32,6 +32,7 @@ SERVICES = [
     ("word-search", "word-search", "/actuator/health"),
     ("maze-maker", "maze-maker", "/actuator/health"),
     ("bible", "bible", "/actuator/health"),
+    ("spot-the-difference", "spot-the-difference", "/actuator/health"),
     ("ingest-watcher", "ingest", "/actuator/health"),
     ("reranker", "reranker", "/health"),
     ("whisper", "whisper", "/docs"),
@@ -51,6 +52,7 @@ METRICS = [
     ("word-search", "word-search"),
     ("maze-maker", "maze-maker"),
     ("bible", "bible"),
+    ("spot-the-difference", "spot-the-difference"),
 ]
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
