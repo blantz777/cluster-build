@@ -1,7 +1,8 @@
 # Container hosts: the apps as Docker images on the two Linux Minis
 
-Status: plan, written 2026-12-15. Phase 0 is decided and phase 1 is done on both hosts except
-step 5 (2026-12-16). Nothing else is built.
+Status: plan, written 2026-12-15. Phase 0 is decided and phase 1 is done on both hosts
+(2026-12-16), bar two loose ends listed at the head of phase 2. Phase 2 is next; nothing else is
+built.
 
 ## What it does
 
@@ -62,7 +63,9 @@ any prebuilt image that might (Qdrant, if it ever moves here).
 
 On each Mini. Commands are from memory of Fedora and of this model; check each as you go.
 
-Steps 1 to 4 and 6 are done on both hosts (2026-12-16, by the user). Step 5 is open.
+All six steps are done on both hosts (2026-12-16, by the user). Two loose ends turned up when
+`mini1` was looked at afterwards, and are the first things in phase 2: defiant's key is not
+accepted on `mini2`, and `mini1`'s address has the prefix `/32`.
 
 1. **Updates and SSH.** Done.
    ```bash
@@ -102,7 +105,7 @@ Steps 1 to 4 and 6 are done on both hosts (2026-12-16, by the user). Step 5 is o
    ```
    `sudo systemctl enable --now power-on-after-loss`, then test it: shut down, pull the power
    cord for a minute, plug it back in. The host must boot without a key press.
-5. **The clock and unattended security updates.** Open. Two parts, on each host.
+5. **The clock and unattended security updates.** Done. Two parts, on each host.
 
    **The clock.** `chronyd` is on by default on Fedora; confirm it rather than assume it, since
    certificates, log times and the apps' daily jobs (the verse and the puzzle of the day) depend
@@ -180,36 +183,296 @@ by itself after the power test.
 
 ## Phase 2: Docker, SELinux, firewalld
 
-### Docker (the standard engine, not Podman)
+Rewritten 2026-12-16 as steps, after a read-only look at `mini1` over ssh. Do the steps in this
+order on one host, finish it, then do the other.
 
-Fedora ships Podman. Install Docker's own packages from Docker's repository and use only that.
+### What was found on `mini1` (2026-12-16)
+
+| Thing | Found | What it means here |
+|---|---|---|
+| SELinux | `Disabled` in `/etc/selinux/config` (no `selinux=0` on the kernel line) | It has to be switched on with a relabel, in two stages (steps 1 and 7) |
+| firewalld | Installed, not running, not enabled | Every listening port is open to the LAN today (step 5) |
+| Docker | Fedora's own build, `moby-engine` 29.10.1, running; no `docker compose`; no `/etc/docker` | To be replaced by Docker's packages (step 3). `docker-ce.repo` is already in place there |
+| Old containers | `searxng`, `prometheus`, `tei-reranker`, stopped 5 months ago, with their images, 3 networks and 8 volumes | Clear out if nothing in them is wanted (step 2) |
+| Address | `10.0.1.252/32` on `Wired connection 2`, gateway 10.0.0.1 | The prefix should be `/23` (before you start, below) |
+| Accounts | `brian` uid 1000 (in the `docker` group), `ai` uid 1001, `/srv/ai` owned by `ai` | As planned |
+| node exporter | `node_exporter.service` already listening on 9100 | Phase 5 only has to scrape it |
+| Other listeners | 5355 (name lookup), 631 on loopback (printing), 33025 and 41311 (not identified) | Closed by step 5; step 6 switches off what a server doesn't need |
+| Disk | btrfs, 41 GB of 1.1 TB used | Docker's `overlayfs` storage works on it as it is |
+
+`mini2` was not looked at: it refused defiant's key for `brian`. Run the "look first" block on it
+before assuming it matches.
+
+### Before you start
+
+1. **Add defiant's ssh key to `mini2`.** `mini1` accepts it; `mini2` does not yet
+   (`ssh -o BatchMode=yes brian@10.0.1.253 true` from defiant says "Permission denied"). The key
+   is `~/.ssh/id_ed25519.pub` on defiant, the one that ends `brian@defiant.blantz.net`.
+
+   If `mini2` still takes a password over ssh, from defiant:
+   ```bash
+   ssh-copy-id -i ~/.ssh/id_ed25519.pub brian@10.0.1.253
+   ```
+   If password logins are already off there, show the key on defiant
+   (`cat ~/.ssh/id_ed25519.pub`, one line) and, at `mini2`'s console or from a machine that can
+   log in, as `brian`:
+   ```bash
+   mkdir -p ~/.ssh && chmod 700 ~/.ssh
+   nano ~/.ssh/authorized_keys          # paste the line at the end, save
+   chmod 600 ~/.ssh/authorized_keys
+   ```
+   Check from defiant; it must print `mini2`'s name without asking for anything:
+   ```bash
+   ssh -o BatchMode=yes brian@10.0.1.253 hostname
+   ```
+   Then, if not done yet, turn password logins off as in phase 1's step 1. The deploy (phase 5)
+   will log in as `ai`; its key is added the same way when that phase starts.
+2. **The address prefix.** `/32` means "no neighbours": the host sends everything, even to the
+   machine beside it, by way of the router. It works, but it is not what the home network is
+   (10.0.0.x and 10.0.1.x together are `10.0.0.0/23`). On each host, with its own address:
+   ```bash
+   nmcli -t -f NAME,DEVICE con show --active          # the wired connection's name
+   sudo nmcli con mod "Wired connection 2" ipv4.addresses 10.0.1.252/23
+   sudo nmcli con up "Wired connection 2"             # an ssh session may pause for a second
+   ip -br addr show enp1s0f0                          # now 10.0.1.252/23
+   ip route                                           # a line "10.0.0.0/23 dev enp1s0f0 ..."
+   ```
+3. **Look first** (on `mini2`, and again on `mini1` if time has passed):
+   ```bash
+   getenforce; grep '^SELINUX=' /etc/selinux/config; cat /proc/cmdline
+   systemctl is-enabled firewalld docker; systemctl is-active firewalld docker
+   rpm -qa | grep -i -e docker -e moby -e containerd -e runc -e podman | sort
+   docker ps -a; docker volume ls; ls /etc/yum.repos.d/
+   ```
+4. **Have a screen and keyboard within reach.** Steps 1, 5 and 7 can each lock ssh out if they go
+   wrong, and the fix is then typed at the console. Keep one ssh session open while you test a
+   second.
+
+### Step 1: SELinux from disabled to permissive
+
+A system that has run with SELinux disabled has files with no labels, so it can't go straight to
+enforcing: it would refuse logins. Permissive first: everything is allowed, and what enforcing
+would refuse is logged.
 
 ```bash
-sudo dnf -y remove podman-docker 2>/dev/null       # the Podman shim that answers to "docker"
-sudo dnf -y install dnf-plugins-core
-sudo dnf config-manager addrepo --from-repofile=https://download.docker.com/linux/fedora/docker-ce.repo
-sudo dnf -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-sudo systemctl enable --now docker
-sudo docker run --rm hello-world
+sudo dnf -y install selinux-policy-targeted policycoreutils policycoreutils-python-utils container-selinux
+sudo sed -i 's/^SELINUX=.*/SELINUX=permissive/' /etc/selinux/config
+grep '^SELINUX=' /etc/selinux/config        # SELINUX=permissive
+sudo fixfiles -F onboot                     # asks for every file to be labelled at the next boot
+sudo reboot
 ```
 
-- Check first that Docker's repository has packages for Fedora 44; if it lags a new release,
-  point the repo file at the previous release until it catches up.
-- `sudo usermod -aG docker ai` lets `ai` run Docker without sudo. Membership of that group is as
-  good as root on the host, so only the deploy account gets it.
-- `/etc/docker/daemon.json`, then `sudo systemctl restart docker`:
-  ```json
-  {
-    "selinux-enabled": true,
-    "log-driver": "json-file",
-    "log-opts": { "max-size": "20m", "max-file": "5" },
-    "live-restore": true
-  }
-  ```
-  `selinux-enabled` confines each container with SELinux (off by default in Docker's own
-  packages); the log options stop a chatty app filling the disk.
+The next boot labels every file and then restarts once more by itself. With 41 GB on an SSD expect
+several minutes with no ssh; don't cut the power. Then:
 
-### SELinux (stays enforcing)
+```bash
+getenforce                                  # Permissive
+sudo ausearch -m avc -ts boot | tail -40    # what enforcing would have refused since boot
+```
+
+`<no matches>` is the good answer. Stay permissive through steps 2 to 6: anything Docker or the
+firewall would be refused shows up in that log while nothing is broken yet.
+
+### Step 2: clear out the old containers (only if nothing in them is wanted)
+
+On `mini1` these are `searxng`, `prometheus` and `tei-reranker`, last run 5 months ago; mini3 runs
+SearXNG and Prometheus now. Look, then delete. The last two commands cannot be undone: the volumes
+hold the old Prometheus data and the downloaded reranker model.
+
+```bash
+docker ps -a
+docker volume ls
+docker rm searxng prometheus tei-reranker
+docker network prune            # the three leftover networks
+docker image prune -a           # every image no container uses
+docker volume prune -a          # every volume no container uses
+```
+
+Docker's data folder, `/var/lib/docker`, stays through step 3, so whatever you keep is still there
+afterwards.
+
+### Step 3: Docker's own packages in place of Fedora's
+
+Fedora ships Podman, and its own build of Docker (`moby-engine`), which is what `mini1` runs. The
+two builds can't be installed together, which is why `dnf install docker-ce` complains until
+Fedora's is removed. Decided 2026-12-16: Docker's own packages, as first planned. The cost is
+that the automatic security updates don't cover them (phase 1, step 5), so Docker is upgraded by
+hand.
+
+```bash
+sudo systemctl disable --now docker.service docker.socket containerd.service
+sudo dnf remove 'moby-*' docker-cli docker-buildx containerd runc podman-docker
+```
+
+Read the list `dnf` shows before answering yes: it should name only those packages (packages not
+installed are skipped). If it wants to take `container-selinux` or anything else with it, say no
+and look again.
+
+The repository (already there on `mini1`; `ls /etc/yum.repos.d/docker-ce.repo`), then the packages:
+
+```bash
+sudo dnf config-manager addrepo --from-repofile https://download.docker.com/linux/fedora/docker-ce.repo
+sudo dnf install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+
+`dnf` asks to accept Docker's signing key. Accept only if the fingerprint it shows is
+`060A 61C5 1B55 8A7F 742B 77AA C52F EB6B 621E 9F35` (from Docker's install page for Fedora, which
+lists Fedora 44 as supported; read 2026-12-16).
+
+```bash
+sudo systemctl enable --now docker
+sudo docker run --rm hello-world       # "Hello from Docker!"
+docker version                         # Client and Server, both "Docker Engine - Community"
+docker compose version                 # v2 or later
+```
+
+If the service won't start and `journalctl -u docker` says `failed to find iptables`:
+`sudo alternatives --set iptables /usr/bin/iptables-nft`, then `sudo systemctl restart docker`.
+
+### Step 4: Docker's settings and who may use it
+
+```bash
+sudo mkdir -p /etc/docker
+sudo tee /etc/docker/daemon.json >/dev/null <<'EOF'
+{
+  "selinux-enabled": true,
+  "log-driver": "json-file",
+  "log-opts": { "max-size": "20m", "max-file": "5" },
+  "live-restore": true
+}
+EOF
+sudo systemctl restart docker
+docker info --format '{{.SecurityOptions}}'     # the list must include name=selinux
+sudo usermod -aG docker ai
+```
+
+- `selinux-enabled` confines each container with SELinux (off by default in Docker's packages).
+  It needs step 1 done first: with SELinux disabled on the host there is nothing to confine with.
+- The log options stop a chatty app filling the disk. `live-restore` keeps containers running
+  while the Docker service itself restarts, as it does when its package is upgraded.
+- Membership of the `docker` group is as good as root on the host. `ai` gets it because the
+  deploy logs in as `ai`. `brian` is already in it on `mini1`; take that out
+  (`sudo gpasswd -d brian docker`) if you'd rather type `sudo docker`.
+- A new group shows only in a new login: `sudo -iu ai docker ps` must list (nothing) without an
+  error.
+
+### Step 5: the firewall
+
+firewalld is installed but off, so nothing is filtered today. Set it up before starting it, so ssh
+is never shut out, and use the plain `public` zone, which is on every Fedora and opens only ssh
+and the DHCPv6 client.
+
+```bash
+sudo firewall-offline-cmd --set-default-zone=public
+sudo firewall-offline-cmd --zone=public --add-service=ssh        # "already enabled" is fine
+sudo systemctl enable --now firewalld
+sudo systemctl restart docker          # Docker adds its own zone once firewalld is running
+sudo firewall-cmd --get-default-zone   # public
+sudo firewall-cmd --list-all           # services: dhcpv6-client ssh (mdns too, see below)
+```
+
+Now, **from defiant, open a second ssh session** to the host before closing the first. If it
+doesn't connect, type `sudo systemctl stop firewalld` in the session you still have (or at the
+console) and look at `--list-all` again.
+
+Remove what a server doesn't offer, and add one rule per app port, for the home network only:
+
+```bash
+sudo firewall-cmd --permanent --zone=public --remove-service=mdns --remove-service=samba-client 2>/dev/null
+
+# mini1 (the public apps): music 8085, posters 8087, word search 8089, mazes 8092, spot 8094, trivia 8098
+for p in 8085 8087 8089 8092 8094 8098; do
+  sudo firewall-cmd --permanent --zone=public \
+    --add-rich-rule="rule family=ipv4 source address=10.0.0.0/23 port port=$p protocol=tcp accept"
+done
+
+# mini2 (the internal apps): mealie-helper 8084, bible 8093
+for p in 8084 8093; do
+  sudo firewall-cmd --permanent --zone=public \
+    --add-rich-rule="rule family=ipv4 source address=10.0.0.0/23 port port=$p protocol=tcp accept"
+done
+
+# both hosts: the node exporter, for Prometheus on mini3 only
+sudo firewall-cmd --permanent --zone=public \
+  --add-rich-rule='rule family=ipv4 source address=10.0.1.248/32 port port=9100 protocol=tcp accept'
+
+sudo firewall-cmd --reload
+sudo firewall-cmd --list-all
+```
+
+Why the design is this way:
+
+- **A port Docker publishes (`ports:` / `-p`) is opened by Docker's own rules and is not filtered
+  by firewalld's zones.** A firewalld rule that seems to close it does nothing. With firewalld
+  running, Docker makes a zone of its own, `docker`, for its bridge networks.
+- So the apps run with host networking (`network_mode: host`): each listens on its own port on
+  the host, as it does on defiant, and Docker makes no rules for such a container, so firewalld
+  decides who reaches it. The ports don't clash (8084, 8085, 8087, 8089, 8092, 8093, 8094, 8098),
+  and the apps see the caller's real address, which `AddressLimiter` counts by.
+- `www.blantz.net`'s Apache is on the same home network, so the rules above already let it reach
+  the public apps' ports; it needs none of its own.
+
+Check from defiant, not from the host itself. Nothing listens on the app ports yet, so borrow one
+for a minute. On the host:
+
+```bash
+python3 -m http.server 8092        # mini1; use 8093 on mini2. Stop it with Ctrl-C afterwards
+```
+
+and from defiant (`/usr/bin/nc`):
+
+```bash
+nc -vz -w 3 10.0.1.252 22          # succeeds
+nc -vz -w 3 10.0.1.252 8092        # succeeds while the test server runs
+nc -vz -w 3 10.0.1.252 5355        # must time out: no rule
+nc -vz -w 3 10.0.1.252 9100        # must time out from defiant (only mini3 may)
+```
+
+Later, optional: limit what `mini1` may call (the router's :8080, Whisper's :9000, Qdrant's :6333
+and nothing else on the LAN) with a firewalld policy for outgoing traffic. That is what turns
+"nothing else on the host" into "can't reach anything else either".
+
+### Step 6: switch off what a server doesn't need (optional)
+
+Left over from the desktop install on `mini1`: printing, network discovery, Bluetooth, the modem
+manager. The firewall already hides them; this frees a little memory and shortens the list of
+things that can go wrong.
+
+```bash
+sudo systemctl disable --now cups.service cups.socket cups.path avahi-daemon.service avahi-daemon.socket bluetooth.service ModemManager.service
+sudo ss -tlnp                      # what still listens, and which program
+```
+
+Use that last command to put names to ports 33025 and 41311 on `mini1`.
+
+### Step 7: SELinux to enforcing
+
+After steps 2 to 6 have run in permissive:
+
+```bash
+sudo ausearch -m avc -ts boot | tail -40
+```
+
+Read what is there. A refusal for `sshd`, `dockerd`, `containerd` or `node_exporter` has to be
+understood first (a program installed outside the usual folders, such as a node exporter run from
+a home folder, is the likely one; `sudo restorecon -Rv <its folder>` or moving it to
+`/usr/local/bin` usually settles it). With nothing worrying left:
+
+```bash
+sudo setenforce 1                  # enforcing now, until the next boot
+getenforce                         # Enforcing
+```
+
+From defiant, open a new ssh session, run `sudo docker run --rm hello-world`, and check
+`systemctl is-active node_exporter docker firewalld`. If ssh is refused, `sudo setenforce 0` in the
+session you kept puts it back. When all of that works, make it permanent and prove it over a boot:
+
+```bash
+sudo sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
+sudo reboot
+```
+
+### SELinux rules for later phases
 
 - A container can only read or write a host folder that carries a container label. Mount every
   host folder with `:Z` (one container owns it) or `:z` (several share it), and `:ro` where the
@@ -222,46 +485,21 @@ sudo docker run --rm hello-world
 - Only ever label folders under `/srv/ai`. `:Z` on a home folder or a system folder relabels it
   and breaks logins or services.
 - When something is refused with "permission denied" though the file modes look right, it is
-  SELinux. Look, don't switch it off:
-  ```bash
-  sudo ausearch -m avc -ts recent
-  ```
-- `getenforce` must say `Enforcing` when the phase is done.
+  SELinux. Look, don't switch it off: `sudo ausearch -m avc -ts recent`.
 
-### firewalld
+### Done when
 
-One thing decides the design: **a port Docker publishes (`ports:` / `-p`) is opened by Docker's
-own rules and is not filtered by firewalld's zones.** A firewalld rule that seems to close it
-does nothing.
-
-So the apps run with host networking (`network_mode: host`): each listens on its own port on the
-host, as it does on defiant, and firewalld decides who reaches it. The ports don't clash
-(8084, 8085, 8087, 8089, 8092, 8093, 8094, 8098), and the apps see the caller's real address, which
-`AddressLimiter` counts by.
+On each host, after its last reboot:
 
 ```bash
-sudo firewall-cmd --get-default-zone                 # FedoraWorkstation or FedoraServer
-sudo firewall-cmd --permanent --remove-service=mdns --remove-service=samba-client 2>/dev/null
-sudo firewall-cmd --permanent --add-service=ssh
-# each app port, from the home network only (10.0.0.x and 10.0.1.x):
-sudo firewall-cmd --permanent --add-rich-rule='rule family=ipv4 source address=10.0.0.0/23 port port=8085 protocol=tcp accept'
-sudo firewall-cmd --reload
-sudo firewall-cmd --list-all
+getenforce                                        # Enforcing
+sudo firewall-cmd --state                         # running
+docker info --format '{{.SecurityOptions}}'       # includes name=selinux
+sudo -iu ai docker run --rm hello-world           # "Hello from Docker!"
+docker compose version
 ```
 
-- The Workstation zone opens ports 1025-65535 by default. Remove that
-  (`--remove-port=1025-65535/tcp --remove-port=1025-65535/udp`) or switch the default zone to
-  `FedoraServer`/`public`, or the rich rules mean nothing.
-- One rich rule per app port per host; also `9100/tcp` for the node exporter (from mini3,
-  10.0.1.248, only).
-- Check from another machine, not from the host itself: `nc -vz mini1 8085` from defiant must
-  connect; a port with no rule must not.
-- Later, optional: limit what `mini1` may call (the router's :8080, Whisper's :9000, Qdrant's
-  :6333 and nothing else on the LAN) with a firewalld policy for outgoing traffic. That is what
-  turns "nothing else on the host" into "can't reach anything else either".
-
-Done when: `hello-world` runs, SELinux is enforcing, and only SSH and the listed app ports answer
-from defiant.
+and from defiant only ssh and the ports with a rule answer.
 
 ## Phase 3: the registry
 
@@ -427,9 +665,9 @@ week.
 
 ## Not checked while writing this
 
-- That Docker's repository has Fedora 44 packages, and the exact `dnf` syntax on that release.
 - The `setpci` register for this exact Mini; `lspci` and the power test in phase 1 decide.
-- The Minis' default firewalld zone and what it opens.
+- `mini2`'s state (SELinux, firewalld, Docker): only `mini1` was looked at.
+- Phase 2's commands were written from `mini1`'s state and Docker's pages; none has been run.
 - That every router endpoint the public apps call answers hosts other than defiant.
 - Qdrant's memory use, and whether a read-only key is set on the NAS.
 - Memory per app in a container (the limits in the compose files are to be measured, not guessed).
