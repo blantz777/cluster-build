@@ -7,17 +7,21 @@
 # No request is lost: the worker removes a repo's file *before* refreshing it, so a push during the
 # refresh creates it again and the repo is refreshed once more on the next loop; a repo queued several
 # times while waiting is one file, refreshed once. A refresh that fails is logged (.ua FAILED); the
-# next push queues it again. One worker at a time: a lock directory holding the worker's pid; a lock
+# next push queues it again. A refresh Claude Code refused at its usage limit (.ua waiting) is tried
+# again without a push: the repo's file goes to $LATER, and a later start of this worker (every 5
+# minutes) moves it back to the queue once it is $RETRY_MINUTES old. One worker at a time: a lock directory holding the worker's pid; a lock
 # whose process is gone (a crash, a reboot) is taken over.
 #
 # Each repo has its own copy here ($UA_ROOT/<repo>, on origin/master), never CI's copy, which the
 # next check may be switching commits in. The result goes to ~/ai-env/ci/results.log like the
-# checks' lines: .ua ok / skipped / needs /understand --full / FAILED.
+# checks' lines: .ua ok / skipped / needs /understand --full / waiting (usage limit) / FAILED.
 set -uo pipefail
 
 CI_DIR=${CI_DIR:-$HOME/ai-env/ci}
 QUEUE=${UA_QUEUE:-$CI_DIR/ua-queue.d}
 UA_ROOT=${UA_ROOT:-$CI_DIR/ua}
+LATER=${UA_LATER:-$CI_DIR/ua-later.d}
+RETRY_MINUTES=${UA_RETRY_MINUTES:-30}
 LOCK=$CI_DIR/ua-worker.lock
 SERVER=${CI_GIT_SERVER:-ssh://git@synology.blantz.net:2222/ai}
 UPDATE=${UA_UPDATE:-$(cd "$(dirname "$0")" && pwd)/ua-update.sh}
@@ -25,7 +29,7 @@ UPDATE=${UA_UPDATE:-$(cd "$(dirname "$0")" && pwd)/ua-update.sh}
 export PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
 export GIT_TERMINAL_PROMPT=0
 
-mkdir -p "$CI_DIR" "$UA_ROOT" "$QUEUE"
+mkdir -p "$CI_DIR" "$UA_ROOT" "$QUEUE" "$LATER"
 
 # The old single-file queue (before 2026-11-15 evening): move its entries over.
 if [[ -s $CI_DIR/ua-queue ]]; then
@@ -42,6 +46,9 @@ if ! mkdir "$LOCK" 2>/dev/null; then
 fi
 echo $$ > "$LOCK/pid"
 trap 'rm -rf "$LOCK"' EXIT
+
+# Refreshes the usage limit refused long enough ago are due again.
+find "$LATER" -type f -mmin "+$((RETRY_MINUTES - 1))" -exec mv {} "$QUEUE"/ \;
 
 while :; do
   repos=$(ls -1 "$QUEUE" 2>/dev/null)
@@ -64,7 +71,16 @@ while :; do
     commit=$(git -C "$d" rev-parse --short HEAD)
     start=$(date +%s)
     CI_ROOT=$UA_ROOT "$UPDATE" "$repo"
-    case $? in 0) ua=".ua ok" ;; 3) ua=".ua skipped" ;; 4) ua=".ua needs /understand --full" ;; *) ua=".ua FAILED" ;; esac
+    case $? in
+      0) ua=".ua ok" ;;
+      3) ua=".ua skipped" ;;
+      4) ua=".ua needs /understand --full" ;;
+      5)
+        ua=".ua waiting (usage limit)"
+        touch "$LATER/$repo"
+        ;;
+      *) ua=".ua FAILED" ;;
+    esac
     printf '%s\t%s\t%s\t%s\t%ss\n' "$(date '+%F %T')" "$repo" "$commit" "$ua" \
       "$(($(date +%s) - start))" >> "$CI_DIR/results.log"
   done

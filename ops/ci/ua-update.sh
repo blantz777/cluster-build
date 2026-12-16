@@ -12,7 +12,8 @@
 # code search and Claude read it. A graph in ~/git/ai/<repo>/.ua analysed more recently than the
 # clone's (a /understand you ran by hand) replaces the clone's first. Claude's output goes to
 # $CI_ROOT/../ua-logs/<repo>.log (~/ai-env/ci/ua-logs/<repo>.log).
-# Exit 0: up to date or updated; 3: skipped (no graph, no token, no plugin); 4: the plugin wants a
+# Exit 0: up to date or updated; 3: skipped (no graph, no token, no plugin); 5: Claude Code refused
+# the run at its usage limit (the worker tries again later); 4: the plugin wants a
 # full rebuild (/understand --full in ~/git/ai/<repo>); 1: the update failed.
 # Needs a Claude Code token for headless use: `claude setup-token`, saved (mode 600) as
 # ~/.config/claude/ci-oauth-token. Without it the update is skipped.
@@ -28,10 +29,10 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 log() { echo "ua-update: $repo: $*"; }
 
 # Each run's outcome, for node exporter's textfile collector (cluster-build#25):
-# ua_update_*{repo, outcome}, outcome ok (0), skipped (3), full-needed (4) or failed (other), so
+# ua_update_*{repo, outcome}, outcome ok (0), skipped (3), full-needed (4), limit (5) or failed (other), so
 # Grafana alerts when a repo's graph stops updating (Ai-router's and git-agent's went stale for
 # weeks behind "run /understand --full" log lines).
-outcome_of() { case $1 in 0) echo ok ;; 3) echo skipped ;; 4) echo full-needed ;; *) echo failed ;; esac; }
+outcome_of() { case $1 in 0) echo ok ;; 3) echo skipped ;; 4) echo full-needed ;; 5) echo limit ;; *) echo failed ;; esac; }
 # shellcheck disable=SC2154 # rc_ is set inside the trap itself
 trap 'rc_=$?; python3 "$HERE/../monitoring/textfile_event.py" ua_update "repo=$repo" "$(outcome_of "$rc_")" >/dev/null 2>&1 || true' EXIT
 
@@ -237,6 +238,13 @@ fi
 if [[ $(plan_action) == FULL_UPDATE ]]; then
   log "too much changed for an incremental update; run /understand --full in ~/git/ai/$repo (the next green push picks it up)"
   exit 4
+fi
+# Claude Code refuses a run at the account's usage limit ("You've hit your monthly spend limit",
+# "your 5-hour limit resets 4:40pm") in a second or two. That is no fault of the graph: on
+# 2026-12-15 it reported four repos as failed and raised three alerts that cleared themselves.
+if [[ $rc -ne 0 ]] && grep -qiE "hit your .*limit|limit resets|usage limit" "$OUT"; then
+  log "Claude Code is at its usage limit ($(grep -iE -m1 'limit' "$OUT" | cut -c1-120)); ~/git/ai/$repo/.ua left as it was, to be tried again"
+  exit 5
 fi
 log "update FAILED (claude rc=$rc, graph at ${now:0:7}, want ${head:0:7}); ~/git/ai/$repo/.ua left as it was"
 exit 1

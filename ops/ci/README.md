@@ -82,7 +82,8 @@ during it queues it again, and no request is lost), in its own copy `~/ai-env/ci
 graph to `~/git/ai/<repo>/.ua`, where code search and Claude read it. A push that changes no source
 file only moves the graph's commit. Result lines: `.ua ok`, `.ua skipped` (no graph or starting
 commit, no token), `.ua needs /understand --full` (so much changed that the plugin won't update
-incrementally) or `.ua FAILED`; Claude's output is in `~/ai-env/ci/ua-logs/<repo>.log`, the worker's
+incrementally), `.ua waiting (usage limit)` (Claude Code refused the run at the account's usage
+limit; the worker tries the repo again 30 minutes later, and again until it runs) or `.ua FAILED`; Claude's output is in `~/ai-env/ci/ua-logs/<repo>.log`, the worker's
 own in `~/ai-env/ci/ua-worker.log`. For a full rebuild, run `/understand --full` in
 `~/git/ai/<repo>`: a graph there analysed more recently than the worker's copy replaces it on the
 next refresh. It needs a long-lived Claude Code token (the runner has no login session): `claude
@@ -96,7 +97,7 @@ Claude Code with `--add-dir`; when that version isn't installed or built it runs
 (`pnpm install --frozen-lockfile` and the core's build, with Node 22: corepack's pnpm fails under
 Node 26; `claude plugin update` installs the source only) and checks its structure extraction runs.
 Each run's outcome goes to node exporter's textfile collector as `ua_update_*{repo, outcome}` (ok,
-skipped, full-needed, failed), and Grafana's "Code graph not updating" alert fires when a repo's
+skipped, full-needed, limit, failed), and Grafana's "Code graph not updating" alert fires when a repo's
 latest update needed a full rebuild or failed for an hour (Ai-router's and git-agent's graphs went
 stale for weeks unnoticed before).
 
