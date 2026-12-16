@@ -6,7 +6,7 @@
 set -euo pipefail
 
 QDRANT="${QDRANT_URL:-http://10.0.0.254:6333}"
-COLLECTION="${COLLECTION:-documents_v3}"
+COLLECTION="${COLLECTION:-documents_v4}"
 DEST="${DEST:-$HOME/ai-env/qdrant-backups/$COLLECTION}"
 KEEP="${KEEP:-3}"
 KEY_FILE="${KEY_FILE:-$HOME/.config/qdrant/api-key}"
