@@ -71,6 +71,14 @@ def test_verdict():
     assert not ok
 
 
+def test_nothing_to_mutate():
+    said = "PIT >> WARNING : No mutations found. This probably means there is an issue"
+    assert gate.nothing_to_mutate(0, False, said)
+    assert not gate.nothing_to_mutate(1, False, said)  # PIT itself failed
+    assert not gate.nothing_to_mutate(0, True, said)  # there is a report to judge
+    assert not gate.nothing_to_mutate(0, False, "BUILD SUCCESSFUL")  # no report, no reason
+
+
 def test_survivor_list_is_capped():
     ms = [m("SURVIVED", line=i) for i in range(gate.SHOWN + 5)]
     lines = gate.survivor_lines(ms)

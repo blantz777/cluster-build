@@ -127,6 +127,12 @@ def git(repo_dir, *args):
                           check=True).stdout
 
 
+def nothing_to_mutate(returncode, has_report, output):
+    """PIT ended well without a report because the classes hold no code to mutate (a constants
+    holder such as rag-common's RagContract): that is a pass, not a run that didn't finish."""
+    return returncode == 0 and not has_report and "No mutations found" in output
+
+
 def changed(repo, repo_dir, base, commit):
     repo_dir = Path(repo_dir)
     base = git(repo_dir, "rev-parse", "--verify", "--end-of-options", base).strip()
@@ -154,6 +160,10 @@ def changed(repo, repo_dir, base, commit):
         git(repo_dir, "checkout", "-q", "--force", "--detach", commit)
         git(repo_dir, "clean", "-q", "-fd")
     xml_path = reports / "mutations.xml"
+    if nothing_to_mutate(run.returncode, xml_path.is_file(), run.stdout + run.stderr):
+        print(f"mutation gate {repo}: pass, the changed class(es) have nothing to mutate "
+              "(constants only)")
+        return 0
     if run.returncode != 0 or not xml_path.is_file():
         print((run.stdout + run.stderr)[-4000:])
         why = "timed out" if run.returncode in (124, 137) else f"rc={run.returncode}"
