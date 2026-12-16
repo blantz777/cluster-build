@@ -1,6 +1,7 @@
 # Container hosts: the apps as Docker images on the two Linux Minis
 
-Status: plan, written 2026-12-15. Nothing is built. Start it once the apps are stable.
+Status: plan, written 2026-12-15. Phase 0 is decided and phase 1 is done on both hosts except
+step 5 (2026-12-16). Nothing else is built.
 
 ## What it does
 
@@ -14,15 +15,24 @@ Qdrant stays on the NAS for now (phase 9 looks at it again).
 
 ## The hosts
 
-Two identical Mac Minis, model A1347 (late 2012): quad-core i7 2.3 GHz (one may be faster), 16 GB,
-1 TB SSD, 8 GB swap, Fedora 44 on Linux 7.0, with a desktop today. Called `dock1` and `dock2` here;
-`mini3` is taken (the 2018 Mini that runs ingest-watcher). Choose the real names and fixed addresses
-in phase 1 and replace them in this file.
+Two Mac Minis, model A1347 (late 2012): quad-core i7, 16 GB, 1 TB SSD, 8 GB swap, Fedora 44 on
+Linux 7.0. `mini2` is the faster of the two. (`mini3` is the 2018 Mini that runs ingest-watcher.)
+
+| Host | Address | Speed |
+|---|---|---|
+| `mini1` | 10.0.1.252 | the slower |
+| `mini2` | 10.0.1.253 | the faster |
+
+The roles below follow the plan's first draft: the public apps on `mini1`, the internal apps and
+later monitoring on `mini2`. People wait on the public apps, and Music Maker's slideshow export
+(ffmpeg) is the heaviest CPU work either host will do, so there is a case for swapping the roles
+and giving the public apps the faster host. Decide before phase 6; until an app has moved, a swap
+is only an edit to this file.
 
 | Host | Runs | Why there |
 |---|---|---|
-| `dock1` | music-maker, poster-maker, spot-the-difference, word-search, maze-maker | The apps `www.blantz.net` passes on without a sign-in: a break-in through one lands on a host with no Qdrant, no Forgejo, no router |
-| `dock2` | bible, mealie-helper; later Grafana, Loki, Tempo | Internal apps, and monitoring on an SSD instead of the NAS's disks (cluster-build#41 was those disks stalling) |
+| `mini1` | music-maker, poster-maker, spot-the-difference, word-search, maze-maker, trivia-quiz | The apps `www.blantz.net` passes on without a sign-in: a break-in through one lands on a host with no Qdrant, no Forgejo, no router |
+| `mini2` | bible, mealie-helper; later Grafana, Loki, Tempo | Internal apps, and monitoring on an SSD instead of the NAS's disks (cluster-build#41 was those disks stalling) |
 | defiant | The router, git-agent, Spock, the reranker, Ollama, stt-serve, `fm serve`, CI | Need the Mac: its GPU, Tart, or Apple's on-device models |
 
 What can't be a container, and why:
@@ -40,37 +50,38 @@ Both Minis are x86-64; defiant is ARM. Every image is built for `linux/amd64` (a
 too, so one can be tried on a Mac). The 2012 i7 has AVX but not AVX2: Java doesn't care, but test
 any prebuilt image that might (Qdrant, if it ever moves here).
 
-## Phase 0: decisions before starting
+## Phase 0: decisions before starting (complete, 2026-12-16)
 
-1. Names and fixed addresses for the two hosts (DHCP reservations in the router, DNS names like
-   the other hosts').
-2. The user the containers' files belong to: one account on both hosts (below: `ai`, uid 1000),
-   with data under `/srv/ai`.
-3. Whether `deploy.sh` keeps its name and learns the new target, or a new `container-deploy.sh`
-   sits beside it until the launchd services are retired (this plan assumes the second).
+1. **Names and fixed addresses:** `mini1` at 10.0.1.252 and `mini2` at 10.0.1.253.
+2. **The user the containers' files belong to:** `ai`, uid 1001, on both hosts, with data under
+   `/srv/ai`.
+3. **The deploy script:** a new `container-deploy.sh` beside `deploy.sh`, which stays as it is
+   until the launchd services are retired.
 
 ## Phase 1: the hosts, headless and self-starting
 
 On each Mini. Commands are from memory of Fedora and of this model; check each as you go.
 
-1. **Updates and SSH.**
+Steps 1 to 4 and 6 are done on both hosts (2026-12-16, by the user). Step 5 is open.
+
+1. **Updates and SSH.** Done.
    ```bash
    sudo dnf -y upgrade --refresh
    sudo systemctl enable --now sshd
    ```
    Put defiant's public key (the CI runner's user) in `~/.ssh/authorized_keys`, then turn off
    password logins in `/etc/ssh/sshd_config.d/` (`PasswordAuthentication no`).
-2. **Headless.** Boot to text mode, which frees the desktop's memory; no display plug is needed.
+2. **Headless.** Done. Boot to text mode, which frees the desktop's memory; no display plug is needed.
    ```bash
    sudo systemctl set-default multi-user.target
    sudo systemctl isolate multi-user.target
    ```
    `sudo systemctl set-default graphical.target` brings the desktop back.
-3. **Never sleep.**
+3. **Never sleep.** Done.
    ```bash
    sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
    ```
-4. **Power on by itself after a power cut.** A Mac under Linux stays off unless the chipset is
+4. **Power on by itself after a power cut.** Done. A Mac under Linux stays off unless the chipset is
    told otherwise, and the setting is lost when power is, so it is set at every boot. For this
    Intel-chipset Mini the usual setting is the LPC bridge's register `0xa4`:
    ```bash
@@ -91,13 +102,76 @@ On each Mini. Commands are from memory of Fedora and of this model; check each a
    ```
    `sudo systemctl enable --now power-on-after-loss`, then test it: shut down, pull the power
    cord for a minute, plug it back in. The host must boot without a key press.
-5. **The clock and unattended security updates.** `chronyd` is on by default; add
-   `dnf5-plugin-automatic` (security updates only, no automatic reboot) so the hosts don't fall
-   behind between Fedora releases. Fedora releases last about 13 months: plan one major upgrade a
-   year per host, one host at a time.
-6. **The account and the data folder.**
+5. **The clock and unattended security updates.** Open. Two parts, on each host.
+
+   **The clock.** `chronyd` is on by default on Fedora; confirm it rather than assume it, since
+   certificates, log times and the apps' daily jobs (the verse and the puzzle of the day) depend
+   on it.
    ```bash
-   sudo useradd -u 1000 -m ai        # skip if uid 1000 is already your own account
+   timedatectl
+   ```
+   Expect `System clock synchronized: yes`, `NTP service: active`, `RTC in local TZ: no` and the
+   time zone defiant uses, `America/New_York`. To put right whatever differs:
+   ```bash
+   sudo systemctl enable --now chronyd              # NTP service not active
+   sudo timedatectl set-timezone America/New_York   # wrong zone
+   sudo timedatectl set-local-rtc 0                 # RTC in local TZ: yes (left over from macOS)
+   chronyc tracking                                 # "Leap status: Normal", an offset of milliseconds
+   ```
+
+   **Security updates by themselves, never a reboot by itself.** The plugin is dnf5's
+   `automatic` (package `dnf5-plugin-automatic`; if `dnf` doesn't find it, `dnf search automatic`).
+   Its defaults are in `/usr/share/dnf5/dnf5-plugins/automatic.conf`; the host's own settings go
+   in `/etc/dnf/automatic.conf`, which need hold only what differs:
+   ```bash
+   sudo dnf -y install dnf5-plugin-automatic
+   sudo tee /etc/dnf/automatic.conf >/dev/null <<'EOF'
+   [commands]
+   upgrade_type = security
+   download_updates = yes
+   apply_updates = yes
+   reboot = never
+
+   [emitters]
+   emit_via = stdio,motd
+   EOF
+   sudo systemctl enable --now dnf5-automatic.timer
+   ```
+   - `upgrade_type = security`: only updates that carry a security advisory (`default` would
+     take every update).
+   - `apply_updates = yes`: install them; the default only downloads.
+   - `reboot = never`: the default, written out so nobody wonders.
+   - `emit_via = stdio,motd`: the report goes to the journal and to the message shown at login
+     (`/etc/motd.d/dnf5-automatic`).
+
+   Check it:
+   ```bash
+   systemctl list-timers dnf5-automatic.timer    # shows the next run and the unit it starts
+   sudo dnf5 automatic --no-installupdates       # a run by hand that installs nothing
+   journalctl -u dnf5-automatic -n 50            # after the first timed run (unit name as listed above)
+   ```
+
+   What it leaves to you:
+   - **Reboots.** A new kernel, glibc or systemd takes effect only after a restart.
+     `sudo dnf needs-restarting -r` says whether one is due (it exits 1 when it is). Reboot by
+     hand, one host at a time, after `ops/maintenance.py start`, and once the apps have moved, at
+     a quiet hour. Look monthly until phase 5's monitoring can raise it.
+   - **Docker (from phase 2).** Docker's own repository is not known to carry security
+     advisories, so `security` will most likely never upgrade `docker-ce`. Upgrade it by hand at
+     the same sitting as a reboot: `sudo dnf upgrade 'docker-ce*' containerd.io`.
+   - **Fedora releases.** Each lasts about 13 months, so plan one major upgrade a year per host,
+     one host at a time, the internal one first:
+     ```bash
+     sudo dnf upgrade --refresh
+     sudo dnf system-upgrade download --releasever=45
+     sudo dnf5 offline reboot
+     ```
+
+   Done when: `timedatectl` shows the clock synchronized in the right zone, the timer is listed
+   with a next run, and the run by hand ends without an error.
+6. **The account and the data folder.** Done: `ai` is uid 1001 on both hosts.
+   ```bash
+   sudo useradd -u 1001 -m ai
    sudo mkdir -p /srv/ai && sudo chown ai:ai /srv/ai
    ```
 
@@ -162,7 +236,7 @@ does nothing.
 
 So the apps run with host networking (`network_mode: host`): each listens on its own port on the
 host, as it does on defiant, and firewalld decides who reaches it. The ports don't clash
-(8084, 8085, 8087, 8089, 8092, 8093, 8094), and the apps see the caller's real address, which
+(8084, 8085, 8087, 8089, 8092, 8093, 8094, 8098), and the apps see the caller's real address, which
 `AddressLimiter` counts by.
 
 ```bash
@@ -180,9 +254,9 @@ sudo firewall-cmd --list-all
   `FedoraServer`/`public`, or the rich rules mean nothing.
 - One rich rule per app port per host; also `9100/tcp` for the node exporter (from mini3,
   10.0.1.248, only).
-- Check from another machine, not from the host itself: `nc -vz dock1 8085` from defiant must
+- Check from another machine, not from the host itself: `nc -vz mini1 8085` from defiant must
   connect; a port with no rule must not.
-- Later, optional: limit what `dock1` may call (the router's :8080, Whisper's :9000, Qdrant's
+- Later, optional: limit what `mini1` may call (the router's :8080, Whisper's :9000, Qdrant's
   :6333 and nothing else on the LAN) with a firewalld policy for outgoing traffic. That is what
   turns "nothing else on the host" into "can't reach anything else either".
 
@@ -201,7 +275,7 @@ Forgejo's package registry is also a container registry; the `ai` org already us
   `~/.gradle/gradle.properties` beside the Maven one, never in git), one with `read:package` on
   each host:
   ```bash
-  docker login synology.blantz.net:3443        # as ai, on dock1 and dock2
+  docker login synology.blantz.net:3443        # as ai, on mini1 and mini2
   ```
 - Check Forgejo's `ROOT_URL` matches the address clients use; a mismatch shows as a login that
   works and a push that fails.
@@ -218,20 +292,20 @@ Forgejo's package registry is also a container registry; the `ai` org already us
   - base image: a Java 27 runtime (Temurin or Corretto), pinned by digest;
   - platforms `linux/amd64` and `linux/arm64`;
   - tags: the commit's short id, and `latest`;
-  - the container runs as uid 1000, not root; the `appInfo` commit and build time stay in the jar.
+  - the container runs as uid 1001 (the hosts' `ai`), not root; the `appInfo` commit and build time stay in the jar.
 - **Two apps need more than Java.** music-maker calls `ffmpeg`/`ffprobe`; mealie-helper calls
   `ffmpeg` and `yt-dlp`. A small base image `ai/java-media` (the Java runtime plus those tools;
   its Dockerfile in `cluster-build/ops/containers/java-media/`) is built on a Mini, which has
   Docker, and pushed; Jib uses it for those two. yt-dlp ages fast: rebuild that base monthly.
 - **CI.** After a green check on `master`, the workflow runs `jib` for that app (as it publishes a
   library's snapshot today). A pull request never pushes an image.
-- **Pilot: maze-maker.** It calls nothing and keeps nothing. Build it, push it, and on `dock1`:
+- **Pilot: maze-maker.** It calls nothing and keeps nothing. Build it, push it, and on `mini1`:
   ```bash
   docker run --rm --network host synology.blantz.net:3443/ai/maze-maker:latest
   ```
-  then `ops/smoke.sh` against `dock1`.
+  then `ops/smoke.sh` against `mini1`.
 
-Done when: maze-maker's image is in the registry after a push to master and answers on `dock1`.
+Done when: maze-maker's image is in the registry after a push to master and answers on `mini1`.
 
 ## Phase 5: running, deploying, watching, backing up
 
@@ -243,7 +317,7 @@ Done when: maze-maker's image is in the registry after a push to master and answ
 - `/srv/ai/cluster/cluster.properties` (read-only), copied by the deploy as `Ai-router/deploy.sh`
   does for defiant; the app is pointed at it with `cluster.config`.
 - `/srv/ai/secrets/` (read-only, mode 600 files), holding **only what that host's apps need**,
-  pointed at with `cluster.secrets`: `dock1` gets a Qdrant key for word-search, `dock2` one for
+  pointed at with `cluster.secrets`: `mini1` gets a Qdrant key for word-search, `mini2` one for
   bible and `mealie.token`. Use Qdrant's read-only key for both (they only search), so the key on
   the public host can't change a collection. That needs `read_only_api_key` set on the NAS.
 - `/srv/ai/<app>/` for what the app keeps: music-maker's `songs`, `shows`, `makers`;
@@ -266,7 +340,7 @@ so smoke tests, the router's dashboard (`/api/versions`) and Prometheus follow o
   `service` label the alert diagnosis looks up.
 - `ops/monitoring/gen-prometheus.py` reads the apps' new addresses; the dashboards and the
   "Service down" rule get the new hosts; `ops/maintenance.py` learns their names.
-- git-agent's diagnosis prompt gets a line: on `dock1` and `dock2` the services are Docker
+- git-agent's diagnosis prompt gets a line: on `mini1` and `mini2` the services are Docker
   containers (`docker logs <service>`).
 
 ### Backing up
@@ -275,17 +349,18 @@ On defiant, `~/ai-env/<app>` is in Time Machine. On the Minis nothing is, so thi
 a detail: a nightly job copies `/srv/ai` (songs, slideshows, posters, puzzles, makers' keys) to the
 NAS, small files only, and the backup-coverage issue (cluster-build#45) lists it.
 
-## Phase 6: the public apps move to `dock1`
+## Phase 6: the public apps move to `mini1`
 
-One app at a time, maze-maker and word-search first (they keep nothing), then
+One app at a time, maze-maker, trivia-quiz and word-search first (they keep nothing; trivia-quiz's
+questions are files in its jar, and playing calls no other service, so it needs no secret), then
 spot-the-difference, poster-maker, music-maker. For each:
 
-1. Deploy it on `dock1` beside the running one and smoke-test it there.
+1. Deploy it on `mini1` beside the running one and smoke-test it there.
 2. For an app with data: stop the one on defiant, `rsync -a` its `~/ai-env/<app>` folders to
-   `/srv/ai/<app>` on `dock1`, start the container. (Its makers' keys travel with the data, so
+   `/srv/ai/<app>` on `mini1`, start the container. (Its makers' keys travel with the data, so
    people keep their songs and posters.)
 3. Change `cluster.<app>.url`, and Apache's proxy target for its path on `www.blantz.net`
-   (`/music/`, `/posters/`, `/spot/`, `/wordsearch/`, `/mazes/`). That server is yours; it must
+   (`/music/`, `/posters/`, `/spot/`, `/wordsearch/`, `/mazes/`, `/trivia/`). That server is yours; it must
    keep adding `X-Forwarded-For`, which is how the apps tell a visitor from the home network.
 4. Check from outside and from the LAN, including one thing only a maker may do.
 5. Remove the launchd daemon on defiant and its `~/ai-env/<app>` after a week.
@@ -294,7 +369,7 @@ These apps call the router (`/v1/images/art`, `/v1/audio/music`, chat) and Whisp
 which works from any host. Check before the move that none of the router endpoints they use
 answers defiant only (`/api/code/search` does; the apps don't use it).
 
-## Phase 7: the reranker opens to `dock2`, then bible moves
+## Phase 7: the reranker opens to `mini2`, then bible moves
 
 bible gets a question's vector from the reranker's `/embed`, and the reranker listens on defiant's
 loopback only (`--host 127.0.0.1` in `com.lantz.reranker.plist`; reranker#1 closed it because it
@@ -302,17 +377,17 @@ has no authentication). Moving bible off defiant means opening that, on purpose 
 
 1. **A key in the reranker.** It refuses a request from another machine without
    `Authorization: Bearer <key>` (the key in `~/.config/ai-secrets/reranker.api-key` on defiant
-   and in `dock2`'s secrets); loopback callers, the router, need none. With tests, under the 95%
+   and in `mini2`'s secrets); loopback callers, the router, need none. With tests, under the 95%
    gate.
 2. **Listen on the LAN.** `--host 0.0.0.0` (or defiant's own address) in the plist template,
    `reranker/deploy.sh`.
-3. **Only `dock2` may connect.** A `pf` rule on defiant passing port 8090 from `dock2`'s address
+3. **Only `mini2` may connect.** A `pf` rule on defiant passing port 8090 from `mini2`'s address
    and blocking it from every other; the key is the second lock, the rule the first.
 4. **bible sends the key** (`bible.embed-key=${reranker.api-key}`) and its
    `cluster.reranker.url` becomes defiant's address for callers off defiant. The router keeps
    `localhost`. That is two values for one key in `cluster.properties`: add
    `cluster.reranker.lan-url` instead of changing the one the router reads.
-5. Check from `dock2`: `/embed` answers with the key, refuses without; from `dock1` it doesn't
+5. Check from `mini2`: `/embed` answers with the key, refuses without; from `mini1` it doesn't
    connect at all.
 6. Move bible as in phase 6 (no data to copy), then mealie-helper (it needs the `java-media`
    image and `mealie.token`).
@@ -322,16 +397,16 @@ The alternative, if this feels like too much for one app: leave bible on defiant
 A slow embed makes bible's search slow: the reranker shares the GPU with the models, as now. No
 change there.
 
-## Phase 8: monitoring moves off the NAS to `dock2`
+## Phase 8: monitoring moves off the NAS to `mini2`
 
 Grafana, Loki and Tempo are already containers (the Dockhand stack `synology-dashboard`,
-`ops/monitoring/loki-tempo.compose.yml`). Bring the same compose up on `dock2` with their data
+`ops/monitoring/loki-tempo.compose.yml`). Bring the same compose up on `mini2` with their data
 copied over, change `cluster.grafana.url`, `cluster.loki.url`, `cluster.tempo.url`, the Alloy
 agents' target and Grafana's alert webhook, and stop the NAS stack. Silence alerts first
 (`ops/maintenance.py start`). Prometheus stays on mini3. Dockhand can manage the Minis' Docker
 too, if one place to look is wanted.
 
-16 GB on `dock2` holds bible, mealie-helper and these three; watch Loki's memory in the first
+16 GB on `mini2` holds bible, mealie-helper and these three; watch Loki's memory in the first
 week.
 
 ## Phase 9: later
@@ -340,7 +415,7 @@ week.
   and disk there first; 16 GB may be too little beside other things, and the 2012 CPU must be
   tested with Qdrant's image. The old Mac Pro (12 cores, 64 GB, Linux) is the candidate host if a
   Mini isn't enough; it draws several times a Mini's power, so only for this.
-- **Spock** to `dock2`, if stt-serve is opened the way the reranker was.
+- **Spock** to `mini2`, if stt-serve is opened the way the reranker was.
 - **A second copy.** With images in the registry and data backed up, either Mini can run the
   other's apps after a failure; write that down as a runbook once both are in use.
 
