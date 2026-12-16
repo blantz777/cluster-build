@@ -22,6 +22,8 @@ local.file_match "spring" {
     {"__path__" = "__HOME__/ai-env/bible/logs/launchd.log", "service" = "bible"},
     {"__path__" = "__HOME__/ai-env/spot-the-difference/logs/spot-the-difference.log", "service" = "spot-the-difference"},
     {"__path__" = "__HOME__/ai-env/spot-the-difference/logs/launchd.log", "service" = "spot-the-difference"},
+    {"__path__" = "__HOME__/ai-env/trivia-quiz/logs/trivia-quiz.log", "service" = "trivia-quiz"},
+    {"__path__" = "__HOME__/ai-env/trivia-quiz/logs/launchd.log", "service" = "trivia-quiz"},
   ]
   sync_period = "30s"
 }
