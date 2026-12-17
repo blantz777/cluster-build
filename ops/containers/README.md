@@ -40,10 +40,10 @@ defiant logs in as `ai` with its ssh key):
 | `/srv/ai/secrets/<app>/` | one file per secret property, mode 600; filled by hand, never by a script |
 | `/srv/ai/<app>/` | what the app keeps (`/data` in its container) |
 
-A secret, without showing it (word-search's Qdrant key on mini1):
+A secret, without showing it (word-search's Qdrant key on mini1, the read-only one):
 
 ```bash
-ssh ai@10.0.1.252 'umask 077; mkdir -p /srv/ai/secrets/word-search && cat > /srv/ai/secrets/word-search/qdrant.api-key' < ~/.config/ai-secrets/qdrant.api-key
+ssh ai@10.0.1.252 'umask 077; mkdir -p /srv/ai/secrets/word-search && cat > /srv/ai/secrets/word-search/qdrant.api-key' < ~/.config/ai-secrets/qdrant.read-only-api-key
 ```
 
 ## A new app

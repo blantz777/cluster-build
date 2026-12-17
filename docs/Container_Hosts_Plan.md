@@ -3,8 +3,7 @@
 Status: plan, written 2026-12-15. Phase 0 is decided, phase 1 is done on both hosts (2026-12-16),
 phases 2 and 3 on both (2026-12-17), phases 4 and 5 the same day. Phase 6 is half done: the six
 public apps run as containers on `mini1` beside the originals on defiant. All six are cut over:
-`www.blantz.net` reaches them on `mini1`. Left of phase 6: stopping the last two originals, the
-week-later clean-up on defiant, and a read-only Qdrant key for word-search.
+`www.blantz.net` reaches them on `mini1`. Left of phase 6: the week-later clean-up on defiant.
 
 ## What it does
 
@@ -759,8 +758,11 @@ NAS, small files only, and the backup-coverage issue (cluster-build#45) lists it
   differs from defiant (the storage folders, `ffmpeg` by name) is a command line argument in the
   app's stack. The Minis' names are in `cluster.web.hosts`, or every request would get 421.
 - Secrets are per app, `/srv/ai/secrets/<app>/`, owned by `ai` (the user the app runs as), mode
-  600. `mini1` has word-search's Qdrant key, **the full key for now**: swap it when
-  `read_only_api_key` is set on the NAS. trivia-quiz needs none.
+  600. `mini1` has word-search's Qdrant key: the **read-only** one since 2026-12-17
+  (`QDRANT__SERVICE__READ_ONLY_API_KEY` in the NAS's Qdrant stack; defiant's copy is
+  `~/.config/ai-secrets/qdrant.read-only-api-key`). Checked: it lists, scrolls and facets, and
+  gets 403 on a delete and on a snapshot. bible on `mini2` takes the same key (phase 7).
+  trivia-quiz needs none.
 - defiant reaches the hosts as `ai` over ssh with its own key (`/home/ai/.ssh/authorized_keys`);
   `ai` has no sudo.
 - Dockhand: to see, by eye, that each app shows as a stack and can be restarted there.
@@ -911,11 +913,28 @@ the apps': `ops/containers/mini2/prometheus/compose.yml`, config and rules in
 `/srv/ai/prometheus` (labelled mounts), data in a folder there so the nightly backup can leave it
 out by name.
 
+**Not started (looked at 2026-12-17). mini3's stack can't be copied over as it is:**
+
+- `prometheus.yml` is mode 600, since it holds Qdrant's key, and Prometheus runs as `nobody`. That
+  works on mini3 only because Docker on a Mac ignores who owns a file; on Linux it would not start.
+  On `mini2`: run it as `ai` (uid 1001, as the apps are) with the file owned by `ai`, mode 600.
+- The bind mounts have no SELinux labels (`:Z`), so a confined container can't open them.
+- It publishes 9090 and 9115, and Docker's published ports go around firewalld (phase 2). Prometheus
+  has no login and `--web.enable-lifecycle` lets anyone who reaches it reload it. Use host
+  networking, as the apps do, with blackbox on loopback only (`--web.listen-address=127.0.0.1:9115`),
+  which also means the `blackbox:9115` address in `gen-prometheus.py` becomes `127.0.0.1:9115`.
+- The paths are `/opt/prometheus`; on the Minis everything is under `/srv/ai`.
+- mini3 runs `prom/prometheus:latest`, not the `v3.16.0` the compose file names. Pin one image, by
+  digest, in the new stack.
+- The data volume on mini3 is 2.7 GB (step 4). The rules folder is empty: the alerts are Grafana's.
+- `mini2` has 14 GB of memory free and runs no container yet.
+
 1. Silence alerts first (`ops/maintenance.py start 1h all`).
 2. **Firewalls, before anything is switched.** The Minis' node exporters let only mini3 in today, so
    each needs `10.0.1.253` as well, and loses mini3 once the move has held:
-   - `mini1`, `mini2`: the firewalld rich rule for 9100 (phase 2, step 5). `mini2` scrapes its own
-     exporter over its LAN address, so that rule names its own address.
+   - `mini1`, `mini2`: the firewalld rich rule for 9100 (phase 2, step 5), which names only
+     `10.0.1.248` on both today (read 2026-12-17). `mini2` scrapes its own exporter over its LAN
+     address, so that rule names its own address.
    - the Macs (defiant, both Studios, mini3, shuttle): `ops/monitoring/node/install.sh` sets no
      limit on 9100, so nothing changes unless a Mac's own firewall was turned on by hand.
    - `mini1`'s app ports are open to the home network already, so the probes get through.
@@ -978,5 +997,5 @@ three; watch Loki's memory in the first week.
 ## Not checked while writing this
 
 - The `setpci` register for this exact Mini; `lspci` and the power test in phase 1 decide.
-- Qdrant's memory use, and whether a read-only key is set on the NAS.
+- Qdrant's memory use.
 - Memory per app in a container (the limits in the compose files are to be measured, not guessed).
