@@ -119,6 +119,22 @@ if [[ $rc -eq 0 ]] && grep -qw -- "$repo" <<<"$LIBRARIES" &&
     "$([[ $rc -eq 0 ]] && echo published || echo "PUBLISH FAILED rc=$rc")" >> "$CI_ROOT/../results.log"
 fi
 
+# An app that runs as a container (docs/Container_Hosts_Plan.md, cluster-build#56) and passed on
+# master gets its image built by Jib and pushed to the ai organization's container registry on
+# Forgejo, tagged with the commit and `latest` (build-logic's app conventions, "Container image").
+# Same credentials as Maven. Nothing is deployed: ops/container-deploy.sh does that, by hand. A
+# push to build-logic or cluster-build builds no image; the app's own next push does.
+IMAGES="mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz"
+if [[ $rc -eq 0 ]] && grep -qw -- "$repo" <<<"$IMAGES" &&
+  [[ $(git -C "$CI_ROOT/$repo" rev-parse HEAD) == $(git -C "$CI_ROOT/$repo" rev-parse origin/master) ]]; then
+  echo "ci-check: building and pushing $repo's image" | tee -a "$logs/$repo-$commit.log"
+  (cd "$CI_ROOT/cluster-build" && ./gradlew --console=plain -q ":$repo:jib") 2>&1 |
+    tee -a "$logs/$repo-$commit.log"
+  rc=${PIPESTATUS[0]}
+  printf '%s\t%s\t%s\t%s\n' "$(date '+%F %T')" "$repo" "${commit:0:7}" \
+    "$([[ $rc -eq 0 ]] && echo "image pushed" || echo "IMAGE FAILED rc=$rc")" >> "$CI_ROOT/../results.log"
+fi
+
 # After a green push to master, queue the repo's understand-anything knowledge graph refresh for the
 # .ua worker (ua-worker.sh, launchd com.lantz.ua-worker), which runs Claude Code headless outside the
 # runner, so later checks and deploys don't wait for it. Its result is a later .ua line here.

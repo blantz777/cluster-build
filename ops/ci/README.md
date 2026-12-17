@@ -63,6 +63,15 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
    `~/.gradle/gradle.properties`. A failed publish fails the job. Pull requests and other branches
    are never published.
 
+8. If the check passed, the repo is an app that runs as a container (`IMAGES` in `ci-check.sh`:
+   mealie-helper, music-maker, poster-maker, word-search, maze-maker, bible, spot-the-difference,
+   trivia-quiz) and the push is to `master`, it runs that app's `jib` task: the image is built with
+   no Docker on defiant and pushed to `synology.blantz.net:3443/ai/<app>`, tagged with the commit's
+   short id and `latest` (build-logic's README, "Container image"; `results.log` gets
+   `image pushed` or `IMAGE FAILED`). A failed push fails the job. Nothing is deployed:
+   `ops/container-deploy.sh` does that, by hand. A push to build-logic or cluster-build builds no
+   image; the app's own next push does.
+
 **Check output.** Each check's output is also saved as `~/ai-env/ci/logs/<repo>-<commit>.log`
 (full commit id; kept 7 days), so it can be read on defiant without signing in to Forgejo. git-agent
 reads a failed pull request check there to repair it (`git-agent.pulls.ci-logs`).
