@@ -804,9 +804,12 @@ NAS, small files only, and the backup-coverage issue (cluster-build#45) lists it
 - **music-maker and poster-maker are cut over (2026-12-17, 14:15)**: a last copy of their data
   at 14:10 with nothing being made on defiant, then Apache, then `/music` and `/posters` counted on
   `mini1`; the lists on both hosts were still the same afterwards, so nothing was lost between.
-  Their originals on defiant run until stopped by hand.
-- `/demo/music/` and `/demo/posters/` answer 404 from Apache itself, before and after the move:
-  not looked into here.
+  Their originals on defiant are stopped and disabled too.
+- `/demo/music/` and `/demo/posters/` answered 404: the demo addresses of `ops/apache/demo.conf`
+  had never been put on the server. They are in since 2026-12-17 and reach `mini1`: making is
+  open there and closed on the plain paths, a forged `X-Demo` on a plain path is ignored, and the
+  apps' `/actuator` pages answer 403 from outside on all eight paths. Not tried from outside:
+  making something through a demo address (the proof of work, the day's budget counting down).
 - The four originals on defiant are stopped and disabled (2026-12-17, by hand: `launchctl
   bootout` and `disable` take sudo's password). Their plists and `~/ai-env/<app>` folders stay
   for a week (step 6).
