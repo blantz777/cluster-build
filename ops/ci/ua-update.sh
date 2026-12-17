@@ -176,12 +176,15 @@ except Exception: print("")' "$d/.ua/intermediate/incremental-plan.json"
 # so the plugin's file-analyzer subagents were denied `node` (2026-12-03, Ai-router#37). They also
 # wrote their input files with compound shell commands (`cd … && cat > file <<EOF`) that no rule
 # allows (nor Claude Code's sandbox, tried the same day), so the prompt below has the main session
-# write those files with the Write tool and the subagents run only `node`.
-UA_SETTINGS=$(python3 -c 'import json,sys; d,p=sys.argv[1:]; print(json.dumps({"permissions":{"allow":[
+# write those files with the Write tool and the subagents run only `node`. Node is allowed by its
+# full path too: an analyzer told to use absolute paths ran it as $node_bin/node and was refused
+# (music-maker, 2026-12-17).
+UA_SETTINGS=$(python3 -c 'import json,sys; d,p,n=sys.argv[1:]; print(json.dumps({"permissions":{"allow":[
   "Read","Write","Edit","Glob","Grep","Agent","Bash(git diff:*)","Bash(git rev-parse:*)",
-  "Bash(git log:*)","Bash(git ls-files:*)","Bash(node:*)","Bash(python3:*)","Bash(mkdir:*)",
+  "Bash(git log:*)","Bash(git ls-files:*)","Bash(node:*)","Bash(%s/node:*)" % n,
+  "Bash(python3:*)","Bash(mkdir:*)",
   "Bash(ls:*)","Bash(cat:*)","Bash(rm -rf %s/.ua/intermediate)" % d,"Bash(rm -rf .ua/intermediate)"],
-  "additionalDirectories":[p]}}))' "$d" "$plugin")
+  "additionalDirectories":[p]}}))' "$d" "$plugin" "$node_bin")
 run_update() { # one headless incremental update; Claude's output to $OUT
   rm -f "$d/.ua/intermediate/incremental-plan.json" # a plan left by an earlier run isn't this one's
 (
@@ -198,7 +201,8 @@ command with absolute paths." \
       --permission-mode acceptEdits --add-dir "$plugin" \
       --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Agent" \
       "Bash(git diff:*)" "Bash(git rev-parse:*)" "Bash(git log:*)" "Bash(git ls-files:*)" \
-      "Bash(node:*)" "Bash(python3:*)" "Bash(mkdir:*)" "Bash(ls:*)" "Bash(cat:*)" \
+      "Bash(node:*)" "Bash($node_bin/node:*)" \
+      "Bash(python3:*)" "Bash(mkdir:*)" "Bash(ls:*)" "Bash(cat:*)" \
       "Bash(rm -rf $d/.ua/intermediate)" "Bash(rm -rf .ua/intermediate)" \
       >"$OUT" 2>&1
 )
