@@ -1,0 +1,66 @@
+// Gradle init script for doctor.py (cluster-build#62). It changes nothing in the build; it measures.
+//   -Ddoctor.out=<file>   where to write: one line per finished task (task<TAB>path<TAB>ms<TAB>
+//                         outcome) and one per project of how many tasks were created
+//                         (realized<TAB>project<TAB>count<TAB>some names)
+// Task times come from Gradle's build events, so they cover included builds too. "Realized" counts
+// the tasks a project configured: when only `help` is asked for, anything above a handful means
+// tasks are created eagerly (tasks.create, tasks.all, tasks.getByName at configuration time).
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+import org.gradle.build.event.BuildEventsListenerRegistry
+import org.gradle.tooling.events.FinishEvent
+import org.gradle.tooling.events.OperationCompletionListener
+import org.gradle.tooling.events.task.TaskFinishEvent
+import org.gradle.tooling.events.task.TaskSkippedResult
+import org.gradle.tooling.events.task.TaskSuccessResult
+import org.gradle.tooling.events.task.TaskFailureResult
+
+abstract class DoctorTimes implements BuildService<DoctorTimes.Params>, OperationCompletionListener, AutoCloseable {
+    interface Params extends BuildServiceParameters {
+        Property<String> getOut()
+    }
+    // Not private: Gradle subclasses the service, and a closure there can't see a private field.
+    final List<String> lines = Collections.synchronizedList(new ArrayList<String>())
+
+    @Override
+    void onFinish(FinishEvent event) {
+        if (!(event instanceof TaskFinishEvent)) return
+        def r = event.result
+        String outcome = 'executed'
+        if (r instanceof TaskSkippedResult) outcome = r.skipMessage ?: 'skipped'
+        else if (r instanceof TaskFailureResult) outcome = 'failed'
+        else if (r instanceof TaskSuccessResult) {
+            outcome = r.fromCache ? 'from-cache' : (r.upToDate ? 'up-to-date' : 'executed')
+        }
+        lines << ['task', event.descriptor.taskPath, (r.endTime - r.startTime), outcome].join('\t')
+    }
+
+    @Override
+    void close() {
+        def all = new ArrayList<String>(lines)
+        new File(parameters.out.get()).withWriterAppend { w -> all.each { w.println(it) } }
+    }
+}
+
+def doctorOut = System.getProperty('doctor.out')
+if (doctorOut) {
+    if (gradle.parent == null) {
+        gradle.rootProject { root ->
+            def svc = gradle.sharedServices.registerIfAbsent('doctorTimes', DoctorTimes) {
+                parameters.out.set(doctorOut)
+            }
+            root.services.get(BuildEventsListenerRegistry).onTaskCompletion(svc)
+        }
+    }
+    gradle.allprojects { p ->
+        def names = Collections.synchronizedList([])
+        p.tasks.configureEach { t -> names << t.name }
+        gradle.projectsEvaluated {
+            // Counted once configuration is over: what was created without being asked for.
+            new File(doctorOut).withWriterAppend { w ->
+                w.println(['realized', p.path == ':' ? p.name : p.name + p.path, names.size(),
+                           names.take(12).join(' ')].join('\t'))
+            }
+        }
+    }
+}

@@ -27,6 +27,8 @@ jdk=${REWRITE_JAVA_HOME:-$HOME/.sdkman/candidates/java/25-amzn}
 [[ -x $jdk/bin/java ]] || { echo "rewrite: no JDK at $jdk (set REWRITE_JAVA_HOME)" >&2; exit 2; }
 cd "$dir"
 skip=(-x compileJava -x compileTestJava)
+# A library with test fixtures (app-commons) has a third compile task the recipe JDK can't run.
+[[ ! -d src/testFixtures ]] || skip+=(-x compileTestFixturesJava)
 if grep -q "lantz.frontend-conventions" build.gradle 2>/dev/null; then
     skip+=(-x npmSetup -x npmInstall -x npmBuild)
 fi

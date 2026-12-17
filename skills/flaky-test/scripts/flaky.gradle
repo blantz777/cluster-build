@@ -1,0 +1,74 @@
+// Gradle init script for hunt.py (cluster-build#59): reruns chosen tests many times, each run in
+// its own test JVM under one condition, and writes one line per run to build/flaky/runs.tsv.
+//   -PflakyProject=<name>    the project whose tests to run (in the composite: the repo's name)
+//   -PflakyTests=a.B,a.C*    Gradle test filters (commas between)
+//   -PflakyPlan=cond:seed,cond:seed,...   one entry per run, in order
+// Conditions: plain, order (random method and class order from the seed), zone-<id> with / as _
+// (zone-Pacific_Kiritimati), locale-<lang>_<COUNTRY>, parallel (JUnit's own, classes and methods),
+// starved (nothing set here: hunt.py runs those in a build of their own while busy processes
+// compete for every core). Nothing here changes the repo's own test task.
+allprojects { project ->
+    if (project.name != project.findProperty('flakyProject')) return
+    plugins.withId('java') {
+        def plan = (project.findProperty('flakyPlan') ?: 'plain:1').toString().split(',').toList()
+        def filters = (project.findProperty('flakyTests') ?: '').toString().split(',').findAll { it }
+        def out = project.layout.buildDirectory.file('flaky/runs.tsv').get().asFile
+        def base = project.tasks.named('test', Test)
+        def runs = []
+        plan.eachWithIndex { entry, i ->
+            def (cond, seed) = entry.tokenize(':')
+            def t = project.tasks.register("flakyRun${i}", Test) {
+                description = "flaky hunt run ${i}: ${cond}"
+                testClassesDirs = base.get().testClassesDirs
+                classpath = base.get().classpath
+                useJUnitPlatform()
+                jvmArgs base.get().jvmArgs.findAll { !it.contains('jacoco') }
+                systemProperties base.get().systemProperties
+                environment base.get().environment
+                filter { f -> filters.each { f.includeTestsMatching(it) } }
+                ignoreFailures = true
+                outputs.upToDateWhen { false }
+                reports.html.required = false
+                reports.junitXml.required = false
+                binaryResultsDirectory = project.layout.buildDirectory.dir("flaky/bin/${i}")
+                if (cond == 'order') {
+                    systemProperty 'junit.jupiter.testmethod.order.default',
+                        'org.junit.jupiter.api.MethodOrderer$Random'
+                    systemProperty 'junit.jupiter.testclass.order.default',
+                        'org.junit.jupiter.api.ClassOrderer$Random'
+                    systemProperty 'junit.jupiter.execution.order.random.seed', seed
+                } else if (cond.startsWith('zone-')) {
+                    systemProperty 'user.timezone', cond.substring(5).replace('_', '/')
+                } else if (cond.startsWith('locale-')) {
+                    def parts = cond.substring(7).tokenize('_')
+                    systemProperty 'user.language', parts[0]
+                    if (parts.size() > 1) systemProperty 'user.country', parts[1]
+                } else if (cond == 'parallel') {
+                    systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'
+                    systemProperty 'junit.jupiter.execution.parallel.mode.default', 'concurrent'
+                    systemProperty 'junit.jupiter.execution.parallel.mode.classes.default', 'concurrent'
+                }
+                def failed = []
+                def count = 0
+                afterTest { desc, result ->
+                    count++
+                    if (result.resultType.toString() == 'FAILURE') {
+                        def why = (result.exception?.toString() ?: '').replaceAll(/\s+/, ' ')
+                        failed << "${desc.className}.${desc.name} :: ${why.take(300)}"
+                    }
+                }
+                doLast {
+                    out.parentFile.mkdirs()
+                    out << [i, cond, seed, count, failed.size(), failed.join(' || ')].join('\t') + '\n'
+                }
+            }
+            runs << t
+        }
+        // One after another: a run must not share the machine with its neighbour.
+        for (int i = 1; i < runs.size(); i++) {
+            def before = runs[i - 1]
+            runs[i].configure { mustRunAfter before }
+        }
+        project.tasks.register('flakyHunt') { dependsOn runs }
+    }
+}

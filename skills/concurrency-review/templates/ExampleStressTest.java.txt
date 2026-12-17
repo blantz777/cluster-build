@@ -1,0 +1,80 @@
+package REPLACE.WITH.THE.TEST.PACKAGE;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Three shapes of stress test, one per kind of finding. Each states an invariant that holds for
+ * every interleaving of correct code, and fails within seconds when the code under test has the
+ * bug. Rename, keep the one that fits the finding, and point it at the real class.
+ */
+class ExampleStressTest {
+
+  /** Lost update: N threads each add one; the total must be N. */
+  @Test
+  @Tag("stress")
+  void everyIncrementIsCounted() {
+    final AtomicInteger counter = new AtomicInteger(); // the class under review goes here
+    final int threads = 4;
+    Stress.race(
+        threads,
+        2_000,
+        () -> counter.set(0),
+        thread -> counter.incrementAndGet(),
+        () -> assertThat(counter.get()).isEqualTo(threads));
+  }
+
+  /** Check-then-act: however many threads ask at once, the thing is made once. */
+  @Test
+  @Tag("stress")
+  void aValueIsCreatedOnceHoweverManyAsk() {
+    final Map<String, Object> cache = new ConcurrentHashMap<>();
+    final AtomicInteger made = new AtomicInteger();
+    Stress.race(
+        4,
+        2_000,
+        () -> {
+          cache.clear();
+          made.set(0);
+        },
+        thread ->
+            cache.computeIfAbsent(
+                "key",
+                key -> {
+                  made.incrementAndGet();
+                  return new Object();
+                }),
+        () -> assertThat(made.get()).isEqualTo(1));
+  }
+
+  /** A limit: of many threads asking at once, no more than the limit are let through. */
+  @Test
+  @Tag("stress")
+  void noMoreThanTheLimitGetThrough() {
+    final int limit = 3;
+    final Map<String, Integer> taken = new HashMap<>(); // guarded by itself below
+    final AtomicInteger through = new AtomicInteger();
+    Stress.race(
+        8,
+        2_000,
+        () -> {
+          taken.clear();
+          through.set(0);
+        },
+        thread -> {
+          final boolean allowed;
+          synchronized (taken) { // the check and the write under one lock: remove it to see it fail
+            allowed = taken.getOrDefault("address", 0) < limit;
+            if (allowed) taken.merge("address", 1, Integer::sum);
+          }
+          if (allowed) through.incrementAndGet();
+        },
+        () -> assertThat(through.get()).isEqualTo(limit));
+  }
+}

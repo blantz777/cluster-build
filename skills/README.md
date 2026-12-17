@@ -7,11 +7,19 @@ it runs.
 | Skill | What it does |
 |---|---|
 | [kill-mutants](kill-mutants/SKILL.md) | Runs PIT on the classes a change touched in a scratch copy, lists the surviving mutants with a rule for each, and keeps a ledger of the ones left on purpose (cluster-build#58) |
+| [ci-triage](ci-triage/SKILL.md) | Reads a failed CI run's log, classes the failure (infrastructure, secrets, lint, code, test, mutation), says whether it is new or recurring, and names the commits since the last pass (cluster-build#65) |
+| [flaky-test](flaky-test/SKILL.md) | Runs a test many times under changed order, time zone, locale, parallelism and a starved CPU, and reads from which runs fail what makes it flaky (cluster-build#59) |
+| [api-compat](api-compat/SKILL.md) | Compares a library's public API with a base commit (binary break, source break, behaviour risk, safe) and lists the call sites in the repos that depend on it (cluster-build#64) |
+| [gradle-doctor](gradle-doctor/SKILL.md) | Finds why a Gradle build is slow: tasks that run again with nothing changed, tasks created at configuration, configuration-cache problems, idle daemons (cluster-build#62) |
+| [cve-reachability](cve-reachability/SKILL.md) | For each finding of the nightly dependency scan, says whether our code can reach the vulnerable jar, class or method (jdeps, javap) (cluster-build#61) |
+| [concurrency-review](concurrency-review/SKILL.md) | Lists where two threads can meet in Java code, with the question that decides each, and proves a finding with a stress test that fails before the fix (cluster-build#63) |
+| [upgrade-rewrite](upgrade-rewrite/SKILL.md) | Upgrades the JDK, Spring Boot, Jakarta, JUnit or Mockito: OpenRewrite recipes in order, summarised by recipe, then the known breakages by hand (cluster-build#60) |
 
-**Claude Code** loads skills from `~/.claude/skills`; link one in once per machine:
+**Claude Code** loads skills from `~/.claude/skills`; link one in once per machine
+(`<name>` is the folder's name):
 
 ```bash
-ln -s ~/git/ai/cluster-build/skills/kill-mutants ~/.claude/skills/kill-mutants
+ln -s ~/git/ai/cluster-build/skills/<name> ~/.claude/skills/<name>
 ```
 
 **The router and git-agent** bundle their skills in their own jars

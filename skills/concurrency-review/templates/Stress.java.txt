@@ -1,0 +1,83 @@
+package REPLACE.WITH.THE.TEST.PACKAGE;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
+import java.util.function.IntConsumer;
+
+/**
+ * Runs the same action on many threads at the same instant, many times over, so a race that needs
+ * two threads between two particular instructions gets its chance. Copy this class into the test
+ * sources of the repo under review (it needs nothing but the JDK).
+ *
+ * <p>A stress test proves a bug exists when it fails; passing proves nothing by itself. So write it
+ * to fail first against the code as it is, and keep it as the regression test for the fix.
+ */
+final class Stress {
+
+  private Stress() {}
+
+  /**
+   * Starts {@code threads} threads, releases them together, and runs {@code action} once on each;
+   * repeats that {@code rounds} times. {@code before} sets up fresh state for a round, {@code
+   * after} checks the invariant when its threads have finished.
+   *
+   * @param threads how many run at once (2 to 8 is usual: more threads means fewer collisions per
+   *     core, not more)
+   * @param rounds how many times to try (a narrow race needs thousands)
+   * @param before run before each round, or null
+   * @param action what every thread does; the argument is the thread's number, from 0
+   * @param after run after each round, to assert what must always hold, or null
+   * @throws AssertionError the first one {@code after} or an action threw, with the round's number
+   */
+  static void race(
+      final int threads,
+      final int rounds,
+      final Runnable before,
+      final IntConsumer action,
+      final Runnable after) {
+    for (int round = 0; round < rounds; round++) {
+      if (before != null) before.run();
+      final CyclicBarrier gate = new CyclicBarrier(threads);
+      final List<Throwable> thrown = new CopyOnWriteArrayList<>();
+      final List<Thread> started = new ArrayList<>();
+      for (int t = 0; t < threads; t++) {
+        final int number = t;
+        // Platform threads: real parallelism on separate cores. For code that runs on virtual
+        // threads in production, use Thread.ofVirtual() here as well and run the test both ways.
+        started.add(
+            Thread.ofPlatform()
+                .start(
+                    () -> {
+                      try {
+                        gate.await(10, TimeUnit.SECONDS);
+                        action.accept(number);
+                      } catch (Throwable e) {
+                        thrown.add(e);
+                      }
+                    }));
+      }
+      for (final Thread thread : started) {
+        try {
+          thread.join(TimeUnit.SECONDS.toMillis(30));
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+          throw new AssertionError("interrupted in round " + round, e);
+        }
+        if (thread.isAlive()) {
+          throw new AssertionError("round " + round + ": a thread never finished (deadlock?)");
+        }
+      }
+      if (!thrown.isEmpty()) {
+        throw new AssertionError("round " + round + ": an action threw", thrown.get(0));
+      }
+      try {
+        if (after != null) after.run();
+      } catch (AssertionError e) {
+        throw new AssertionError("round " + round + ": " + e.getMessage(), e);
+      }
+    }
+  }
+}
