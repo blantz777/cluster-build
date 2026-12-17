@@ -454,6 +454,49 @@ Later, optional: limit what `mini1` may call (the router's :8080, Whisper's :900
 and nothing else on the LAN) with a firewalld policy for outgoing traffic. That is what turns
 "nothing else on the host" into "can't reach anything else either".
 
+**Dockhand (added 2026-12-17).** Each host also lets the NAS, and only the NAS, reach port 2376,
+for Dockhand (which runs on the NAS and which only the user signs in to):
+
+```bash
+sudo firewall-cmd --permanent --add-rich-rule='rule family=ipv4 source address=10.0.0.254/32 port port=2376 protocol=tcp accept'
+sudo firewall-cmd --reload
+```
+
+What answers there is Hawser 0.2.54, Dockhand's agent, in its standard mode (installed on both
+hosts 2026-12-17): `/usr/local/bin/hawser` under systemd (`hawser.service`), settings and its token
+in `/etc/hawser/config` (root only), stacks in `/srv/hawser/stacks`. It passes requests on to
+Docker's socket, so whoever holds a host's token is root on that host. Each host has its own token.
+
+```bash
+mkdir -p ~/hawser-install && cd ~/hawser-install
+curl -fsSL -o install.sh https://raw.githubusercontent.com/Finsys/hawser/main/scripts/install.sh
+less install.sh                                   # read it before running it
+HAWSER_VERSION=0.2.54 STACKS_DIR=/srv/hawser/stacks bash install.sh
+sudo sed -i "s|^TOKEN=change-me-before-starting|TOKEN=$(openssl rand -base64 36 | tr -d '/+=' | cut -c1-40)|" /etc/hawser/config
+```
+
+Under SELinux enforcing the service as installed never starts (`status=226/NAMESPACE`): its unit
+asks systemd to remount Docker's socket writable, which is refused (`mounton` on a
+`container_var_run_t` socket, the only refusals in the audit log since boot). Connecting to a
+socket needs no writable mount, so a drop-in leaves the socket out:
+
+```bash
+sudo mkdir -p /etc/systemd/system/hawser.service.d
+printf '[Service]\nReadWritePaths=\nReadWritePaths=-/srv/hawser/stacks\n' | sudo tee /etc/systemd/system/hawser.service.d/10-selinux.conf
+sudo systemctl daemon-reload
+sudo systemctl enable --now hawser
+```
+
+Checked on each host: a request with no token or a wrong one gets 401, the right one gets Docker's
+version; from defiant port 2376 does not answer. In Dockhand: Settings, Environments, "Hawser -
+Standard", the host's address, port 2376, and the token from `sudo grep '^TOKEN=' /etc/hawser/config`.
+Not checked: the connection from Dockhand itself. The token crosses the home network in plain HTTP;
+`TLS_CERT` and `TLS_KEY` in the config would encrypt it. Hawser is not covered by the automatic
+updates: upgrade it by running the installer again with a newer `HAWSER_VERSION`.
+
+When reading the audit log over ssh or in a script, give `ausearch` the option `--input-logs`:
+without a terminal it reads its standard input instead of the logs and reports `<no matches>`.
+
 ### Step 6: switch off what a server doesn't need (optional)
 
 Left over from the desktop install on `mini1`: printing, network discovery, Bluetooth, the modem
@@ -603,6 +646,30 @@ As planned:
 
 ## Phase 4: building the images
 
+**Started 2026-12-17: Jib is in build-logic and the pilot image runs on `mini1`.** Not committed yet
+(build-logic and maze-maker), so no image is tagged `latest` and CI builds none.
+
+- `lantz.app-conventions` applies Jib 3.5.6 (build-logic's README, "Container image"): base image
+  `eclipse-temurin:27-jre-resolute` by digest, both platforms, uid 1001, the `appInfo` files in the
+  image, login with the Maven token. An app's heap ceiling is `containerJvmFlags` in its
+  `build.gradle` (maze-maker: `-Xmx256m`, as in its `run.sh`).
+- Two things differ from the list below. Jib 3.5.6 can't read Java 27 class files, so the plugin
+  names the main class itself (the class with `@SpringBootApplication`). And a build from a work
+  tree with uncommitted changes is tagged only `<commit>-dirty`, never `latest`.
+- Pilot, by hand from defiant: `./gradlew jib` in maze-maker pushed
+  `synology.blantz.net:3443/ai/maze-maker:4338e1f-dirty` (both platforms) with CI's Maven token, the
+  first real push with it. On `mini1`, as `ai`, pulled with the read-only login and run with
+  `--network host --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges`:
+  started in 3.6 s, health UP, the page and `/api/maze` answer on the host and from defiant,
+  `/actuator/info` and `app_build_info` report the commit, the process is uid 1001 confined as
+  `container_t`, no SELinux refusals, no warnings in its log. Stopped afterwards.
+- Measured: the image is 539 MB unpacked on the host (the base is most of it and is shared by
+  every app), not the 200-300 MB guessed in phase 3; the container used 253 MB of memory.
+- Still to do: commit build-logic and maze-maker; the CI step after a green check on `master`;
+  `ops/smoke.sh` against another host (it checks `localhost` only); the `java-media` base image,
+  which can't be pushed from a Mini with its read-only login; fonts in the base image for the apps
+  that draw text (poster-maker, music-maker's lyrics pictures), not tried.
+
 - **Jib in build-logic.** `lantz.app-conventions` applies `com.google.cloud.tools.jib`, so every
   app gets `./gradlew jib` with no Dockerfile and no Docker on defiant:
   - base image: a Java 27 runtime (Temurin or Corretto), pinned by digest;
@@ -627,9 +694,21 @@ Done when: maze-maker's image is in the registry after a push to master and answ
 
 ### What a container is given
 
-- `cluster-build/ops/containers/<host>/compose.yml`, one service per app: the image at a pinned
-  tag (from a `.env` beside it), `network_mode: host`, `restart: unless-stopped`, a memory limit,
-  and its mounts.
+- **One stack per app** (decided 2026-12-17; it was one compose file per host):
+  `cluster-build/ops/containers/<host>/<app>/compose.yml`, a single service, with what every app
+  has in common taken from one shared file (`ops/containers/base.yml`, by `extends`): the image at
+  a pinned tag (from a `.env` beside the compose file), `network_mode: host`,
+  `restart: unless-stopped`, read-only with a `/tmp` of its own, no capabilities, a memory limit,
+  and its mounts. On the host the files are in `/srv/ai/stacks/<app>/`, put there by the deploy.
+  - Why per app: a deploy or a rollback touches one app and one `.env`, a bad edit can't restart
+    the others, and nothing ties the apps together (host networking, no shared volumes).
+  - Git is the source and `container-deploy.sh` is the only thing that deploys. Dockhand (on the
+    NAS, through Hawser, phase 2) is where to look: each app shows as its own stack, with its logs
+    and a restart button. Stacks are not created or edited in Dockhand, so a deploy keeps its health
+    check, smoke test and rollback, and doesn't need the NAS.
+  - To see in the pilot: that Dockhand shows a stack started by `docker compose` on the host and
+    can restart it. If that doesn't work out, the fallback is a manual step that copies an app's
+    compose file from git into Dockhand.
 - `/srv/ai/cluster/cluster.properties` (read-only), copied by the deploy as `Ai-router/deploy.sh`
   does for defiant; the app is pointed at it with `cluster.config`.
 - `/srv/ai/secrets/` (read-only, mode 600 files), holding **only what that host's apps need**,
@@ -643,8 +722,9 @@ Done when: maze-maker's image is in the registry after a push to master and answ
 ### Deploying
 
 `ops/container-deploy.sh <service>` (the counterpart of `activate.sh`): check-all and the mutation
-gate as today, build and push the image, then over ssh write the new tag into the host's `.env`,
-`docker compose pull` and `up -d`, wait for health, and run `ops/smoke.sh <service>`. A failed
+gate as today, build and push the image, then over ssh copy the app's compose file to
+`/srv/ai/stacks/<app>/`, write the new tag into its `.env`, `docker compose pull` and `up -d` in
+that folder, wait for health, and run `ops/smoke.sh <service>`. A failed
 smoke test writes the previous tag back and restarts; `--rollback` and `--list` work on tags as
 they do on jars now. `cluster.<app>.url` in `config/cluster.properties` says where each app lives,
 so smoke tests, the router's dashboard (`/api/versions`) and Prometheus follow one edit.
