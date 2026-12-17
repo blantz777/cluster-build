@@ -667,7 +667,7 @@ As planned:
 - Pilot (maze-maker, by hand, then through CI): started in 3.6 s, confined as `container_t`, no
   SELinux refusals. The image is 539 MB unpacked on the host (the base is most of it, shared by
   every app); music-maker's, on `java-media`, about 1.1 GB.
-- **Fonts: not done, and it holds up two cutovers.** The base image has only the DejaVu fonts.
+- **Fonts** (settled the same day, see "Fonts" in phase 6). The base image has only the DejaVu fonts.
   poster-maker letters in Impact, Georgia, Futura, American Typewriter, Baskerville, Chalkboard SE,
   Didot, Helvetica Neue and Courier New, and music-maker's lyrics pictures in Baskerville: all
   macOS fonts, none in the apps. In a container each falls back to DejaVu Sans, so the words are
@@ -814,24 +814,22 @@ For one app, or all six in one sitting:
 6. A week later: the plist, `~/ai-env/<app>`, the app's lines in `defiant.alloy`, `activate.sh`
    and `deploy-all.sh`, and the docs listed at the end.
 
-**Who the owner is changes.** An app treats a request as the owner's (may rename or delete
-anything, no limits; for spot-the-difference, may make a puzzle by hand) when it has no
-`X-Forwarded-For` and comes from the machine the app runs on. After the cutover that machine is
-`mini1`, so those things are done from a shell there (`ssh ai@10.0.1.252`, then `curl` to
-`localhost`), not from defiant's browser. `cluster.web.trusted` (the iPad's address) is read by
-no code today.
+**The owner is still defiant (and the iPad).** An app treats a request as the owner's (may rename
+or delete anything, no limits; for spot-the-difference, may make a puzzle by hand) when it has no
+`X-Forwarded-For` and comes from the machine the app runs on, or from an address in
+`cluster.web.trusted` (cluster-build#69). On `mini1` the machine itself is the Mini, so defiant's
+address is in that list since 2026-12-17. Checked on spot-the-difference: defiant may make a
+puzzle, `mini2` and a request with `X-Forwarded-For` may not.
 
-### Fonts (decide before poster-maker's and music-maker's cutover)
+### Fonts (done 2026-12-17: defiant's own files)
 
-The other four draw no text and can move now. For these two, either:
-
-- **Open fonts inside the apps**, picked by name where the macOS ones are today (for example
-  Anton for Impact, Libre Baskerville, Jost for Futura, Playfair Display for Didot, Inter for
-  Helvetica Neue, Courier Prime). The same on every host and in tests; posters look a little
-  different from today's; a change in poster-maker, music-maker and their tests.
-- **defiant's own font files on `mini1`**, copied to `/srv/ai/fonts` and mounted into the two
-  containers, never in git or an image. Nothing changes in looks or code; whether Apple's font
-  licence covers a Mac Mini running Linux is yours to judge.
+poster-maker and music-maker letter in macOS fonts that no image has. `ops/containers/fonts.sh`
+copies those fifteen files from defiant to `/srv/ai/fonts` on `mini1`, and the two stacks mount the
+folder read-only at `/usr/share/fonts/mac`. They are never in git, an image or the backup. A
+lyrics heart drawn on `mini1` now matches defiant's. One difference was left: Baskerville has no
+little heart, which macOS borrows from another font and Linux draws as a box, so music-maker now
+draws a text its face can't set in Java's serif. Rerun `fonts.sh` and deploy the two apps when an
+app names a new font.
 
 What the plan said before the move:
 

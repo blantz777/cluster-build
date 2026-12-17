@@ -6,7 +6,8 @@
 #
 #   backup.sh [host...]      default: every host in ../hosts
 #
-# Left out: /srv/ai/secrets (defiant has them in ~/.config/ai-secrets) and the apps' tmp folders.
+# Left out: /srv/ai/secrets (defiant has them in ~/.config/ai-secrets), /srv/ai/fonts (defiant's own,
+# ops/containers/fonts.sh) and the apps' tmp folders.
 # The copy mirrors the host (rsync --delete), so a file deleted there goes here the next night;
 # an older day is Time Machine's. A host that can't be reached, or whose /srv/ai has no stacks
 # folder (a wrong or empty disk), is skipped with an error and its last copy is left alone.
@@ -37,7 +38,7 @@ for host in "${hosts[@]}"; do
     continue
   fi
   mkdir -p "$DEST/$host"
-  if rsync -a --delete --exclude '/secrets/' --exclude '/*/tmp/' --exclude '/*/shows/tmp/' \
+  if rsync -a --delete --exclude '/secrets/' --exclude '/fonts/' --exclude '/*/tmp/' --exclude '/*/shows/tmp/' \
     -e 'ssh -o BatchMode=yes -o ConnectTimeout=10' "ai@$addr:/srv/ai/" "$DEST/$host/"; then
     log "$host: copied, $(du -sh "$DEST/$host" | cut -f1) in $DEST/$host"
     metric "$host" ok "$(($(date +%s) - started))"

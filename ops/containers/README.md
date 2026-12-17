@@ -8,6 +8,8 @@ The plan and what was found on the hosts: `docs/Container_Hosts_Plan.md` (cluste
 | `base.yml` | what every app's stack has in common (host networking, read-only, no capabilities, the settings mount) |
 | `<host>/<app>/compose.yml` | one stack per app; the folder says which host runs it |
 | `java-media/` | the base image with ffmpeg (music-maker); `build.sh` builds it on a host and pushes it |
+| `fonts.sh` | copies the macOS fonts poster-maker and music-maker letter with from defiant to a host |
+| `backup/` | the nightly pull of each host's `/srv/ai` to defiant |
 | `sync-data.sh` | before an app's cutover only: copies what it keeps on defiant to its host |
 
 ## Deploying

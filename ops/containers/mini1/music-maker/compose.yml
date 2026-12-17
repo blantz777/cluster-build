@@ -18,6 +18,8 @@ services:
       JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=/data/tmp
     volumes:
       - /srv/ai/music-maker:/data:Z
+      # The macOS fonts it letters with, copied from defiant by ops/containers/fonts.sh.
+      - /srv/ai/fonts:/usr/share/fonts/mac:ro,z
     # Settings that differ from defiant's, as command line arguments (they win over every file).
     command:
       - --music-maker.songs-dir=/data/songs

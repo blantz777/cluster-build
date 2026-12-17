@@ -52,9 +52,10 @@ metric() { # deploy_*{service,outcome} for node exporter's textfile collector; n
   python3 "$OPS/monitoring/textfile_event.py" deploy "service=$svc" "$1" "$(($(date +%s) - started))" || true
 }
 
-# start <tag>: writes the tag into .env, pulls it and (re)creates the container.
+# start <tag>: writes the tag into .env, pulls it and creates the container anew, also when the tag
+# and the stack are the same: the settings are read at start, and a deploy may be for them alone.
 start() {
-  on_host "cd $S && printf 'TAG=%s\n' '$1' > .env && docker compose pull -q && docker compose up -d --quiet-pull 2>&1 | tail -3"
+  on_host "cd $S && printf 'TAG=%s\n' '$1' > .env && docker compose pull -q && docker compose up -d --force-recreate --quiet-pull 2>&1 | tail -3"
 }
 # healthy: the app says UP within two minutes.
 healthy() {

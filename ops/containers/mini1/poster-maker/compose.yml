@@ -14,6 +14,8 @@ services:
     mem_limit: 1792m
     volumes:
       - /srv/ai/poster-maker:/data:Z
+      # The macOS fonts it letters with, copied from defiant by ops/containers/fonts.sh.
+      - /srv/ai/fonts:/usr/share/fonts/mac:ro,z
     # Settings that differ from defiant's, as command line arguments (they win over every file).
     command:
       - --poster-maker.posters-dir=/data/posters
