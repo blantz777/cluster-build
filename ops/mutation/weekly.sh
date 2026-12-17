@@ -30,7 +30,14 @@ run=$(date +%Y%m%d-%H%M%S)
 out=$HOME_DIR/runs/$run
 mkdir -p "$out" "$SRC"
 exec >>"$out/weekly.log" 2>&1
-export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+# launchd gives no JAVA_HOME, and /usr/bin/java finds no JDK by itself: the JDKs are SDKMAN's.
+export JAVA_HOME=${JAVA_HOME:-$HOME/.sdkman/candidates/java/current}
+export PATH=$JAVA_HOME/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+if ! [[ -x $JAVA_HOME/bin/java ]]; then
+  echo "no JDK at $JAVA_HOME: nothing run"
+  printf '%s\tall\tFAILED (no JDK at %s)\n' "$(date '+%F %T')" "$JAVA_HOME" >> "$HOME_DIR/results.log"
+  exit 1
+fi
 export GIT_TERMINAL_PROMPT=0
 echo "$(date '+%F %T') mutation run $run: $(echo $REPOS)"
 
