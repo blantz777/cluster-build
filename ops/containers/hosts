@@ -1,0 +1,4 @@
+# The container hosts: name and address. A service's host is the folder its stack is in
+# (ops/containers/<host>/<service>/compose.yml). Read by ops/container-deploy.sh.
+mini1 10.0.1.252
+mini2 10.0.1.253

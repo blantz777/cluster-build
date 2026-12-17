@@ -1,0 +1,17 @@
+# word-search on mini1 (docs/Container_Hosts_Plan.md, phase 5): one stack, one service.
+# Keeps nothing. Reads article titles from Qdrant, with the key in /srv/ai/secrets/word-search
+# (a file named qdrant.api-key, mode 600, owner ai).
+# On the host: /srv/ai/stacks/word-search/compose.yml, beside a .env holding TAG, both written by
+# ops/container-deploy.sh word-search. Not edited on the host or in Dockhand: change it here.
+name: word-search
+services:
+  word-search:
+    extends:
+      file: ../base.yml
+      service: app
+    container_name: word-search
+    image: synology.blantz.net:3443/ai/word-search:${TAG:?the deploy writes TAG into .env}
+    # A ceiling, not a measurement: 256 MB of heap, plus what Java uses outside it.
+    mem_limit: 512m
+    volumes:
+      - /srv/ai/secrets/word-search:/secrets:ro,Z

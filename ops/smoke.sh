@@ -3,6 +3,8 @@
 # every deploy and rollback; exits non-zero naming the first check that failed.
 #
 #   smoke.sh router|git-agent|spock|mealie-helper|music-maker|poster-maker|word-search|maze-maker|bible|spot-the-difference|trivia-quiz|ingest-watcher
+#   smoke.sh <app> <host>     the same checks against a container host (mini1, 10.0.1.252, ...), for the
+#                             apps that run as containers; the default host is this machine
 #
 # router          /api/status; a one-word chat on the fast model through /v1/chat/completions; its
 #                 /mcp lists git-agent's tools (it lists them only when it connects).
@@ -20,7 +22,10 @@
 # ingest-watcher  /ingest/status; /ingest/access ok (staging writable, i.e. Full Disk Access).
 set -uo pipefail
 
-svc=${1:?usage: smoke.sh <service>}
+svc=${1:?usage: smoke.sh <service> [host]}
+# Where the service answers: this machine, or the container host it was deployed to
+# (container-deploy.sh passes it). Only the apps that can run as containers take a host.
+H=${2:-localhost}
 OPS="$(cd "$(dirname "$0")" && pwd)"
 CURL=/usr/bin/curl   # MacPorts curl is blocked by Local Network privacy for LAN hosts
 FAST_MODEL=$(sed -n 's/^cluster\.model\.fast=//p' "$OPS/../config/cluster.properties")
@@ -81,47 +86,47 @@ case $svc in
     check "/api/repos lists repos (router + git-agent)" sh -c "$CURL -fsS --max-time 30 http://localhost:8083/api/repos | grep -q '\"repos\":\\[\"'"
     ;;
   mealie-helper)
-    check "health UP" up http://localhost:8084/actuator/health
-    check "page loads" get http://localhost:8084/
-    check "/api/config answers" get http://localhost:8084/api/config
+    check "health UP" up http://$H:8084/actuator/health
+    check "page loads" get http://$H:8084/
+    check "/api/config answers" get http://$H:8084/api/config
     ;;
   music-maker)
-    check "health UP" up http://localhost:8085/actuator/health
-    check "page loads" get http://localhost:8085/
-    check "/api/choices lists the styles" sh -c "$CURL -fsS --max-time 10 http://localhost:8085/api/choices | grep -q '\"styles\":\\['"
+    check "health UP" up http://$H:8085/actuator/health
+    check "page loads" get http://$H:8085/
+    check "/api/choices lists the styles" sh -c "$CURL -fsS --max-time 10 http://$H:8085/api/choices | grep -q '\"styles\":\\['"
     ;;
   poster-maker)
-    check "health UP" up http://localhost:8087/actuator/health
-    check "page loads" get http://localhost:8087/
-    check "/api/choices lists the styles" sh -c "$CURL -fsS --max-time 10 http://localhost:8087/api/choices | grep -q '\"styles\":\\['"
+    check "health UP" up http://$H:8087/actuator/health
+    check "page loads" get http://$H:8087/
+    check "/api/choices lists the styles" sh -c "$CURL -fsS --max-time 10 http://$H:8087/api/choices | grep -q '\"styles\":\\['"
     ;;
   word-search)
-    check "health UP" up http://localhost:8089/actuator/health
-    check "page loads" get http://localhost:8089/
-    check "/api/choices lists the topics" sh -c "$CURL -fsS --max-time 10 http://localhost:8089/api/choices | grep -q '\"topics\":\\['"
+    check "health UP" up http://$H:8089/actuator/health
+    check "page loads" get http://$H:8089/
+    check "/api/choices lists the topics" sh -c "$CURL -fsS --max-time 10 http://$H:8089/api/choices | grep -q '\"topics\":\\['"
     ;;
   trivia-quiz)
-    check "health UP" up http://localhost:8098/actuator/health
-    check "page loads" get http://localhost:8098/
-    check "/api/quiz makes a quiz" sh -c "$CURL -fsS --max-time 10 'http://localhost:8098/api/quiz?topic=star-trek&level=easy&seed=1' | grep -q '\"items\":\\[{'"
+    check "health UP" up http://$H:8098/actuator/health
+    check "page loads" get http://$H:8098/
+    check "/api/quiz makes a quiz" sh -c "$CURL -fsS --max-time 10 'http://$H:8098/api/quiz?topic=star-trek&level=easy&seed=1' | grep -q '\"items\":\\[{'"
     ;;
   maze-maker)
-    check "health UP" up http://localhost:8092/actuator/health
-    check "page loads" get http://localhost:8092/
-    check "/api/maze makes a maze" sh -c "$CURL -fsS --max-time 10 'http://localhost:8092/api/maze?level=easy&seed=1' | grep -q '\"solution\":\\['"
+    check "health UP" up http://$H:8092/actuator/health
+    check "page loads" get http://$H:8092/
+    check "/api/maze makes a maze" sh -c "$CURL -fsS --max-time 10 'http://$H:8092/api/maze?level=easy&seed=1' | grep -q '\"solution\":\\['"
     ;;
   bible)
-    check "health UP" up http://localhost:8093/actuator/health
-    check "page loads" get http://localhost:8093/
-    check "/api/today has a verse" sh -c "$CURL -fsS --max-time 20 http://localhost:8093/api/today | grep -q '\"ref\":\"'"
-    check "a reference is looked up" sh -c "$CURL -fsS --max-time 20 'http://localhost:8093/api/search?q=John%203:16' | grep -q 'only begotten Son'"
-    check "a question finds verses" sh -c "$CURL -fsS --max-time 30 'http://localhost:8093/api/search?q=love%20thy%20neighbour' | grep -q '\"how\":\"words\"'"
+    check "health UP" up http://$H:8093/actuator/health
+    check "page loads" get http://$H:8093/
+    check "/api/today has a verse" sh -c "$CURL -fsS --max-time 20 http://$H:8093/api/today | grep -q '\"ref\":\"'"
+    check "a reference is looked up" sh -c "$CURL -fsS --max-time 20 'http://$H:8093/api/search?q=John%203:16' | grep -q 'only begotten Son'"
+    check "a question finds verses" sh -c "$CURL -fsS --max-time 30 'http://$H:8093/api/search?q=love%20thy%20neighbour' | grep -q '\"how\":\"words\"'"
     ;;
   spot-the-difference)
-    check "health UP" up http://localhost:8094/actuator/health
-    check "page loads" get http://localhost:8094/
-    check "/api/choices lists the scenes" sh -c "$CURL -fsS --max-time 10 http://localhost:8094/api/choices | grep -q '\"scenes\":\\['"
-    check "/api/today answers" sh -c "$CURL -fsS --max-time 10 http://localhost:8094/api/today | grep -q '\"stage\":\"'"
+    check "health UP" up http://$H:8094/actuator/health
+    check "page loads" get http://$H:8094/
+    check "/api/choices lists the scenes" sh -c "$CURL -fsS --max-time 10 http://$H:8094/api/choices | grep -q '\"scenes\":\\['"
+    check "/api/today answers" sh -c "$CURL -fsS --max-time 10 http://$H:8094/api/today | grep -q '\"stage\":\"'"
     ;;
   ingest-watcher)
     check "/ingest/status answers" get http://10.0.1.248:8081/ingest/status

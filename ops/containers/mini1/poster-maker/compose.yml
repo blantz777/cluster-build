@@ -1,0 +1,20 @@
+# poster-maker on mini1 (docs/Container_Hosts_Plan.md, phase 5): one stack, one service.
+# Keeps posters and makers' keys in /srv/ai/poster-maker. Paints through the router on defiant.
+# On the host: /srv/ai/stacks/poster-maker/compose.yml, beside a .env holding TAG, both written by
+# ops/container-deploy.sh poster-maker. Not edited on the host or in Dockhand: change it here.
+name: poster-maker
+services:
+  poster-maker:
+    extends:
+      file: ../base.yml
+      service: app
+    container_name: poster-maker
+    image: synology.blantz.net:3443/ai/poster-maker:${TAG:?the deploy writes TAG into .env}
+    # A ceiling, not a measurement: 1 GB of heap, plus what Java uses outside it.
+    mem_limit: 1792m
+    volumes:
+      - /srv/ai/poster-maker:/data:Z
+    # Settings that differ from defiant's, as command line arguments (they win over every file).
+    command:
+      - --poster-maker.posters-dir=/data/posters
+      - --poster-maker.makers-dir=/data/makers

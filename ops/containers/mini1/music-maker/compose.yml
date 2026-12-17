@@ -1,0 +1,27 @@
+# music-maker on mini1 (docs/Container_Hosts_Plan.md, phase 5): one stack, one service.
+# Keeps songs, slideshows and makers' keys in /srv/ai/music-maker. Lyrics, music and pictures come
+# through the router on defiant; ffmpeg and ffprobe are in the image (ai/java-media).
+# On the host: /srv/ai/stacks/music-maker/compose.yml, beside a .env holding TAG, both written by
+# ops/container-deploy.sh music-maker. Not edited on the host or in Dockhand: change it here.
+name: music-maker
+services:
+  music-maker:
+    extends:
+      file: ../base.yml
+      service: app
+    container_name: music-maker
+    image: synology.blantz.net:3443/ai/music-maker:${TAG:?the deploy writes TAG into .env}
+    # A ceiling, not a measurement: 512 MB of heap, and ffmpeg beside it while a video is made, plus what Java uses outside it.
+    mem_limit: 3g
+    environment:
+      # Uploads (up to 600 MB a request) wait on disk, not in the /tmp that is memory.
+      JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=/data/tmp
+    volumes:
+      - /srv/ai/music-maker:/data:Z
+    # Settings that differ from defiant's, as command line arguments (they win over every file).
+    command:
+      - --music-maker.songs-dir=/data/songs
+      - --music-maker.shows-dir=/data/shows
+      - --music-maker.makers-dir=/data/makers
+      - --music-maker.ffmpeg=ffmpeg
+      - --music-maker.ffprobe=ffprobe

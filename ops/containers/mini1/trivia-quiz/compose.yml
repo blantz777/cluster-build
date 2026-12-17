@@ -1,0 +1,14 @@
+# trivia-quiz on mini1 (docs/Container_Hosts_Plan.md, phase 5): one stack, one service.
+# Keeps nothing; its questions are in the image.
+# On the host: /srv/ai/stacks/trivia-quiz/compose.yml, beside a .env holding TAG, both written by
+# ops/container-deploy.sh trivia-quiz. Not edited on the host or in Dockhand: change it here.
+name: trivia-quiz
+services:
+  trivia-quiz:
+    extends:
+      file: ../base.yml
+      service: app
+    container_name: trivia-quiz
+    image: synology.blantz.net:3443/ai/trivia-quiz:${TAG:?the deploy writes TAG into .env}
+    # A ceiling, not a measurement: 256 MB of heap, plus what Java uses outside it.
+    mem_limit: 512m

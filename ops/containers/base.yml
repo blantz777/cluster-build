@@ -1,0 +1,29 @@
+# What every app's stack has in common (docs/Container_Hosts_Plan.md, phase 5). Each app's own
+# compose.yml takes this by `extends` and adds its image, memory limit, mounts and settings.
+# On a host this file is /srv/ai/stacks/base.yml, put there by ops/container-deploy.sh.
+services:
+  app:
+    # Host networking: the app listens on the host's own address, and firewalld (which Docker's
+    # published ports would go around) decides who reaches it. It also keeps X-Forwarded-For and
+    # the caller's address as the app sees them on defiant.
+    network_mode: host
+    restart: unless-stopped
+    # The image is never written to: a read-only root, a /tmp in memory, no capabilities, and no
+    # way to gain any. What an app keeps is in its own mount under /srv/ai/<app>.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      # The apps' dates (a daily puzzle, "kept 7 days") are the home's, as on defiant.
+      TZ: America/New_York
+      # application.properties imports ${cluster.config} and, where an app has secrets,
+      # ${cluster.secrets}; both are optional there.
+      CLUSTER_CONFIG: /config/cluster.properties
+      CLUSTER_SECRETS: /secrets/
+    volumes:
+      # config/cluster.properties as the deploy copied it; shared by the host's apps (z).
+      - /srv/ai/cluster:/config:ro,z

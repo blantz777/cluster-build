@@ -1,0 +1,25 @@
+# spot-the-difference on mini1 (docs/Container_Hosts_Plan.md, phase 5): one stack, one service.
+# Keeps its puzzles in /srv/ai/spot-the-difference/puzzles. Paints through the router on defiant.
+# On the host: /srv/ai/stacks/spot-the-difference/compose.yml, beside a .env holding TAG, both written by
+# ops/container-deploy.sh spot-the-difference. Not edited on the host or in Dockhand: change it here.
+name: spot-the-difference
+services:
+  spot-the-difference:
+    extends:
+      file: ../base.yml
+      service: app
+    container_name: spot-the-difference
+    image: synology.blantz.net:3443/ai/spot-the-difference:${TAG:?the deploy writes TAG into .env}
+    # A ceiling, not a measurement: 384 MB of heap, plus what Java uses outside it.
+    mem_limit: 768m
+    volumes:
+      - /srv/ai/spot-the-difference:/data:Z
+    # Settings that differ from defiant's, as command line arguments (they win over every file).
+    command:
+      - --spot-the-difference.puzzles-dir=/data/puzzles
+      # UNTIL THE CUTOVER ONLY (phase 6): defiant's copy still paints each day's puzzle, and two
+      # copies would paint two different ones. The daily check here first runs in ten years; its
+      # puzzles come from defiant (ops/containers/sync-data.sh). Remove these two lines and deploy
+      # again when www.blantz.net/spot points here.
+      - --spot-the-difference.daily-first-check-ms=315360000000
+      - --spot-the-difference.daily-check-ms=315360000000

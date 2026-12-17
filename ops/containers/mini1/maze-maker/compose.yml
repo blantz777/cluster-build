@@ -1,0 +1,14 @@
+# maze-maker on mini1 (docs/Container_Hosts_Plan.md, phase 5): one stack, one service.
+# Keeps nothing and calls nothing.
+# On the host: /srv/ai/stacks/maze-maker/compose.yml, beside a .env holding TAG, both written by
+# ops/container-deploy.sh maze-maker. Not edited on the host or in Dockhand: change it here.
+name: maze-maker
+services:
+  maze-maker:
+    extends:
+      file: ../base.yml
+      service: app
+    container_name: maze-maker
+    image: synology.blantz.net:3443/ai/maze-maker:${TAG:?the deploy writes TAG into .env}
+    # A ceiling, not a measurement: 256 MB of heap, plus what Java uses outside it.
+    mem_limit: 512m
