@@ -66,14 +66,14 @@ scrape_configs:
   - job_name: "word-search"
     metrics_path: "/actuator/prometheus"
     static_configs:
-      - targets: ["defiant.blantz.net:8089"]
-        labels: {application: "word-search", host: "defiant"}
+      - targets: ["10.0.1.252:8089"]
+        labels: {application: "word-search", host: "mini1"}
 
   - job_name: "maze-maker"
     metrics_path: "/actuator/prometheus"
     static_configs:
-      - targets: ["defiant.blantz.net:8092"]
-        labels: {application: "maze-maker", host: "defiant"}
+      - targets: ["10.0.1.252:8092"]
+        labels: {application: "maze-maker", host: "mini1"}
 
   - job_name: "bible"
     metrics_path: "/actuator/prometheus"
@@ -90,8 +90,8 @@ scrape_configs:
   - job_name: "trivia-quiz"
     metrics_path: "/actuator/prometheus"
     static_configs:
-      - targets: ["defiant.blantz.net:8098"]
-        labels: {application: "trivia-quiz", host: "defiant"}
+      - targets: ["10.0.1.252:8098"]
+        labels: {application: "trivia-quiz", host: "mini1"}
 
   - job_name: "qdrant"
     metrics_path: "/metrics"
@@ -138,16 +138,16 @@ scrape_configs:
         labels: {service: "music-maker", host: "defiant"}
       - targets: ["http://defiant.blantz.net:8087/actuator/health"]
         labels: {service: "poster-maker", host: "defiant"}
-      - targets: ["http://defiant.blantz.net:8089/actuator/health"]
-        labels: {service: "word-search", host: "defiant"}
-      - targets: ["http://defiant.blantz.net:8092/actuator/health"]
-        labels: {service: "maze-maker", host: "defiant"}
+      - targets: ["http://10.0.1.252:8089/actuator/health"]
+        labels: {service: "word-search", host: "mini1"}
+      - targets: ["http://10.0.1.252:8092/actuator/health"]
+        labels: {service: "maze-maker", host: "mini1"}
       - targets: ["http://defiant.blantz.net:8093/actuator/health"]
         labels: {service: "bible", host: "defiant"}
       - targets: ["http://10.0.1.252:8094/actuator/health"]
         labels: {service: "spot-the-difference", host: "mini1"}
-      - targets: ["http://defiant.blantz.net:8098/actuator/health"]
-        labels: {service: "trivia-quiz", host: "defiant"}
+      - targets: ["http://10.0.1.252:8098/actuator/health"]
+        labels: {service: "trivia-quiz", host: "mini1"}
       - targets: ["http://10.0.1.248:8081/actuator/health"]
         labels: {service: "ingest-watcher", host: "mini3"}
       # reranker: http://localhost:8090/health not probed (loopback only; mini3 can't reach it)
@@ -174,18 +174,12 @@ scrape_configs:
         labels: {service: "grafana", host: "nas"}
       - targets: ["http://10.0.0.254:3100/ready"]
         labels: {service: "loki", host: "nas"}
-      - targets: ["http://10.0.1.252:8092/actuator/health"]
-        labels: {service: "maze-maker-mini1", host: "mini1"}
       - targets: ["http://10.0.1.252:8085/actuator/health"]
         labels: {service: "music-maker-mini1", host: "mini1"}
       - targets: ["http://10.0.1.252:8087/actuator/health"]
         labels: {service: "poster-maker-mini1", host: "mini1"}
       - targets: ["http://10.0.0.254:3200/ready"]
         labels: {service: "tempo", host: "nas"}
-      - targets: ["http://10.0.1.252:8098/actuator/health"]
-        labels: {service: "trivia-quiz-mini1", host: "mini1"}
-      - targets: ["http://10.0.1.252:8089/actuator/health"]
-        labels: {service: "word-search-mini1", host: "mini1"}
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

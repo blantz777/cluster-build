@@ -2,9 +2,9 @@
 
 Status: plan, written 2026-12-15. Phase 0 is decided, phase 1 is done on both hosts (2026-12-16),
 phases 2 and 3 on both (2026-12-17), phases 4 and 5 the same day. Phase 6 is half done: the six
-public apps run as containers on `mini1` beside the originals on defiant. spot-the-difference is
-cut over; the other five are still served from defiant until Apache points at `mini1` ("The
-cutover" in phase 6).
+public apps run as containers on `mini1` beside the originals on defiant. Four are cut over
+(spot-the-difference, maze-maker, trivia-quiz, word-search); music-maker and poster-maker are
+still served from defiant until Apache points at `mini1` ("The cutover" in phase 6).
 
 ## What it does
 
@@ -799,7 +799,12 @@ NAS, small files only, and the backup-coverage issue (cluster-build#45) lists it
   Prometheus probes and scrapes it by that line. Its last copy from defiant was made just before;
   `sync-data.sh` now refuses it. The original on defiant still runs and would paint a puzzle of
   its own each day that nobody sees: stop it (step 5 below).
-- The other five still reach defiant from outside (counted the same way).
+- **maze-maker, trivia-quiz and word-search are cut over too (2026-12-17)**, checked the same
+  way (`/mazes`, `/trivia`, `/wordsearch`), with their `cluster.<app>.url` and monitoring switched.
+  They keep nothing, so there was nothing to copy.
+- music-maker and poster-maker still reach defiant from outside.
+- The four originals on defiant still run until stopped by hand (step 5: it takes sudo's
+  password).
 
 ### The cutover (yours to start: Apache)
 
