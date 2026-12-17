@@ -1,8 +1,8 @@
 # Container hosts: the apps as Docker images on the two Linux Minis
 
-Status: plan, written 2026-12-15. Phase 0 is decided and phase 1 is done on both hosts
-(2026-12-16), bar two loose ends listed at the head of phase 2. Phase 2 is next; nothing else is
-built.
+Status: plan, written 2026-12-15. Phase 0 is decided, phase 1 is done on both hosts (2026-12-16)
+and phase 2 on both (2026-12-17). Phase 3, the registry, is next; no image is built yet and no app
+has moved.
 
 ## What it does
 
@@ -186,6 +186,24 @@ by itself after the power test.
 Rewritten 2026-12-16 as steps, after a read-only look at `mini1` over ssh. Do the steps in this
 order on one host, finish it, then do the other.
 
+**Done on both hosts 2026-12-17** (by the user; step 6's extras, the removal of Ollama and the NAS
+mount, and `mini2`'s node exporter over ssh from defiant). Checked the same day, after each host's
+last reboot, with the commands under "Done when":
+
+| Check | `mini1` (10.0.1.252/23) | `mini2` (10.0.1.253/23) |
+|---|---|---|
+| SELinux | Enforcing, and in `/etc/selinux/config`; no refusals since boot | the same |
+| firewalld | running, zone `public`: ssh, 9100 from mini3 only, 8085 8087 8089 8092 8094 8098 from the home network | running, zone `public`: ssh, 9100 from mini3 only, 8084 8093 from the home network |
+| Docker | Docker's own 29.10.2, Compose v5.8.1, `selinux` in its security options, `daemon.json` as in step 4 | the same |
+| `ai` | in the `docker` group; `hello-world` runs as `ai` | the same |
+| node exporter | active (the hand install, 1.8.1, as `nobody`) | active (Fedora's package, 1.13.1) |
+| From defiant | only 22 answers; 9100 and 5355 do not | the same |
+| Left behind | no containers, no failed units | the same |
+
+Not tested: that mini3 reaches 9100 (nothing scrapes it until phase 5), and the app ports, which
+have a rule but nothing listening yet. Different from the steps as written: on `mini2` `brian` was
+not in the `docker` group and was added; `mini1`'s node exporter is still the hand install.
+
 ### What was found on `mini1` (2026-12-16)
 
 | Thing | Found | What it means here |
@@ -196,7 +214,7 @@ order on one host, finish it, then do the other.
 | Old containers | `searxng`, `prometheus`, `tei-reranker`, stopped 5 months ago, with their images, 3 networks and 8 volumes | Clear out if nothing in them is wanted (step 2) |
 | Address | `10.0.1.252/32` on `Wired connection 2`, gateway 10.0.0.1 | The prefix should be `/23` (before you start, below) |
 | Accounts | `brian` uid 1000 (in the `docker` group), `ai` uid 1001, `/srv/ai` owned by `ai` | As planned |
-| node exporter | `node_exporter.service` already listening on 9100 | Phase 5 only has to scrape it |
+| node exporter | `node_exporter.service` already listening on 9100 (a hand install, 1.8.1 in `/usr/local/bin`, run as `nobody`). `mini2` had none: Fedora's `node-exporter` package (1.13.1, user `prometheus`, unit `prometheus-node-exporter.service` with the alias `node_exporter`) was installed there 2026-12-17 | Phase 5 only has to scrape it |
 | Other listeners | 5355 (name lookup), 631 on loopback (printing), 33025 and 41311 (not identified) | Closed by step 5; step 6 switches off what a server doesn't need |
 | Disk | btrfs, 41 GB of 1.1 TB used | Docker's `overlayfs` storage works on it as it is |
 
@@ -287,6 +305,10 @@ docker network prune            # the three leftover networks
 docker image prune -a           # every image no container uses
 docker volume prune -a          # every volume no container uses
 ```
+
+If `docker ps -a` answers `permission denied ... /var/run/docker.sock`, your account is not in the
+`docker` group on that host (`brian` is on `mini1`; `mini2` was not looked at). Put `sudo` in front
+of each `docker` command here and in step 3 instead of joining the group.
 
 Docker's data folder, `/var/lib/docker`, stays through step 3, so whatever you keep is still there
 afterwards.
@@ -444,6 +466,40 @@ sudo ss -tlnp                      # what still listens, and which program
 ```
 
 Use that last command to put names to ports 33025 and 41311 on `mini1`.
+
+Found on `mini2` (2026-12-17, read-only over ssh), beyond the list above:
+
+- **Ollama** (`ollama.service`, installed by its own script, not an rpm) listens on every address,
+  port 11434, with two models from six months ago. Nothing in `cluster.properties` uses it.
+- **Crash reporting** (`abrtd` and three `abrt-*` watchers), **virtual machine sockets**
+  (`virt*.socket`, about 30), **iSCSI**, **smart cards** (`pcscd.socket`), GNOME's remote desktop:
+  desktop leftovers. The guest tools (`vboxservice`, `vmtoolsd`, `qemu-guest-agent`) are enabled
+  but never start on real hardware.
+- **Port 5355** is `systemd-resolved` answering LLMNR name lookups; `LLMNR=no` closes it.
+- **Two high ports with no program** (40835 and 33609 there) belong to the kernel's NFS lock
+  manager, there because `/mnt/ai-models` is mounted from the NAS (`/etc/fstab`). They change at
+  every boot and go when the mount goes. `mini1`'s 33025 and 41311 are probably the same thing.
+
+```bash
+sudo systemctl disable --now ollama.service
+sudo systemctl disable --now abrtd.service abrt-journal-core.service abrt-oops.service abrt-xorg.service abrt-vmcore.service
+sudo systemctl disable --now $(systemctl list-unit-files 'virt*' --state=enabled --no-legend | awk '{print $1}')
+sudo systemctl disable --now iscsid.socket iscsiuio.socket iscsi-onboot.service iscsi-starter.service pcscd.socket gnome-remote-desktop.service
+sudo systemctl disable vboxservice.service vmtoolsd.service vgauthd.service qemu-guest-agent.service
+sudo mkdir -p /etc/systemd/resolved.conf.d
+printf '[Resolve]\nLLMNR=no\nMulticastDNS=no\n' | sudo tee /etc/systemd/resolved.conf.d/no-llmnr.conf
+sudo systemctl restart systemd-resolved
+```
+
+Done on `mini2` 2026-12-17, and Ollama and the NAS mount removed altogether: the `/etc/fstab` line
+(the old file is `/etc/fstab.before-ai-models`), `/mnt/ai-models`, the unit, `/usr/local/bin/ollama`,
+`/usr/local/lib/ollama` (3.5 GB), `/usr/share/ollama` and the `ollama` account. Its models were a
+link into the NAS share and are still on the NAS (`/volume1/ai-models/ollama`). What listens there
+now: ssh on 22 and the resolver on loopback 53, nothing else.
+
+The same on `mini1` the same day (its Ollama was installed but already stopped; its two unnamed
+ports were the NFS lock manager too). What listens there now: ssh on 22, the node exporter on 9100
+and the resolver on loopback 53.
 
 ### Step 7: SELinux to enforcing
 
@@ -666,8 +722,6 @@ week.
 ## Not checked while writing this
 
 - The `setpci` register for this exact Mini; `lspci` and the power test in phase 1 decide.
-- `mini2`'s state (SELinux, firewalld, Docker): only `mini1` was looked at.
-- Phase 2's commands were written from `mini1`'s state and Docker's pages; none has been run.
 - That every router endpoint the public apps call answers hosts other than defiant.
 - Qdrant's memory use, and whether a read-only key is set on the NAS.
 - Memory per app in a container (the limits in the compose files are to be measured, not guessed).
