@@ -797,14 +797,14 @@ NAS, small files only, and the backup-coverage issue (cluster-build#45) lists it
   public requests counted on the container, none on defiant), a public visitor may not make a
   puzzle, the daily painting is on there, `cluster.spot-the-difference.url` names `mini1`, and
   Prometheus probes and scrapes it by that line. Its last copy from defiant was made just before;
-  `sync-data.sh` now refuses it. The original on defiant still runs and would paint a puzzle of
-  its own each day that nobody sees: stop it (step 5 below).
+  `sync-data.sh` now refuses it.
 - **maze-maker, trivia-quiz and word-search are cut over too (2026-12-17)**, checked the same
   way (`/mazes`, `/trivia`, `/wordsearch`), with their `cluster.<app>.url` and monitoring switched.
   They keep nothing, so there was nothing to copy.
 - music-maker and poster-maker still reach defiant from outside.
-- The four originals on defiant still run until stopped by hand (step 5: it takes sudo's
-  password).
+- The four originals on defiant are stopped and disabled (2026-12-17, by hand: `launchctl
+  bootout` and `disable` take sudo's password). Their plists and `~/ai-env/<app>` folders stay
+  for a week (step 6).
 
 ### The cutover (yours to start: Apache)
 
