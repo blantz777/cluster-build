@@ -2,9 +2,9 @@
 
 Status: plan, written 2026-12-15. Phase 0 is decided, phase 1 is done on both hosts (2026-12-16),
 phases 2 and 3 on both (2026-12-17), phases 4 and 5 the same day. Phase 6 is half done: the six
-public apps run as containers on `mini1` beside the originals on defiant. Four are cut over
-(spot-the-difference, maze-maker, trivia-quiz, word-search); music-maker and poster-maker are
-still served from defiant until Apache points at `mini1` ("The cutover" in phase 6).
+public apps run as containers on `mini1` beside the originals on defiant. All six are cut over:
+`www.blantz.net` reaches them on `mini1`. Left of phase 6: stopping the last two originals, the
+week-later clean-up on defiant, and a read-only Qdrant key for word-search.
 
 ## What it does
 
@@ -781,7 +781,7 @@ NAS, small files only, and the backup-coverage issue (cluster-build#45) lists it
 
 ## Phase 6: the public apps move to `mini1`
 
-**Half done 2026-12-17: all six run on `mini1`, the originals on defiant still serve the public.**
+**Cut over 2026-12-17: all six are served from `mini1`.** How it went:
 
 - Each was deployed with `container-deploy.sh` and passed its smoke test from defiant. Also
   checked: no warnings in any log, no SELinux refusals, a wrong `Host` gets 421 and
@@ -801,7 +801,12 @@ NAS, small files only, and the backup-coverage issue (cluster-build#45) lists it
 - **maze-maker, trivia-quiz and word-search are cut over too (2026-12-17)**, checked the same
   way (`/mazes`, `/trivia`, `/wordsearch`), with their `cluster.<app>.url` and monitoring switched.
   They keep nothing, so there was nothing to copy.
-- music-maker and poster-maker still reach defiant from outside.
+- **music-maker and poster-maker are cut over (2026-12-17, 14:15)**: a last copy of their data
+  at 14:10 with nothing being made on defiant, then Apache, then `/music` and `/posters` counted on
+  `mini1`; the lists on both hosts were still the same afterwards, so nothing was lost between.
+  Their originals on defiant run until stopped by hand.
+- `/demo/music/` and `/demo/posters/` answer 404 from Apache itself, before and after the move:
+  not looked into here.
 - The four originals on defiant are stopped and disabled (2026-12-17, by hand: `launchctl
   bootout` and `disable` take sudo's password). Their plists and `~/ai-env/<app>` folders stay
   for a week (step 6).
