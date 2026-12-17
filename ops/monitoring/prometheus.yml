@@ -84,8 +84,8 @@ scrape_configs:
   - job_name: "spot-the-difference"
     metrics_path: "/actuator/prometheus"
     static_configs:
-      - targets: ["defiant.blantz.net:8094"]
-        labels: {application: "spot-the-difference", host: "defiant"}
+      - targets: ["10.0.1.252:8094"]
+        labels: {application: "spot-the-difference", host: "mini1"}
 
   - job_name: "trivia-quiz"
     metrics_path: "/actuator/prometheus"
@@ -144,8 +144,8 @@ scrape_configs:
         labels: {service: "maze-maker", host: "defiant"}
       - targets: ["http://defiant.blantz.net:8093/actuator/health"]
         labels: {service: "bible", host: "defiant"}
-      - targets: ["http://defiant.blantz.net:8094/actuator/health"]
-        labels: {service: "spot-the-difference", host: "defiant"}
+      - targets: ["http://10.0.1.252:8094/actuator/health"]
+        labels: {service: "spot-the-difference", host: "mini1"}
       - targets: ["http://defiant.blantz.net:8098/actuator/health"]
         labels: {service: "trivia-quiz", host: "defiant"}
       - targets: ["http://10.0.1.248:8081/actuator/health"]
@@ -180,8 +180,6 @@ scrape_configs:
         labels: {service: "music-maker-mini1", host: "mini1"}
       - targets: ["http://10.0.1.252:8087/actuator/health"]
         labels: {service: "poster-maker-mini1", host: "mini1"}
-      - targets: ["http://10.0.1.252:8094/actuator/health"]
-        labels: {service: "spot-the-difference-mini1", host: "mini1"}
       - targets: ["http://10.0.0.254:3200/ready"]
         labels: {service: "tempo", host: "nas"}
       - targets: ["http://10.0.1.252:8098/actuator/health"]

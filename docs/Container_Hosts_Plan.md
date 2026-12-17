@@ -2,8 +2,9 @@
 
 Status: plan, written 2026-12-15. Phase 0 is decided, phase 1 is done on both hosts (2026-12-16),
 phases 2 and 3 on both (2026-12-17), phases 4 and 5 the same day. Phase 6 is half done: the six
-public apps run as containers on `mini1` beside the originals on defiant, which still serve the
-public; what is left is the cutover ("The cutover" in phase 6), which starts with Apache.
+public apps run as containers on `mini1` beside the originals on defiant. spot-the-difference is
+cut over; the other five are still served from defiant until Apache points at `mini1` ("The
+cutover" in phase 6).
 
 ## What it does
 
@@ -792,8 +793,13 @@ NAS, small files only, and the backup-coverage issue (cluster-build#45) lists it
   painter or music server for minutes and would leave a creation only the copy has.
 - The data on `mini1` is a copy of defiant's from that day (`ops/containers/sync-data.sh`), and is
   thrown away by the next copy.
-- spot-the-difference on `mini1` does not paint the daily puzzle (two settings in its stack), or
-  the two copies would paint two different ones. It shows defiant's.
+- **spot-the-difference is cut over (2026-12-17).** `www.blantz.net/spot` reaches `mini1` (three
+  public requests counted on the container, none on defiant), a public visitor may not make a
+  puzzle, the daily painting is on there, `cluster.spot-the-difference.url` names `mini1`, and
+  Prometheus probes and scrapes it by that line. Its last copy from defiant was made just before;
+  `sync-data.sh` now refuses it. The original on defiant still runs and would paint a puzzle of
+  its own each day that nobody sees: stop it (step 5 below).
+- The other five still reach defiant from outside (counted the same way).
 
 ### The cutover (yours to start: Apache)
 
@@ -807,7 +813,7 @@ For one app, or all six in one sitting:
    app's `probe.<app>-mini1` line in `ops/monitoring/targets.properties`; then
    `ops/monitoring/gen-prometheus.py` and `ops/monitoring/install.sh`. The router's dashboard
    follows on the router's next deploy.
-4. spot-the-difference: remove the two `daily-…-check-ms` lines from its stack and deploy it.
+4. (spot-the-difference's daily painting was a step here; done.)
 5. Stop the original: `sudo launchctl bootout system/com.lantz.<app>`. From here
    `sync-data.sh` refuses that app, and its deploy is `ops/container-deploy.sh <app>`, not
    `<app>/deploy.sh`.
@@ -879,17 +885,66 @@ The alternative, if this feels like too much for one app: leave bible on defiant
 A slow embed makes bible's search slow: the reranker shares the GPU with the models, as now. No
 change there.
 
-## Phase 8: monitoring moves off the NAS to `mini2`
+## Phase 8: monitoring moves to `mini2`
+
+Two moves, each on its own day, Prometheus first: it is the smaller one, and the second can then
+be watched by the first.
+
+### Prometheus, from mini3 (decided 2026-12-17; it was to stay on mini3)
+
+Prometheus and the blackbox exporter are already containers on mini3
+(`ops/monitoring/compose.yml`, config in `/opt/prometheus`). On `mini2` they become a stack like
+the apps': `ops/containers/mini2/prometheus/compose.yml`, config and rules in
+`/srv/ai/prometheus` (labelled mounts), data in a folder there so the nightly backup can leave it
+out by name.
+
+1. Silence alerts first (`ops/maintenance.py start 1h all`).
+2. **Firewalls, before anything is switched.** The Minis' node exporters let only mini3 in today, so
+   each needs `10.0.1.253` as well, and loses mini3 once the move has held:
+   - `mini1`, `mini2`: the firewalld rich rule for 9100 (phase 2, step 5). `mini2` scrapes its own
+     exporter over its LAN address, so that rule names its own address.
+   - the Macs (defiant, both Studios, mini3, shuttle): `ops/monitoring/node/install.sh` sets no
+     limit on 9100, so nothing changes unless a Mac's own firewall was turned on by hand.
+   - `mini1`'s app ports are open to the home network already, so the probes get through.
+3. Bring the stack up on `mini2` beside the one on mini3, with the same `prometheus.yml` (it holds
+   Qdrant's key: mode 600, never in git), and compare the two targets pages. The health checks of
+   mini3's own services (ingest-watcher, SearXNG) now cross the LAN, which they could not while
+   Prometheus sat beside them.
+4. The 30 days of history: copy mini3's `prometheus_data` volume over while both are stopped, or
+   start empty and keep mini3's readable for a month. Copying is a few GB and keeps the
+   dashboards' longer ranges; decide on the day.
+5. Switch what reads it, in one change: `cluster.prometheus.url` in `config/cluster.properties`
+   (git-agent's alert diagnosis reads it), Grafana's Prometheus data source
+   (`ops/monitoring/grafana/install.sh`), and `ops/monitoring/install.sh` (`MONITORING_HOST`,
+   `PROMETHEUS_URL`, the `/opt/prometheus` paths, `docker exec` as `ai`). In
+   `gen-prometheus.py` the `host: "mini3"` label of Prometheus's and blackbox's own jobs becomes
+   `mini2`, and the "mini3 can't reach it" note on loopback-only services is reworded.
+6. Stop the stack on mini3, and take `9090` and `9115` out of anything that allowed them there.
+   `mini2`'s firewall opens 9090 to the NAS (Grafana) and defiant (git-agent, the install
+   script) only; 9115 to nobody.
+
+Done when: every target is up from `mini2`, Grafana's dashboards and alert rules read it, an
+alert fired on purpose reaches the mail and git-agent, and mini3 runs no Prometheus.
+
+What it costs: mini3 becomes a host that only ingests and searches. `mini2` holds more of the
+watching, which matters for the next step.
+
+### Grafana, Loki and Tempo, from the NAS
 
 Grafana, Loki and Tempo are already containers (the Dockhand stack `synology-dashboard`,
 `ops/monitoring/loki-tempo.compose.yml`). Bring the same compose up on `mini2` with their data
 copied over, change `cluster.grafana.url`, `cluster.loki.url`, `cluster.tempo.url`, the Alloy
 agents' target and Grafana's alert webhook, and stop the NAS stack. Silence alerts first
-(`ops/maintenance.py start`). Prometheus stays on mini3. Dockhand can manage the Minis' Docker
-too, if one place to look is wanted.
+(`ops/maintenance.py start`). Dockhand shows the Minis' Docker already (phase 2).
 
-16 GB on `mini2` holds bible, mealie-helper and these three; watch Loki's memory in the first
-week.
+**One host then watches everything, itself included.** With Prometheus and Grafana both on
+`mini2`, nothing says so when `mini2` is down: no rule is evaluated and no mail is sent. Before
+the NAS stack is stopped, add a check from outside it: a small timer on defiant that asks
+`mini2`'s Grafana and Prometheus for their health and mails when either is silent, or a dead
+man's alert to a service that expects a regular ping.
+
+16 GB on `mini2` holds bible, mealie-helper, Prometheus (a few hundred MB at this size) and these
+three; watch Loki's memory in the first week.
 
 ## Phase 9: later
 
