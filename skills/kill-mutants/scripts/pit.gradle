@@ -1,0 +1,27 @@
+// Gradle init script for run_pit.py (cluster-build#58):
+//   -PmutClasses=a.B,a.B$*   mutate only these classes (globs); none found is not a failure
+//   -PmutTests=a.B*          run only these tests against them (run_pit.py --near); without it the
+//                            repo's whole test set runs, as in CI's gate
+// Works for the apps (build-logic's conventions) and the libraries (their own pitest block): it
+// runs after either has configured PIT.
+allprojects {
+    plugins.withId('info.solidsoft.pitest') {
+        afterEvaluate {
+            def pit = project.extensions.getByName('pitest')
+            def classes = project.findProperty('mutClasses')
+            def near = project.findProperty('mutTests')
+            if (classes) {
+                // PIT takes the tests from targetClasses unless told: keep the whole set.
+                def tests = pit.targetTests.getOrElse([] as Set)
+                pit.targetTests.set(tests ?: pit.targetClasses.get())
+                pit.targetClasses.set(classes.toString().split(',').toList())
+                pit.failWhenNoMutations.set(false)
+            }
+            if (near) {
+                pit.targetTests.set(near.toString().split(',').toList())
+            }
+            pit.timestampedReports.set(false)
+            pit.outputFormats.set(['XML', 'HTML'])
+        }
+    }
+}
