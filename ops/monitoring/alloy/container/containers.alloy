@@ -1,0 +1,31 @@
+// A container host's logs (docs/Container_Hosts_Plan.md, phase 5); the pipelines and Loki are in
+// common.alloy. Every container's output goes to Loki with service = the container's name, which
+// is the app's spring.application.name (one stack, one service, container_name = the app), so
+// the alert diagnosis and the trace links find it as they do on defiant.
+
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "service"
+  }
+
+  // Not Alloy's own output: a failed push would be logged, pushed, and logged again.
+  rule {
+    source_labels = ["service"]
+    regex         = "alloy"
+    action        = "drop"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  forward_to = [loki.process.spring.receiver]
+}

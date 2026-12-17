@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The nightly backup of the container hosts' /srv/ai (cluster-build#56, phase 5): a login agent
+     on defiant that runs ops/containers/backup/backup.sh at 03:10. Install or update:
+     ops/containers/backup/install.sh. Run now:
+     launchctl kickstart gui/$(id -u)/com.lantz.container-backup -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lantz.container-backup</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>__HOME__/git/ai/cluster-build/ops/containers/backup/backup.sh</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>3</integer>
+    <key>Minute</key>
+    <integer>10</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>__HOME__/ai-env/container-backup/backup.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/ai-env/container-backup/backup.log</string>
+  <key>LowPriorityIO</key>
+  <true/>
+</dict>
+</plist>

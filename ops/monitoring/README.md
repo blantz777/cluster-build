@@ -101,6 +101,14 @@ ops/monitoring/install.sh
   ssh <host> /tmp/alloy/install.sh <host>        # defiant or mini3
   ```
 
+  On a container host (mini1, mini2) Alloy is a container of its own that reads every
+  container's output from Docker, `service` being the container's name
+  (`alloy/container/`; Fedora has no Alloy package):
+
+  ```bash
+  ops/monitoring/alloy/container/install.sh mini1   # from defiant
+  ```
+
   In Grafana: Explore → Loki, e.g. `{service="ai-router", level="error"}` or
   `{host="defiant"} |= "NodeBusyException"`.
 - **Traces:** every Spring app (build-logic's `lantz.app-conventions`) records spans with Micrometer

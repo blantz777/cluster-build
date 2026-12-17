@@ -146,6 +146,16 @@ tool run unless forced). `cluster-build/deploy-all.sh [services]` runs one check
 git-agent → router → Spock → mealie-helper → the makers and puzzles (music-maker … trivia-quiz) → ingest-watcher, stopping at the first failure
 (`cluster-build/README.md`, "Deploys").
 
+Container hosts (cluster-build#56, since 2026-12-17): the small apps also build as images (Jib in
+build-logic; CI pushes `synology.blantz.net:3443/ai/<app>:<commit>` after a green check on master),
+one stack per app in `cluster-build/ops/containers/<host>/<app>/compose.yml`, deployed from defiant
+by `cluster-build/ops/container-deploy.sh <app>` (the counterpart of `activate.sh`: checks, pull,
+start, smoke test on the host, back to the previous tag on failure; `--rollback`, `--list`). On the
+host everything is under `/srv/ai`, run by the user `ai` (`ssh ai@<host> docker logs <app>`).
+Until an app's cutover its `<app>/deploy.sh` still deploys the original on defiant, and the copy on
+`mini1` is refreshed from it by `ops/containers/sync-data.sh`; `/srv/ai` is pulled to defiant
+nightly (`ops/containers/backup`, `com.lantz.container-backup`).
+
 Every app's boot jar carries its commit, dirty flag and build time (build-logic's `appInfo` task),
 reported at `/actuator/info`; the router's dashboard shows them on each service's card
 (`/api/versions`).
@@ -180,6 +190,7 @@ and the values at the time of writing — check that file before relying on a mo
 | Mac Studio M1 Ultra 64GB | Plan/code node (`cluster.ollama.ultra64.url`) | `10.0.1.246:11434`, music `:8096`, art `:8097` | Ollama: plan `qwen3.6:35b-mlx`, code `qwen3.8:27b-mlx`; music server (ACE-Step) and art server (Music Maker's songs and pictures, Poster Maker's posters; the router unloads the Ollama models while they work) |
 | Mac Studio M2 Max | Critic/vision node (`cluster.ollama.m2max.url`) | `10.0.1.247:11434`, Whisper `:9000` | Ollama: critics + vision `qwen3.6:35b-mlx`; Whisper |
 | Intel Mac Mini (`mini3`) | Ingest + web search node | `10.0.1.248` — `:8081` ingest, `:8888` SearXNG | `ingest-watcher` (`~/ingest/`), SearXNG |
+| Intel Mac Minis (`mini1`, `mini2`; Fedora 44, Docker, SELinux enforcing) | Container hosts (`cluster-build/docs/Container_Hosts_Plan.md`) | `10.0.1.252` (`mini1`, the public apps), `10.0.1.253` (`mini2`, internal apps, none yet) | `mini1`, since 2026-12-17: music-maker, poster-maker, word-search, maze-maker, spot-the-difference and trivia-quiz as containers on their usual ports, **beside** the originals on defiant, which serve the public until Apache is pointed at `mini1`; Alloy (logs to Loki); Hawser (Dockhand's view) |
 | NAS | Vector store; monitoring | `10.0.0.254:6334` (gRPC; REST/dashboard on 6333); Grafana `:3340`, Loki `:3100`, Tempo `:3200` (OTLP `:4318`) | Grafana, Loki and Tempo (Dockhand stack synology-dashboard; `cluster-build/ops/monitoring`); Qdrant: `documents_v4` (RAG, written by ingest-watcher; the router reads it through the alias `documents`, rag-common#1) (384-dim cosine, AllMiniLM-L6-v2, each chunk embedded after its document's title since 2026-11-28, cluster-build#18; every file chunked again 2026-12-15 and live since 2026-12-16, ingest-watcher#8; `documents_v3`, with the non-HTML files' chunks cut at 1,280 characters, is kept for rollback) and `code_v3` (code search over `~/git/ai`, written by Ai-router; 1024-dim cosine, Qwen3-Embedding-0.6B through the reranker's `/embed`, with summaries from the router's own local graphs, since 2026-11-28; `code_v2`, the same with Claude's `.ua` summaries, and `code_v1`, the MiniLM one, are kept for rollback) |
 
 Chat stays on the LAN: the router's `CloudGate` refuses every call to Groq, Gemini, Anthropic or

@@ -108,6 +108,10 @@ scrape_configs:
         labels: {host: "defiant"}
       - targets: ["10.0.1.247:9100"]
         labels: {host: "m2max"}
+      - targets: ["10.0.1.252:9100"]
+        labels: {host: "mini1"}
+      - targets: ["10.0.1.253:9100"]
+        labels: {host: "mini2"}
       - targets: ["10.0.1.248:9100"]
         labels: {host: "mini3"}
       - targets: ["10.0.1.251:9100"]
@@ -170,8 +174,20 @@ scrape_configs:
         labels: {service: "grafana", host: "nas"}
       - targets: ["http://10.0.0.254:3100/ready"]
         labels: {service: "loki", host: "nas"}
+      - targets: ["http://10.0.1.252:8092/actuator/health"]
+        labels: {service: "maze-maker-mini1", host: "mini1"}
+      - targets: ["http://10.0.1.252:8085/actuator/health"]
+        labels: {service: "music-maker-mini1", host: "mini1"}
+      - targets: ["http://10.0.1.252:8087/actuator/health"]
+        labels: {service: "poster-maker-mini1", host: "mini1"}
+      - targets: ["http://10.0.1.252:8094/actuator/health"]
+        labels: {service: "spot-the-difference-mini1", host: "mini1"}
       - targets: ["http://10.0.0.254:3200/ready"]
         labels: {service: "tempo", host: "nas"}
+      - targets: ["http://10.0.1.252:8098/actuator/health"]
+        labels: {service: "trivia-quiz-mini1", host: "mini1"}
+      - targets: ["http://10.0.1.252:8089/actuator/health"]
+        labels: {service: "word-search-mini1", host: "mini1"}
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

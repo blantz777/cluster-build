@@ -6,7 +6,7 @@
     ops/maintenance.py end [<id>|all]                           end one early, or every one of ours
 
 A silence matches every alert of one host (the `host` label: defiant, mini3, nas, m2max, ultra64,
-shuttle) or, with `all`, of the whole cluster (`cluster=private-ai`). While it is on, those alerts
+shuttle, mini1, mini2) or, with `all`, of the whole cluster (`cluster=private-ai`). While it is on, those alerts
 send no mail and don't reach git-agent's diagnose webhook, so no issue is opened for them. It ends
 by itself after <duration> (`20m`, `1h`, `1h30m`; at most 12h), so monitoring can't stay off by
 mistake. An alert still firing when it ends is sent then; one that resolved meanwhile is never sent.

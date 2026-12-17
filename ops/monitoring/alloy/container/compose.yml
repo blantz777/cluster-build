@@ -1,0 +1,38 @@
+# Grafana Alloy on a container host (docs/Container_Hosts_Plan.md, phase 5): reads every
+# container's output from Docker and sends it to Loki on the NAS. Installed by
+# ops/monitoring/alloy/container/install.sh <host>, which writes the .env beside this file.
+#
+# It reads the logs through Docker's socket, and whoever can talk to that socket can do anything
+# Docker can. So: nothing listens for it on the LAN (no published port, its own bridge network),
+# it runs as the user `ai` with the docker group and not as root, without capabilities, on a
+# read-only root. SELinux's container confinement is off for this one container (label=disable),
+# since a confined container may not open the socket at all; Hawser has the same access.
+name: alloy
+services:
+  alloy:
+    container_name: alloy
+    # v1.23.0, pinned by digest (docker.io/grafana/alloy, 2026-12-17).
+    image: grafana/alloy@sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74
+    command:
+      - run
+      - /etc/alloy
+      # Not the image's /var/lib/alloy, which only its own user may enter.
+      - --storage.path=/data
+      - --server.http.listen-addr=127.0.0.1:12345
+    restart: unless-stopped
+    user: "${AI_UID:?install.sh writes .env}:${DOCKER_GID:?install.sh writes .env}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+      - label=disable
+    mem_limit: 256m
+    environment:
+      TZ: America/New_York
+    volumes:
+      - /srv/ai/alloy/config:/etc/alloy:ro
+      - /srv/ai/alloy/data:/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro

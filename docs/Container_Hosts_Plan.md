@@ -1,8 +1,9 @@
 # Container hosts: the apps as Docker images on the two Linux Minis
 
 Status: plan, written 2026-12-15. Phase 0 is decided, phase 1 is done on both hosts (2026-12-16),
-phases 2 and 3 on both (2026-12-17). Phase 4, building the images, is next; no image is built yet
-and no app has moved.
+phases 2 and 3 on both (2026-12-17), phases 4 and 5 the same day. Phase 6 is half done: the six
+public apps run as containers on `mini1` beside the originals on defiant, which still serve the
+public; what is left is the cutover ("The cutover" in phase 6), which starts with Apache.
 
 ## What it does
 
@@ -646,29 +647,32 @@ As planned:
 
 ## Phase 4: building the images
 
-**Started 2026-12-17: Jib is in build-logic and the pilot image runs on `mini1`.** Not committed yet
-(build-logic and maze-maker), so no image is tagged `latest` and CI builds none.
+**Done 2026-12-17.** What was built, and where it differs from the list below:
 
 - `lantz.app-conventions` applies Jib 3.5.6 (build-logic's README, "Container image"): base image
   `eclipse-temurin:27-jre-resolute` by digest, both platforms, uid 1001, the `appInfo` files in the
   image, login with the Maven token. An app's heap ceiling is `containerJvmFlags` in its
-  `build.gradle` (maze-maker: `-Xmx256m`, as in its `run.sh`).
-- Two things differ from the list below. Jib 3.5.6 can't read Java 27 class files, so the plugin
-  names the main class itself (the class with `@SpringBootApplication`). And a build from a work
-  tree with uncommitted changes is tagged only `<commit>-dirty`, never `latest`.
-- Pilot, by hand from defiant: `./gradlew jib` in maze-maker pushed
-  `synology.blantz.net:3443/ai/maze-maker:4338e1f-dirty` (both platforms) with CI's Maven token, the
-  first real push with it. On `mini1`, as `ai`, pulled with the read-only login and run with
-  `--network host --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges`:
-  started in 3.6 s, health UP, the page and `/api/maze` answer on the host and from defiant,
-  `/actuator/info` and `app_build_info` report the commit, the process is uid 1001 confined as
-  `container_t`, no SELinux refusals, no warnings in its log. Stopped afterwards.
-- Measured: the image is 539 MB unpacked on the host (the base is most of it and is shared by
-  every app), not the 200-300 MB guessed in phase 3; the container used 253 MB of memory.
-- Still to do: commit build-logic and maze-maker; the CI step after a green check on `master`;
-  `ops/smoke.sh` against another host (it checks `localhost` only); the `java-media` base image,
-  which can't be pushed from a Mini with its read-only login; fonts in the base image for the apps
-  that draw text (poster-maker, music-maker's lyrics pictures), not tried.
+  `build.gradle`, the same as in its `run.sh`.
+- Jib 3.5.6 can't read Java 27 class files, so the plugin names the main class itself (the class
+  with `@SpringBootApplication`). A build from a work tree with uncommitted changes is tagged only
+  `<commit>-dirty`, never `latest`.
+- `ai/java-media` (`ops/containers/java-media/`: the same Java runtime plus Ubuntu's ffmpeg 8,
+  which reads HEIC) is built on `mini1` and pushed with CI's token by `build.sh`, since the Minis'
+  own login only pulls. It exists for `linux/amd64` only, so music-maker sets
+  `containerPlatforms = ['amd64']`. No yt-dlp in it yet: that is mealie-helper's, phase 7.
+- CI: after a green check on `master`, `ops/ci/ci-check.sh` runs the app's `jib`
+  (`image pushed` in `results.log`). A push that changes no build input is not checked, so it gets
+  no image; `container-deploy.sh` builds a missing one.
+- `ops/smoke.sh <app> <host>` asks another host.
+- Pilot (maze-maker, by hand, then through CI): started in 3.6 s, confined as `container_t`, no
+  SELinux refusals. The image is 539 MB unpacked on the host (the base is most of it, shared by
+  every app); music-maker's, on `java-media`, about 1.1 GB.
+- **Fonts: not done, and it holds up two cutovers.** The base image has only the DejaVu fonts.
+  poster-maker letters in Impact, Georgia, Futura, American Typewriter, Baskerville, Chalkboard SE,
+  Didot, Helvetica Neue and Courier New, and music-maker's lyrics pictures in Baskerville: all
+  macOS fonts, none in the apps. In a container each falls back to DejaVu Sans, so the words are
+  there but plain. Java asks for a font by its exact family name, so installing lookalikes in the
+  image changes nothing without a change in the apps. See "Fonts" in phase 6.
 
 - **Jib in build-logic.** `lantz.app-conventions` applies `com.google.cloud.tools.jib`, so every
   app gets `./gradlew jib` with no Dockerfile and no Docker on defiant:
@@ -745,7 +749,91 @@ On defiant, `~/ai-env/<app>` is in Time Machine. On the Minis nothing is, so thi
 a detail: a nightly job copies `/srv/ai` (songs, slideshows, posters, puzzles, makers' keys) to the
 NAS, small files only, and the backup-coverage issue (cluster-build#45) lists it.
 
+### What was built (2026-12-17)
+
+- `ops/containers/` (its README): `base.yml`, `mini1/<app>/compose.yml` for the six public apps,
+  `hosts`, and `ops/container-deploy.sh`, tested with a deploy, a `--rollback` and a `--list` of
+  maze-maker. The tags deployed are kept in `/srv/ai/stacks/<app>/tags` (newest 5).
+- The settings reach an app as `CLUSTER_CONFIG` and `CLUSTER_SECRETS` in its environment. What
+  differs from defiant (the storage folders, `ffmpeg` by name) is a command line argument in the
+  app's stack. The Minis' names are in `cluster.web.hosts`, or every request would get 421.
+- Secrets are per app, `/srv/ai/secrets/<app>/`, owned by `ai` (the user the app runs as), mode
+  600. `mini1` has word-search's Qdrant key, **the full key for now**: swap it when
+  `read_only_api_key` is set on the NAS. trivia-quiz needs none.
+- defiant reaches the hosts as `ai` over ssh with its own key (`/home/ai/.ssh/authorized_keys`);
+  `ai` has no sudo.
+- Dockhand: to see, by eye, that each app shows as a stack and can be restarted there.
+- Watching: mini3 scrapes both hosts' node exporters and probes the six containers
+  (`probe.<app>-mini1` in `targets.properties`, until each app's cutover); `maintenance.py` takes
+  `mini1` and `mini2`. Logs go to Loki through Alloy as a container of its own
+  (`ops/monitoring/alloy/container/`, on `mini1`; `mini2` gets it with its first app), with
+  `host` and `service` labels like defiant's. Fedora has no Alloy package, and reading Docker's
+  socket means SELinux confinement is off for that one container; it listens on nothing.
+  git-agent's diagnosis prompt names the hosts (in effect from git-agent's next deploy).
+- Backing up: the NAS mount is gone from the Minis (phase 2), so defiant pulls instead:
+  `ops/containers/backup/` (login agent `com.lantz.container-backup`, 03:10) mirrors each host's
+  `/srv/ai`, without the secrets, to `~/ai-env/container-backup/<host>/`, which Time Machine keeps.
+  No alert yet when it fails (`container_backup_last_timestamp_seconds{host,outcome}` is there
+  for one).
+- Memory, measured idle: about 255 to 290 MB per app, 1.6 GB for the six of 16 GB. The limits in
+  the stacks are ceilings (512 MB to 3 GB), not yet measured under work.
+
 ## Phase 6: the public apps move to `mini1`
+
+**Half done 2026-12-17: all six run on `mini1`, the originals on defiant still serve the public.**
+
+- Each was deployed with `container-deploy.sh` and passed its smoke test from defiant. Also
+  checked: no warnings in any log, no SELinux refusals, a wrong `Host` gets 421 and
+  `www.blantz.net` is answered, the lists of songs, slideshows, posters and puzzles match
+  defiant's, word-search draws a puzzle from Qdrant, `ffmpeg` runs in music-maker's container and
+  its upload folder is writable, and a chat through the router from `mini1` is answered (the
+  router's art, music and chat endpoints check no caller address).
+- Not tried on `mini1`: making a song, a slideshow, a poster or a puzzle. Each takes the Studio's
+  painter or music server for minutes and would leave a creation only the copy has.
+- The data on `mini1` is a copy of defiant's from that day (`ops/containers/sync-data.sh`), and is
+  thrown away by the next copy.
+- spot-the-difference on `mini1` does not paint the daily puzzle (two settings in its stack), or
+  the two copies would paint two different ones. It shows defiant's.
+
+### The cutover (yours to start: Apache)
+
+For one app, or all six in one sitting:
+
+1. `ops/containers/sync-data.sh [app]` once more, so `mini1` has what was made since.
+2. Apache on `www.blantz.net`: the app's `ProxyPass` target from `defiant.blantz.net:<port>` (or
+   `10.0.0.247`) to `10.0.1.252:<port>`. Same ports, same paths, same headers (`X-Forwarded-For`,
+   and `X-Demo` on `/demo/...`). `mini1`'s firewall already lets `10.0.0.0/23` reach the six ports.
+3. In `config/cluster.properties`, `cluster.<app>.url=http://10.0.1.252:<port>`, and delete the
+   app's `probe.<app>-mini1` line in `ops/monitoring/targets.properties`; then
+   `ops/monitoring/gen-prometheus.py` and `ops/monitoring/install.sh`. The router's dashboard
+   follows on the router's next deploy.
+4. spot-the-difference: remove the two `daily-…-check-ms` lines from its stack and deploy it.
+5. Stop the original: `sudo launchctl bootout system/com.lantz.<app>`. From here
+   `sync-data.sh` refuses that app, and its deploy is `ops/container-deploy.sh <app>`, not
+   `<app>/deploy.sh`.
+6. A week later: the plist, `~/ai-env/<app>`, the app's lines in `defiant.alloy`, `activate.sh`
+   and `deploy-all.sh`, and the docs listed at the end.
+
+**Who the owner is changes.** An app treats a request as the owner's (may rename or delete
+anything, no limits; for spot-the-difference, may make a puzzle by hand) when it has no
+`X-Forwarded-For` and comes from the machine the app runs on. After the cutover that machine is
+`mini1`, so those things are done from a shell there (`ssh ai@10.0.1.252`, then `curl` to
+`localhost`), not from defiant's browser. `cluster.web.trusted` (the iPad's address) is read by
+no code today.
+
+### Fonts (decide before poster-maker's and music-maker's cutover)
+
+The other four draw no text and can move now. For these two, either:
+
+- **Open fonts inside the apps**, picked by name where the macOS ones are today (for example
+  Anton for Impact, Libre Baskerville, Jost for Futura, Playfair Display for Didot, Inter for
+  Helvetica Neue, Courier Prime). The same on every host and in tests; posters look a little
+  different from today's; a change in poster-maker, music-maker and their tests.
+- **defiant's own font files on `mini1`**, copied to `/srv/ai/fonts` and mounted into the two
+  containers, never in git or an image. Nothing changes in looks or code; whether Apple's font
+  licence covers a Mac Mini running Linux is yours to judge.
+
+What the plan said before the move:
 
 One app at a time, maze-maker, trivia-quiz and word-search first (they keep nothing; trivia-quiz's
 questions are files in its jar, and playing calls no other service, so it needs no secret), then
@@ -824,6 +912,5 @@ week.
 ## Not checked while writing this
 
 - The `setpci` register for this exact Mini; `lspci` and the power test in phase 1 decide.
-- That every router endpoint the public apps call answers hosts other than defiant.
 - Qdrant's memory use, and whether a read-only key is set on the NAS.
 - Memory per app in a container (the limits in the compose files are to be measured, not guessed).
