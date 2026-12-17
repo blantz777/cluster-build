@@ -1,8 +1,8 @@
 # Container hosts: the apps as Docker images on the two Linux Minis
 
-Status: plan, written 2026-12-15. Phase 0 is decided, phase 1 is done on both hosts (2026-12-16)
-and phase 2 on both (2026-12-17). Phase 3, the registry, is next; no image is built yet and no app
-has moved.
+Status: plan, written 2026-12-15. Phase 0 is decided, phase 1 is done on both hosts (2026-12-16),
+phases 2 and 3 on both (2026-12-17). Phase 4, building the images, is next; no image is built yet
+and no app has moved.
 
 ## What it does
 
@@ -560,6 +560,28 @@ and from defiant only ssh and the ports with a rule answer.
 ## Phase 3: the registry
 
 Forgejo's package registry is also a container registry; the `ai` org already uses it for Maven.
+
+**Done 2026-12-17.** What was found and set up:
+
+- The registry was already on, and `ROOT_URL` matches: `https://synology.blantz.net:3443/v2/`
+  answers 401 and points clients at `https://synology.blantz.net:3443/v2/token`. Both Minis reach it
+  with the certificate trusted.
+- One read-only token for both hosts, of the Forgejo user `brian` (`minis-pull` was the name
+  suggested), permission package: Read and nothing else. `ai` is logged in with it on `mini1` and `mini2`
+  (`/home/ai/.docker/config.json`, mode 600, stored unencrypted as Docker does).
+- Checked on each host with the stored login: the org's packages list answers 200, the registry
+  accepts it, `/api/v1/user` and the org's repos answer 403, starting an upload answers 401, and
+  `docker pull` of an image that doesn't exist says "not found", not "unauthorized".
+- CI's token: `forgejoMavenToken` in `~/.gradle/gradle.properties` (user `brian`) already
+  publishes the Maven snapshots, and phase 4 reuses it. Checked 2026-12-17 from defiant: the
+  registry accepts it and lets it start an upload (202; the probe upload was cancelled), and it
+  has no reach beyond packages (`/api/v1/user` and the org's repos answer 403). No image has been
+  pushed with it yet.
+- The cleanup rule (Container, keep the most recent 5) is set in the org's Settings, Packages (by
+  the user, 2026-12-17); it can't be read through the API, so it was not checked from here. Use its Preview once
+  phase 4 has pushed a few images: it must list only old image tags, never a Maven package.
+
+As planned:
 
 - Address: `synology.blantz.net:3443` (HTTPS with a Let's Encrypt certificate, so Docker and Jib
   trust it as it is; the plain-HTTP port 3000 would need `insecure-registries` on every client).
