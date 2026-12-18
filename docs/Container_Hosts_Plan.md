@@ -3,7 +3,7 @@
 Status: plan, written 2026-12-15. Phase 0 is decided, phase 1 is done on both hosts (2026-12-16),
 phases 2 and 3 on both (2026-12-17), phases 4 and 5 the same day. Phase 6 is half done: the six
 public apps run as containers on `mini1` beside the originals on defiant. All six are cut over:
-`www.blantz.net` reaches them on `mini1`. Left of phase 6: the week-later clean-up on defiant.
+`www.blantz.net` reaches them on `mini1`. Left of phase 6: the week-later clean-up on defiant. Phase 7 is prepared in git (2026-12-18).
 
 ## What it does
 
@@ -872,28 +872,66 @@ These apps call the router (`/v1/images/art`, `/v1/audio/music`, chat) and Whisp
 which works from any host. Check before the move that none of the router endpoints they use
 answers defiant only (`/api/code/search` does; the apps don't use it).
 
-## Phase 7: the reranker opens to `mini2`, then bible moves
+## Phase 7: the reranker opens to `mini2`, then bible and mealie-helper move
 
-bible gets a question's vector from the reranker's `/embed`, and the reranker listens on defiant's
-loopback only (`--host 127.0.0.1` in `com.lantz.reranker.plist`; reranker#1 closed it because it
-has no authentication). Moving bible off defiant means opening that, on purpose and narrowly:
+bible gets a question's vector from the reranker's `/embed`, and the reranker listened on
+defiant's loopback only (reranker#1 closed it because it has no authentication). Moving bible off
+defiant means opening that, on purpose and narrowly. mealie-helper doesn't call the reranker; it
+moves in the same phase because both are `mini2`'s first apps.
 
-1. **A key in the reranker.** It refuses a request from another machine without
-   `Authorization: Bearer <key>` (the key in `~/.config/ai-secrets/reranker.api-key` on defiant
-   and in `mini2`'s secrets); loopback callers, the router, need none. With tests, under the 95%
-   gate.
-2. **Listen on the LAN.** `--host 0.0.0.0` (or defiant's own address) in the plist template,
-   `reranker/deploy.sh`.
-3. **Only `mini2` may connect.** A `pf` rule on defiant passing port 8090 from `mini2`'s address
-   and blocking it from every other; the key is the second lock, the rule the first.
-4. **bible sends the key** (`bible.embed-key=${reranker.api-key}`) and its
-   `cluster.reranker.url` becomes defiant's address for callers off defiant. The router keeps
-   `localhost`. That is two values for one key in `cluster.properties`: add
-   `cluster.reranker.lan-url` instead of changing the one the router reads.
-5. Check from `mini2`: `/embed` answers with the key, refuses without; from `mini1` it doesn't
-   connect at all.
-6. Move bible as in phase 6 (no data to copy), then mealie-helper (it needs the `java-media`
-   image and `mealie.token`).
+**Prepared (2026-12-18, in git, not deployed):** steps 1, 2 and 4 in code and tests, the stacks and
+the yt-dlp image's recipe. What is left needs the owner (sudo, Apache, secrets) or an approved
+deploy; each step says which.
+
+1. **A key in the reranker (reranker#4, done in code).** A request from this machine (loopback:
+   the router) needs nothing; one from another machine needs `Authorization: Bearer <key>`, the
+   key being the first line of `--api-key-file`. No key file, or an unreadable one, refuses every
+   other machine. 100% line and branch coverage. *Owner's:* make the key,
+   `python3 -c 'import secrets; print(secrets.token_urlsafe(32))'` into
+   `~/.config/ai-secrets/reranker.api-key` (mode 600) on defiant.
+2. **Listen on the LAN (done in the plist).** `--host 0.0.0.0` and `--api-key-file` in
+   `com.lantz.reranker.plist`; `reranker/deploy.sh`'s smoke test expects the LAN address to
+   answer. **Deploy order matters: the key file before the deploy, and the `pf` rule (step 3)
+   straight after.** Between the two the port is open to every machine on the LAN, with only the
+   key in the way.
+3. **Only `mini2` may connect (owner's, sudo).** A `pf` rule on defiant passing port 8090 from
+   `10.0.1.253` and blocking it from every other address; the key is the second lock, the rule the
+   first. The rule must survive a reboot: put it in an anchor file (`/etc/pf.anchors/com.lantz`),
+   load it from a launchd daemon that runs `pfctl -a com.lantz -f ...` at boot and `pfctl -E`
+   (macOS has no persistent `pf.conf` change that survives an update, so the daemon is the part
+   that lasts), and check it after the next restart. The exact rule and the daemon go in
+   `reranker/README.md` when they are written and tried.
+4. **bible sends the key (done in code).** `bible.embed-key=${reranker.api-key:}` (the file
+   `reranker.api-key` in its secrets folder); on defiant there is none and none is needed. The
+   router keeps `localhost`. `cluster.reranker.lan-url` (defiant's address, in
+   `config/cluster.properties`) is the address for callers off defiant: bible's stack on `mini2`
+   passes `--bible.embed-url=${cluster.reranker.lan-url}/embed`.
+5. **Check from `mini2`:** `/embed` answers with the key (200), refuses without (401); from
+   `mini1` it doesn't connect at all (the commands are in `reranker/README.md`).
+6. **`mini2` is made ready** (not done; `mini2` has an empty `/srv/ai`, no stacks, no Alloy and
+   nothing scraping or probing its apps): `/srv/ai/secrets/bible/` with `qdrant.api-key` (the
+   read-only one) and `reranker.api-key`, `/srv/ai/secrets/mealie-helper/` with `mealie.token`
+   (as in `ops/containers/README.md`, by hand, never by a script); Alloy on `mini2` so its
+   containers' logs reach Loki (`ops/monitoring/alloy/container/install.sh mini2`); a look at
+   `mini2` in Dockhand.
+7. **mealie-helper's image.** It runs `yt-dlp` and `ffmpeg` as programs, and its settings name
+   Homebrew paths on defiant. `ops/containers/java-ytdlp/build.sh` builds `ai/java-ytdlp`
+   (`ai/java-media` plus yt-dlp's stand-alone build) on a host and pushes it; the digest it prints
+   goes in `mealie-helper/build.gradle` as `containerBaseImage` (with `containerPlatforms =
+   ['amd64']`), and the stack points both tools at the image's paths. Not yet tried: a video
+   import from the image (newer yt-dlp may want a JavaScript runtime for some sites, YouTube
+   among them; find out with a real link before cutover).
+8. **Move bible**, as in phase 6 (no data to copy): deploy with `ops/container-deploy.sh bible`
+   (smoke test from defiant), then **Apache** (owner's): `/bible/` and `/verse/` proxy to
+   `10.0.1.253:8093`, same headers, with the front door's rules for them already in
+   `ops/apache/demo.conf`; then `cluster.bible.url` in `config/cluster.properties`,
+   `gen-prometheus.py` and `install.sh`, then stop the original (`sudo launchctl bootout`,
+   `disable`).
+9. **Then mealie-helper**, the same way: `container-deploy.sh mealie-helper`; `cluster.mealie-helper.url`
+   (the router's `/mealie` redirect and Spock's link follow it); no Apache path, it is not public.
+   Try one recipe from a website, one from a video, and one from a description.
+10. Owner is `mini2` itself after the move; defiant's address is already in `cluster.web.trusted`.
+    A week later: the clean-up on defiant as for phase 6 step 6.
 
 The alternative, if this feels like too much for one app: leave bible on defiant. It is small.
 

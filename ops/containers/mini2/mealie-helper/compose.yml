@@ -1,0 +1,28 @@
+# mealie-helper on mini2 (docs/Container_Hosts_Plan.md, phase 7): one stack, one service.
+# Keeps nothing; the videos it downloads wait in /srv/ai/mealie-helper/tmp (not the memory-backed
+# /tmp) until it is done with them. It calls Mealie on the NAS (the token), the router, Whisper
+# and the image Ollama on defiant over the LAN. yt-dlp and ffmpeg are in the image
+# (ai/java-ytdlp, built on ai/java-media by ops/containers/java-ytdlp/build.sh).
+# Secret, in /srv/ai/secrets/mealie-helper (mode 600, owner ai): mealie.token.
+# On the host: /srv/ai/stacks/mealie-helper/compose.yml, beside a .env holding TAG, both written by
+# ops/container-deploy.sh mealie-helper. Not edited on the host or in Dockhand: change it here.
+name: mealie-helper
+services:
+  mealie-helper:
+    extends:
+      file: ../base.yml
+      service: app
+    container_name: mealie-helper
+    image: synology.blantz.net:3443/ai/mealie-helper:${TAG:?the deploy writes TAG into .env}
+    # A ceiling, not a measurement: 384 MB of heap, and yt-dlp and ffmpeg beside it while a video
+    # is imported, plus what Java uses outside it.
+    mem_limit: 2g
+    environment:
+      JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=/data/tmp
+    volumes:
+      - /srv/ai/mealie-helper:/data:Z
+      - /srv/ai/secrets/mealie-helper:/secrets:ro,Z
+    # Where the tools are in the image, not on defiant's Homebrew.
+    command:
+      - --mealie.yt-dlp-path=/usr/local/bin/yt-dlp
+      - --mealie.ffmpeg-path=/usr/bin/ffmpeg

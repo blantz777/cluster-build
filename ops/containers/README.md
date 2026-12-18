@@ -8,6 +8,7 @@ The plan and what was found on the hosts: `docs/Container_Hosts_Plan.md` (cluste
 | `base.yml` | what every app's stack has in common (host networking, read-only, no capabilities, the settings mount) |
 | `<host>/<app>/compose.yml` | one stack per app; the folder says which host runs it |
 | `java-media/` | the base image with ffmpeg (music-maker); `build.sh` builds it on a host and pushes it |
+| `java-ytdlp/` | `ai/java-ytdlp`: `java-media` plus yt-dlp (mealie-helper); `build.sh` builds it on a host and pushes it |
 | `fonts.sh` | copies the macOS fonts poster-maker and music-maker letter with from defiant to a host |
 | `backup/` | the nightly pull of each host's `/srv/ai` to defiant |
 | `sync-data.sh` | before an app's cutover only: copies what it keeps on defiant to its host |
@@ -39,6 +40,9 @@ defiant logs in as `ai` with its ssh key):
 | `/srv/ai/cluster/cluster.properties` | the cluster's settings, read-only in the containers |
 | `/srv/ai/secrets/<app>/` | one file per secret property, mode 600; filled by hand, never by a script |
 | `/srv/ai/<app>/` | what the app keeps (`/data` in its container) |
+
+`mini2` (the internal apps, phase 7) has the same layout under `/srv/ai`, with its stacks in
+`mini2/<app>/`.
 
 A secret, without showing it (word-search's Qdrant key on mini1, the read-only one):
 

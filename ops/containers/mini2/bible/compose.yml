@@ -1,0 +1,23 @@
+# bible on mini2 (docs/Container_Hosts_Plan.md, phase 7): one stack, one service.
+# Keeps nothing. Verses and the search come from Qdrant on the NAS (the read-only key) and a
+# question's vector from the reranker's /embed on defiant, over the LAN with its key.
+# Secrets, in /srv/ai/secrets/bible (one file each, mode 600, owner ai): qdrant.api-key (the
+# read-only one) and reranker.api-key (the same line as defiant's ~/.config/ai-secrets file).
+# On the host: /srv/ai/stacks/bible/compose.yml, beside a .env holding TAG, both written by
+# ops/container-deploy.sh bible. Not edited on the host or in Dockhand: change it here.
+name: bible
+services:
+  bible:
+    extends:
+      file: ../base.yml
+      service: app
+    container_name: bible
+    image: synology.blantz.net:3443/ai/bible:${TAG:?the deploy writes TAG into .env}
+    # A ceiling, not a measurement: 256 MB of heap, plus what Java uses outside it.
+    mem_limit: 512m
+    volumes:
+      - /srv/ai/secrets/bible:/secrets:ro,Z
+    # The reranker is on another machine here: its LAN address from cluster.properties (the $$ is
+    # Compose's escape; Spring reads the placeholder).
+    command:
+      - --bible.embed-url=$${cluster.reranker.lan-url}/embed
