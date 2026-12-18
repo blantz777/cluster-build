@@ -26,7 +26,7 @@ SERVER=${MUTATION_GIT:-ssh://git@synology.blantz.net:2222/ai}
 LIMIT=${MUTATION_LIMIT:-5400} # seconds per repo; git-agent took 56 min
 KEEP=4
 # Small and fast first, so a slow repo's trouble doesn't hold up the rest.
-REPOS=${*:-"mcp-api rag-common cloud-chat app-commons mcpsample mcpserver mcpclient spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz
+REPOS=${*:-"mcp-api rag-common cloud-chat app-commons mcpsample mcpserver mcpclient spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz java-tips
 frontend-protocols ingest-watcher Ai-router git-agent"}
 
 run=$(date +%Y%m%d-%H%M%S)
