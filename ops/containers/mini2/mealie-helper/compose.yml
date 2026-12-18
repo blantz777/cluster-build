@@ -19,6 +19,9 @@ services:
     mem_limit: 2g
     environment:
       JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=/data/tmp
+      # yt-dlp unpacks itself into TMPDIR and runs from there; Docker's /tmp may not run programs
+      # (it died with "failed to map segment from shared object"), so it unpacks beside the videos.
+      TMPDIR: /data/tmp
     volumes:
       - /srv/ai/mealie-helper:/data:Z
       - /srv/ai/secrets/mealie-helper:/secrets:ro,Z
