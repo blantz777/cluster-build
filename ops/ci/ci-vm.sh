@@ -64,14 +64,6 @@ until "$TART" exec "$vm" test -d /mnt/shared/ops/ci >/dev/null 2>&1; do
 done
 echo "ci-vm: $repo @ ${commit:0:7} in $vm ($IMAGE, $CPUS CPUs, $MEMORY_MB MB), booted in $SECONDS s"
 
-# The frontends' pinned Node (26) needs libatomic, which the image built for git-agent#12 lacks
-# (npm ended with 127). Added here as root, before any of the commit's code runs, until the image
-# has it (git-agent/deploy/sandbox/provision.sh): then this does nothing.
-"$TART" exec "$vm" sudo -n sh -c 'ldconfig -p | grep -q "libatomic\.so\.1" ||
-  { apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends libatomic1; }' \
-  >"$runlog.apt" 2>&1 || { echo "ci-vm: couldn't add libatomic1 to the VM:" >&2; tail -5 "$runlog.apt" >&2; }
-rm -f "$runlog.apt"
-
 # The targets the mutation gate holds the repo to come from a Forgejo issue the VM can't read;
 # this checkout's gate.py reads them here and the guest's gets them in MUTATION_TARGETS.
 targets=

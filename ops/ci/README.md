@@ -1,7 +1,7 @@
 # CI: Forgejo Actions on defiant
 
-Every push to a cluster repo on Forgejo (any branch, git-agent's proposal branches included) and
-every pull request runs that repo's `check-all.sh` on defiant: Spotless, PMD, tests and the 95%
+Every push to a cluster repo's `master` on Forgejo and every pull request runs that repo's
+`check-all.sh` (on defiant for `master`, in a VM for a pull request, "Checks in a VM" below): Spotless, PMD, tests and the 95%
 coverage gate for the repo and every repo depending on it (the pre-push hook that did this locally
 was removed 2026-11-15). The result
 shows on the commit and the branch in Forgejo (Actions tab). A passing push to a library's
@@ -14,7 +14,7 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
 
 | File | What |
 |---|---|
-| `check.yml` | The workflow; a copy is each repo's `.forgejo/workflows/check.yml`. Edit here, then copy to all 17 |
+| `check.yml` | The workflow; a copy is each repo's `.forgejo/workflows/check.yml`. Edit here, then copy to all 24. It starts on a push to `master` and on `pull_request_target`, for which Forgejo runs `master`'s copy of the file, never the pull request's own |
 | `deploy.yml` | The deploy workflow (`workflow_dispatch`); a copy is `.forgejo/workflows/deploy.yml` in Ai-router, git-agent, spock, mealie-helper, music-maker and ingest-watcher. Edit here, then copy to those six |
 | `ci-deploy.sh` | What a deploy runs: refuses to restart the router or git-agent while git-agent has a tool run in flight (unless **force**), updates the CI copy, runs `<repo>/deploy.sh` (or `--rollback` / `--list`) |
 | `ua-update.sh` | Refreshes one repo's understand-anything graph (`.ua`, not in git) with Claude Code headless and copies it to `~/git/ai/<repo>/.ua` |
@@ -107,11 +107,16 @@ is built from source by the composite build, so the VM needs no registry credent
   them on defiant (`gate.py targets`) and hands them in as `MUTATION_TARGETS`.
 - **Size**: `CI_VM_CPUS` (8), `CI_VM_MEMORY_MB` (16384), `CI_VM_IMAGE` (`git-agent-sandbox`).
 - A failure with exit 70 is the VM itself (no Tart, no image, no boot), not the commit.
-- **Not covered**: the workflow file. Forgejo runs a pull request's own
-  `.forgejo/workflows/check.yml`, whose step runs on defiant before `ci-check.sh` decides anything.
-  git-agent's planners refuse to change that path (`git-agent.protected-paths.patterns`); nothing
-  stops Renovate or a hand-made pull request. Read a pull request that touches `.forgejo/` before
-  approving its run.
+- **The workflow file** is `master`'s for every check. The workflow starts on
+  `pull_request_target`, for which Forgejo runs the base branch's `.forgejo/workflows/check.yml`
+  rather than the pull request's (with `pull_request` it ran the pull request's own copy, on
+  defiant, before `ci-check.sh` decided anything). A pushed branch would run the branch's copy, so
+  only pushes to `master` start a check; a branch is checked once it is a pull request. A change
+  to the workflow in a pull request takes effect when you merge it. The required check's name
+  carries the event: `check / check (pull_request_target)` (`ops/forgejo/forgejo-setup.py protect`
+  sets it).
+- **Forks**: git-agent's forks have Actions off. The runner is registered for the whole Forgejo
+  instance, so a fork with Actions on would run its own workflow on defiant; keep them off.
 
 **Check output.** Each check's output is also saved as `~/ai-env/ci/logs/<repo>-<commit>.log`
 (full commit id; kept 7 days), so it can be read on defiant without signing in to Forgejo. git-agent
@@ -211,7 +216,8 @@ incremental.
 ## Later
 
 - **Protect `master`**: done 2026-11-20 (`ops/forgejo/forgejo-setup.py protect`): merging a pull
-  request needs `check / check (pull_request)`; direct pushes by brian stay allowed.
+  request needs `check / check (pull_request_target)` (`check / check (pull_request)` until
+  2026-12-17; `protect --apply` moves a repo to the new name); direct pushes by brian stay allowed.
 - **The pre-push hook**: removed 2026-11-15; CI is the check.
 - **git-agent (#4)**: done 2026-11-20. Its PR scanner reads a failed check's saved output (above)
   and pushes a repair commit to the pull request. A pull request from git-agent's fork needs one

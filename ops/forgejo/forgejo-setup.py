@@ -13,9 +13,11 @@
   labels    Create the ai organization's labels git-agent's PR flow uses (PULL_REQUESTS.md
             phase A step 7). Uses a token with write:organization: FORGEJO_ISSUES_TOKEN, else the
             file --issues-token-file (default ~/.config/forgejo/issues-token).
-  protect   On every ai/* repo in mapping.tsv, protect master (phase A step 8): merging a PR needs
-            the check --context to pass; direct pushes stay allowed for --push-user (and so the
-            GitHub mirror is unaffected). Needs a repo-admin token: FORGEJO_TOKEN, else the file
+  protect   On every repo of the ai organization that has the check workflow, protect master (phase A step 8): merging a PR
+            needs the check --context to pass; direct pushes stay allowed for --push-user (and so
+            the GitHub mirror is unaffected). A master already protected with another required
+            check gets --context instead (the check's name changed with the workflow's event,
+            cluster-build#43). Needs a repo-admin token: FORGEJO_TOKEN, else the file
             --admin-token-file (default ~/.config/forgejo/admin-token).
 
 All are dry runs unless --apply, and skip what already exists.
@@ -183,21 +185,50 @@ def protect(a):
         "enable_push_whitelist": True,
         "push_whitelist_usernames": [a.push_user],
     }
-    for full in load_mapping(a.mapping):
-        if not full.startswith(a.org + "/"):
+    status, repos = fj.call("GET", f"/orgs/{a.org}/repos?limit=100")
+    if status != 200:
+        sys.exit(f"Cannot list the {a.org} organization's repos ({status}): {repos}")
+    for full in sorted(r["full_name"] for r in repos if not r.get("archived")):
+        # A repo without the check workflow would never get the status it is made to wait for.
+        status, _ = fj.call("GET", f"/repos/{full}/contents/.forgejo/workflows/check.yml")
+        if status != 200:
+            print(f"  skip   {full} (no .forgejo/workflows/check.yml)")
             continue
         status, existing = fj.call("GET", f"/repos/{full}/branch_protections")
         if status != 200:
             print(f"  FAILED {full}: cannot read its branch protections ({status}): {existing}")
             continue
-        if any(p.get("rule_name") == a.protected_branch for p in existing):
-            print(f"  skip   {full} ({a.protected_branch} is protected)")
+        action, body = protect_step(existing, a.protected_branch, a.context, rule)
+        if action == "skip":
+            print(f"  skip   {full} ({a.protected_branch} is protected, needs {a.context})")
+            continue
+        if action == "update":
+            print(f"  {'update ' if a.apply else 'would  '} {full}:{a.protected_branch} "
+                  f"needs {a.context} (was {body['was']})")
+            if a.apply:
+                status, answer = fj.call(
+                    "PATCH", f"/repos/{full}/branch_protections/{a.protected_branch}",
+                    {"enable_status_check": True, "status_check_contexts": [a.context]})
+                if status != 200:
+                    print(f"  FAILED {full} ({status}): {answer}")
             continue
         print(f"  {'protect' if a.apply else 'would  '} {full}:{a.protected_branch}")
         if a.apply:
             status, answer = fj.call("POST", f"/repos/{full}/branch_protections", rule)
             if status != 201:
                 print(f"  FAILED {full} ({status}): {answer}")
+
+
+def protect_step(existing, branch, context, rule):
+    """What a repo needs: ("skip", None) when the branch's rule already requires just this check,
+    ("update", {"was": ...}) when it requires something else, ("create", rule) with no rule."""
+    for p in existing or []:
+        if p.get("rule_name") == branch:
+            was = p.get("status_check_contexts") or []
+            if p.get("enable_status_check") and was == [context]:
+                return "skip", None
+            return "update", {"was": ", ".join(was) or "no check"}
+    return "create", rule
 
 
 def need(var):
@@ -222,7 +253,7 @@ def main():
     p.add_argument("--org", default="ai")
     p.add_argument("--admin-token-file", default="~/.config/forgejo/admin-token")
     p.add_argument("--protected-branch", default="master")
-    p.add_argument("--context", default="check / check (pull_request)",
+    p.add_argument("--context", default="check / check (pull_request_target)",
                    help="protect: the status check a PR must pass")
     p.add_argument("--push-user", default="brian", help="protect: who may still push directly")
     p.add_argument("--repo", action="append", help="forks: limit to these repo names (repeatable)")

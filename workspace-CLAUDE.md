@@ -200,6 +200,8 @@ any other off-LAN model host unless `cluster.cloud.enabled=true`, and then caps 
 
 Music Maker and Poster Maker are open to the outside for demonstrations only (built 2026-12-16, music-maker#3, poster-maker#5): from outside things are made only through `/demo/music/` and `/demo/posters/` (Apache adds `X-Demo` there; `cluster-build/ops/apache/demo.conf`), a day's share for all outside visitors together, a moment of browser work before each, and an outside creation is kept a day for sure and a week at most (a gifted song 30 days); the home network is held to none of it.
 
+What the public apps make is kept fit (cluster-build#51, `app-commons` `SafetyCheck`, `Reports`, `MakerRecords`; Music Maker and Poster Maker): from outside the home network a visitor's words are read by the router's `fast` model and their photos and the pictures painted for them looked at by `vision`, each against a fixed rubric (sexual, violence, hate, minor risk); a check that can't be made refuses. Every creation has a "report or remove" link that hides it at once from all but the owner; the owner is mailed by Grafana's "Creation reported" rule (`creations_reported_total`), and who made what (address, hashed key, time) is kept 30 days in `~/ai-env/<app>/records`.
+
 Outside access (since 2026-12-13): Apache on `www.blantz.net` (the user's own server, Rocky Linux,
 Let's Encrypt; not managed from here) passes `/music/` on to Music Maker, `/posters/` on to Poster Maker, `/spot/` on to Spot the Difference and `/trivia/` on to Trivia Quiz without a sign-in, and
 `/spock/` and `/router/v1/` on to Spock and the router's `/v1/` behind Basic auth

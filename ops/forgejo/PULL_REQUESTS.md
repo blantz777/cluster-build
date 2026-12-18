@@ -20,7 +20,7 @@ merge or delete it by hand. Afterwards:
   its tool, repo and description. A waiting job's description can be **edited** (it's the task the
   coder gets) or the job **removed** from the queue. A running job can't be changed. Read-only
   tools (reviews, Spock's file reads) don't queue; they run as now.
-- **CI runs on every PR** (the existing `check.yml` already triggers on `pull_request`). If it fails,
+- **CI runs on every PR** (`check.yml` triggers on `pull_request_target` since 2026-12-17, `pull_request` before; cluster-build#43). If it fails,
   git-agent repairs the PR itself in the background.
 - To ask for changes, **review the PR in Forgejo**: submit a review with **Request changes**
   (inline comments plus an overall note), or write a comment starting with `/git-agent`. git-agent
@@ -173,8 +173,9 @@ PRs, so a restart, deploy or rollback of git-agent loses nothing and repeats not
    failed), `queued` (a git-agent job for it is waiting or running), `needs-you` (green and nothing
    queued, or at the round cap, or a conflict git-agent won't resolve). A script can create them
    through the API.
-8. **Branch protection on `master`** (each of the 15 repos; a script does it through the API):
-   require the status check `check / check (pull_request)` before merging a PR; pushes stay allowed
+8. **Branch protection on `master`** (every repo of the `ai` organization; a script does it through
+   the API): require the status check `check / check (pull_request_target)` (`check / check
+   (pull_request)` until 2026-12-17, cluster-build#43) before merging a PR; pushes stay allowed
    for you (push whitelist: brian), so your direct pushes and the GitHub mirror are unaffected.
 9. **Email.** Forgejo has no mailer yet: Site Administration → Configuration shows no Mailer section
    until one is configured. Configure it in `docker-compose.yml` (environment), with an SMTP
