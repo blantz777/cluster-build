@@ -18,8 +18,8 @@ PROPS=$OPS/../config/cluster.properties
 
 kept() { # what an app keeps, relative to its home
   case $1 in
-    music-maker) echo "songs shows makers demo-day" ;;
-    poster-maker) echo "posters makers demo-day" ;;
+    music-maker) echo "songs shows makers demo-day reports records" ;;
+    poster-maker) echo "posters makers demo-day reports records" ;;
     spot-the-difference) echo "puzzles" ;;
     *) echo "" ;;
   esac

@@ -79,6 +79,13 @@ RULES = [
     ("graph-stuck", "Code graph not updating", GRAPH_STUCK, 0, "1h",
      "The .ua knowledge graph of {{ $labels.repo }} isn't updating: its latest update needed a"
      " full rebuild (/understand --full in that repo) or failed; see ~/ai-env/ci/ua-logs"),
+    # A visitor reported a picture, song or slideshow on a public app (cluster-build#51). It is
+    # hidden already; the owner looks at it on the app's page and deletes it or puts it back. Each
+    # app counts creations.reported from zero at startup, so the first report shows as a rise.
+    ("creation-reported", "Creation reported",
+     "sum by (app, host) (increase(creations_reported_total[15m]))", 0, "0s",
+     "Someone reported a creation on {{ $labels.app }}. It is hidden from visitors; open the"
+     " app from the home network to delete it or put it back"),
     ("cloud-budget", "Cloud budget spent", "0.01 - router_cloud_budget_remaining_usd", 0, "0s",
      "Today's cloud budget is spent: cloud calls are refused until tomorrow"),
 ]
@@ -86,6 +93,9 @@ RULES = [
 # The repo a rule's alerts belong to, when its labels don't name a service (git-agent files the
 # diagnosis there; cluster-build#13).
 REPO = {"cloud-budget": "Ai-router"}
+
+# Rules that only mail the owner: there is nothing for git-agent to diagnose.
+MAIL_ONLY = {"creation-reported"}
 
 
 def rule(uid, title, expr, threshold, wait, summary, ds):
@@ -116,7 +126,8 @@ def rule(uid, title, expr, threshold, wait, summary, ds):
         "for": wait,
         "noDataState": "OK",
         "execErrState": "Error",
-        "labels": {"cluster": "private-ai", **({"repo": REPO[uid]} if uid in REPO else {})},
+        "labels": {"cluster": "private-ai", **({"repo": REPO[uid]} if uid in REPO else {}),
+                   **({"notify": "mail"} if uid in MAIL_ONLY else {})},
         "annotations": {"summary": summary},
     }
 
@@ -193,8 +204,10 @@ def install(ds):
     api("PUT", "/api/v1/provisioning/policies",
         {"receiver": "email", "group_by": ["grafana_folder", "host"],
          "group_wait": "30s", "group_interval": "5m", "repeat_interval": "12h",
-         "routes": [{"receiver": "diagnose", "continue": True}, {"receiver": "email"}]})
-    print("notification policy: every alert to diagnose and email")
+         "routes": [{"receiver": "diagnose", "continue": True,
+                     "object_matchers": [["notify", "!=", "mail"]]},
+                    {"receiver": "email"}]})
+    print("notification policy: every alert to email, and to diagnose unless it only mails")
     api("PUT", f"/api/v1/provisioning/folder/{FOLDER['uid']}/rule-groups/{GROUP}", group(ds))
     print(f"rule group {GROUP}: {len(RULES)} rules")
 

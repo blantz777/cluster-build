@@ -20,3 +20,5 @@ services:
     command:
       - --poster-maker.posters-dir=/data/posters
       - --poster-maker.makers-dir=/data/makers
+      - --poster-maker.safety.reports-dir=/data/reports
+      - --poster-maker.safety.records-file=/data/records/records.jsonl

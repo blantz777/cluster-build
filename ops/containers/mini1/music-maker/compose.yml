@@ -25,5 +25,7 @@ services:
       - --music-maker.songs-dir=/data/songs
       - --music-maker.shows-dir=/data/shows
       - --music-maker.makers-dir=/data/makers
+      - --music-maker.safety.reports-dir=/data/reports
+      - --music-maker.safety.records-file=/data/records/records.jsonl
       - --music-maker.ffmpeg=ffmpeg
       - --music-maker.ffprobe=ffprobe
