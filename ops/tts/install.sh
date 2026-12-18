@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Installs the text-to-speech server (mlx-audio) as the login agent com.lantz.tts on defiant, on
 # loopback: the router, on the same host, is its only caller (cluster-build#19). See README.md.
 #

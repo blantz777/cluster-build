@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Installs (or updates) the nightly dependency scan's login agent on defiant:
 # com.lantz.depscan-nightly.plist into ~/Library/LaunchAgents. It runs nightly.sh at 04:30.
 set -euo pipefail

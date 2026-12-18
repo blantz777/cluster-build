@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Deploys several services in one go: one check-all for everything they're built from, then each
 # deploy.sh with SKIP_CHECKS=1 in dependency order, each ending in its smoke test (and a rollback
 # of that service if it fails). Stops at the first failure; services after it are not touched.

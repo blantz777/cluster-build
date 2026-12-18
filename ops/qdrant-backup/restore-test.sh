@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Monthly restore test (cluster-build#45): a backup nobody has restored is a hope. This uploads a
 # collection's newest snapshot from ~/ai-env/qdrant-backups into a scratch collection on the NAS
 # (restoretest_<collection>, never the live one), checks that its point count equals the count

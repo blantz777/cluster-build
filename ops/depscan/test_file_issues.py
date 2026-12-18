@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Tests file_issues.py against a fake Forgejo: python3 ops/depscan/test_file_issues.py"""
 import io
 import json

@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Brings the understand-anything Claude Code plugin on this host to the version pinned in
 # understand-anything.version, builds it, and checks one of its scripts runs (cluster-build#25).
 #   ops/ci/install-ua-plugin.sh          (ua-update.sh runs it when the pinned version isn't ready)

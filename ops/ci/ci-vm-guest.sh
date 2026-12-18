@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # The inside of a CI check in a VM (cluster-build#43): run by ci-vm.sh as the VM's build user,
 # never on the Mac.
 #   ci-vm-guest.sh <repo> <commit> <scope> <base or ""> <gate: 1 or 0>

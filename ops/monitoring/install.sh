@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Installs the monitoring config on mini3 and reloads Prometheus (enhancement #7).
 # Usage: ops/monitoring/install.sh
 #

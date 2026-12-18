@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """ops/qdrant/alias.py with Qdrant's REST calls stubbed: python3 -m pytest ops/qdrant"""
 
 import alias

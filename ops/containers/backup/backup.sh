@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Nightly backup of what the container hosts keep (docs/Container_Hosts_Plan.md, phase 5).
 # On defiant ~/ai-env/<app> is in Time Machine; on the Minis nothing is. This pulls each host's
 # /srv/ai (songs, slideshows, posters, puzzles, makers' keys, and the stacks' tags) to

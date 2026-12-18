@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Forgejo Actions check for one cluster repo, run by the runner on defiant (see README.md here).
 #   ci-check.sh <repo> <commit>
 # Keeps its own copy of every cluster repo in $CI_ROOT (never the live ~/git/ai checkouts, whose

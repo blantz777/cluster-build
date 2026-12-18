@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Tests the doc drift check on throwaway repos, and its issue filer against a fake Forgejo:
 python3 ops/docdrift/test_docdrift.py"""
 

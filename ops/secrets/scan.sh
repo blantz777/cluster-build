@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Scans commits for secrets with gitleaks: the pre-push hook (hooks/pre-push) and every CI check
 # (ops/ci/ci-check.sh) run it, so a key or token never reaches Forgejo's master, which mirrors to the
 # public GitHub repos.

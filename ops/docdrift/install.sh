@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Installs (or updates) the weekly doc drift check's login agent on defiant:
 # com.lantz.docdrift-weekly.plist into ~/Library/LaunchAgents. It runs weekly.sh on Mondays at 06:00.
 set -euo pipefail

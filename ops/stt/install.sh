@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Builds stt-serve (Apple's on-device speech to text over a WebSocket) and installs it as the
 # login agent com.lantz.stt on defiant, on loopback: Spock's server, on the same host, relays the
 # browser's dictation to it (spock#13). See README.md.

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """The documents alias (rag-common#1): which collection readers search, and moving it.
 
 The router searches the alias "documents" (qdrant.collection); ingest-watcher writes the collection

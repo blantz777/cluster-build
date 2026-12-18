@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # The weekly doc drift check (cluster-build#15): launchd starts it on Mondays at 06:00
 # (com.lantz.docdrift-weekly.plist; install with install.sh).
 #

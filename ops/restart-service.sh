@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Restarts one cluster service through launchd and waits until its health URL answers.
 #
 #   restart-service.sh <launchd-label> <health-url> [process-pattern] [fallback-command]

@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Refreshes one repo's understand-anything knowledge graph (.ua) after a green push to master,
 # with Claude Code headless running the plugin's own incremental update
 # (hooks/auto-update-prompt.md: unchanged structure costs no tokens; only files whose classes,

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Files the weekly doc drift check's findings as Forgejo issues (cluster-build#15).
 
 Reads the run's findings.json ({repo: [{file, line, name, kind}]}, from check.py) and, per repo,

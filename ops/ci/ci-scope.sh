@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Decides what a CI check of one push needs to build, from the files the push changed since the last
 # commit CI passed for that repo. Used by ci-check.sh.
 #   ci-scope.sh <repo> <repo-dir> <commit>

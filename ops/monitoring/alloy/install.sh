@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Installs Grafana Alloy on a host of the cluster (Ai-router#1 phase G): alloy from Homebrew, run by
 # the login agent com.lantz.alloy, shipping the host's service logs to Loki on the Synology.
 # Runs from this folder on any host (no checkout needed): copy the folder over and run it.

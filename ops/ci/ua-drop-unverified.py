@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Drops the symbols an incremental .ua update couldn't verify from the published graph, so the
 next attempt re-analyses them as new instead of blocking on them (Ai-router#30).
 

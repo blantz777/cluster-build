@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Keeps the last few deployed jars of a service and switches between them. Runs locally or on
 # another host through `ssh host bash -s -- <args> < release.sh` (ingest-watcher on mini3).
 #

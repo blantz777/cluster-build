@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Tests forgejo-setup.py's protect decision without Forgejo: python3 ops/forgejo/test_forgejo_setup.py"""
 
 import importlib.util

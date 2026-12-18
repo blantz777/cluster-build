@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Installs `fm serve` as the login agent com.lantz.fm-serve on this Mac (run it on the Mac itself,
 # in a login session, as the user who will run it). See README.md.
 #

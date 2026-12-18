@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Sourced by ci-check.sh and ci-deploy.sh: the build environment the runner's launchd setup lacks,
 # and the CI copy of the cluster in $CI_ROOT with every repo on origin/master except $repo, which
 # goes to $commit. Never the live ~/git/ai checkouts. Expects $repo, $commit, $CI_ROOT, $SERVER, $REPOS.

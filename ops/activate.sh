@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Puts a freshly built jar into service, or goes back to the previous one, with a smoke test and an
 # automatic rollback. The last step of every deploy.sh; also `deploy.sh --rollback`.
 #

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Tests triage.py against fakes: python3 ops/depscan/test_triage.py"""
 
 import io

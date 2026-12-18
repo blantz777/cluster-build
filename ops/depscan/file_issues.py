@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Files the nightly dependency scan's findings as Forgejo issues (cluster-build#8, step 3).
 
 Reads summary.json from a run folder (summarize.py) and, for each scanned repo:

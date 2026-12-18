@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Point local clones at Forgejo instead of GitBlit, using migrate-gitblit.py's mapping.tsv.
 
 Dry run by default (prints every change); --apply makes them. It changes:

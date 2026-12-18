@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Tests the mutation gates without PIT or Forgejo: python3 ops/mutation/test_gate.py"""
 
 import io

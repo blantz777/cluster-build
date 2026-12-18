@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Tests the mutation report: reading PIT's XML, grouping, metrics, and the issue filer against a
 fake Forgejo: python3 ops/mutation/test_report.py"""
 

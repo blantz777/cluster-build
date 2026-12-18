@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Tests for art-server.py's pure parts: python3 test_art_server.py (run by ops/lint/lint.sh)."""
 
 import importlib.util

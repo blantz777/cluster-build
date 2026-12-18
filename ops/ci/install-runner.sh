@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Installs the Forgejo Actions runner on defiant as the launchd daemon com.lantz.forgejo-runner.
 #   install-runner.sh <runner UUID>
 # The UUID and token come from Forgejo → Site Administration → Actions → Runners → Create new

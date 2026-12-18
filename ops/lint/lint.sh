@@ -1,9 +1,14 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Lints one cluster repo's scripts; every CI check runs it (ops/ci/ci-check.sh), whatever the push
 # changed, since these scripts deploy and run everything but no build reads them.
 #   lint.sh <repo-dir>
 # - ShellCheck (warnings and errors) on the tracked *.sh files and git hooks.
 # - ruff with ruff.toml here (bugs, not style) on the tracked *.py files.
+# - licence_headers.py: an SPDX header on every tracked shell, Python, JavaScript and TypeScript
+#   file (cluster-build#55); `python3 ops/lint/licence_headers.py apply .` adds the missing ones.
 # - In cluster-build, the ops tests too: every ops/**/test_*.py and skills/**/test_*.py, each on
 #   its own.
 # LINT_PART=static runs only ShellCheck and ruff, which read the files; LINT_PART=tests only the
@@ -37,6 +42,9 @@ if ((${#shells[@]})); then
 fi
 if ((${#pys[@]})); then
   ruff check --no-cache --quiet --config "$HERE/ruff.toml" --output-format concise "${pys[@]}" || rc=1
+fi
+if [[ $part != tests ]]; then
+  python3 "$HERE/licence_headers.py" check . || rc=1
 fi
 tests=0
 if [[ $name == cluster-build && $part != static ]]; then

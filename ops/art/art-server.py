@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """The art server: pictures for Music Maker's covers and slideshows, made by mflux (MLX).
 
 launchd runs it (com.lantz.art) with the mflux venv's Python. It holds one model at a time:

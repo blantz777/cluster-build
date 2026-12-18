@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Measures a repo's Gradle build and lists what makes it slow or never up to date.
 
     doctor.py <repo> [--task check] [--only rerun,config,cc,daemons] [--force]

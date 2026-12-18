@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # OpenRewrite on demand (cluster-build#35 follow-up, 2026-12-03): runs a recipe on one repo.
 #   ops/rewrite/rewrite.sh <repo-dir> [recipe] [--apply]
 # Without --apply: a dry run; the changes it would make are in <repo>/build/reports/rewrite/rewrite.patch.

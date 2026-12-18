@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Runs the part of a CI check that executes the pushed code inside a throwaway Linux VM
 # (cluster-build#43), for a commit that isn't on master: a pull request's head (git-agent's and
 # Renovate's come from their forks) or a branch. ci-check.sh calls it; see README.md, "Checks in a VM".

@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Installs (or updates) the container hosts' nightly backup on defiant as a login agent:
 # com.lantz.container-backup.plist into ~/Library/LaunchAgents. It runs backup.sh at 03:10.
 set -euo pipefail

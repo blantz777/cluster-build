@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Installs (or updates) the weekly mutation test run (cluster-build#29)'s login agent on defiant:
 # com.lantz.mutation-weekly.plist into ~/Library/LaunchAgents. It runs weekly.sh on Saturdays at 22:00.
 set -euo pipefail

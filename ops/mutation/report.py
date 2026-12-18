@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Reports one repo's weekly mutation test run (cluster-build#29).
 
     report.py <repo> <report dir> <run> <seconds> <ok|timed|FAILED> [--no-issues] [--dry-run]

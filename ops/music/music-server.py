@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Runs the ACE-Step API server and restarts it once it has been idle with its models loaded.
 
 ACE-Step loads its models for the first song and has no way to unload them (about 23 GB while a

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """The weekly doc drift check (cluster-build#15): names in the docs that the code no longer has.
 
 Reads each repo's CLAUDE.md and README.md (the repo root's, and frontend/README.md where there is

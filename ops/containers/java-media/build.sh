@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Builds ai/java-media on a container host (it has Docker; defiant doesn't) and pushes it to the
 # ai organization's registry on Forgejo. Run from defiant:
 #   ops/containers/java-media/build.sh [host]        host: 10.0.1.252 (mini1) by default

@@ -201,3 +201,7 @@ jobs to git-agent.
 
 Keep Claude Code's permission prompts on with local models. The measurements and design are in
 `Ai-router/documentation/pending/Claude_Code_Frontend_Design.md`.
+
+## Licence
+
+This project is licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). See [LICENSE](LICENSE).

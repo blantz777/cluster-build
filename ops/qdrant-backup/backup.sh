@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Nightly backup of Qdrant's collections (cluster-build#7, #45): Qdrant runs on the NAS, so a
 # snapshot left there is no backup. For each collection this asks Qdrant for a snapshot, downloads
 # it to defiant, checks its SHA-256 against Qdrant's, deletes it from the NAS and keeps the newest

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Reads PIT's mutations.xml and lists the surviving mutants, ready to work through.
 
     survivors.py <mutations.xml> [--src <dir with the sources>] [--ledger <file.tsv>] [--check]

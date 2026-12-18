@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Checks www.blantz.net's front door from outside (cluster-build#42; ops/apache/demo.conf):
 #   1. no app's /actuator answers (403 expected on every public path);
 #   2. the public pages answer;

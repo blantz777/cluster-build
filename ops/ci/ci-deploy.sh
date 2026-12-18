@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Forgejo Actions deploy of one service, started by hand from the repo's Actions tab ("Run workflow"
 # on the deploy workflow), run by the runner on defiant (see README.md here).
 #   ci-deploy.sh <repo> <commit> <deploy|rollback|list> <force: true|false>

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Lists the places in a repo's Java sources where a concurrency bug could be, by pattern.
 
     scan.py <repo or folder> [--only pattern,pattern] [--tests]

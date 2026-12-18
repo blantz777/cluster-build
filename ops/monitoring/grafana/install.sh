@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Puts the Prometheus data source and the dashboards into Grafana on the Synology (enhancement #7).
 # Usage: ops/monitoring/grafana/install.sh
 #

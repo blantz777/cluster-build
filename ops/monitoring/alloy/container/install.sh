@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Installs (or updates) Alloy on a container host as a container of its own, from defiant:
 #   ops/monitoring/alloy/container/install.sh mini1
 # Copies common.alloy (the pipelines, with the host's name put in) and containers.alloy to

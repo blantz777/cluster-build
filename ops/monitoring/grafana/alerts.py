@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Grafana alert rules, email contact point and notification policy (Ai-router#1 phase F).
 
     ops/monitoring/grafana/alerts.py --print        the rule group as JSON

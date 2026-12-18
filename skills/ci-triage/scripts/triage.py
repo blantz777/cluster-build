@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Reads a failed CI run's log and says what kind of failure it is, with the line that shows it.
 
     triage.py <repo> [<commit>]        the run of that commit (default: the repo's last FAIL)

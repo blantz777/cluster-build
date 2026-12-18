@@ -274,6 +274,15 @@ fit defiant's 4K. There is no Mac Pro node. Hardware history is in `Ai-router/do
   location must be made in the other in the same change (`diff -r` the two `skills/<name>` folders
   to check). Today: `increase-code-coverage`, copied from
   `~/.claude/skills/increase-code-coverage`.
+- **Licence headers on every new file (cluster-build#55).** Every repo is GPL-3.0-or-later (the
+  libraries LGPL-3.0-or-later). A new **Java** file gets its notice from Spotless: it is added on
+  compile, so write the file without one and let `./gradlew compileJava` add it. A new **shell,
+  Python, JavaScript or TypeScript** file starts with two lines, after any `#!` line (and a Python
+  coding line): `# SPDX-License-Identifier: GPL-3.0-or-later` and `# Copyright (C) 2026 Brian Lantz`
+  (`//` instead of `#` in JS and TS; `LGPL-3.0-or-later` in a library). Run
+  `python3 cluster-build/ops/lint/licence_headers.py apply <repo>` to add them; CI's lint
+  (`ops/lint/lint.sh`) fails a push without them. Not for git-agent's scaffolds and templates (they
+  become generated apps' code), test fixtures, or files git doesn't track.
 - **`run.sh` over bare `java -jar`** for services with special JVM flags (Ai-router needs
   `--enable-native-access` and a Netty `noUnsafe` flag for ONNX/gRPC; git-agent needs none but
   still ships the same `-d [port]` remote-debug convention).

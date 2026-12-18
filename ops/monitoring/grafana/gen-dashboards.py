@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Writes dashboards 2-6 of the observability plan (Ai-router#1 phase F) as <uid>-dashboard.json.
 
     ops/monitoring/grafana/gen-dashboards.py [--check]

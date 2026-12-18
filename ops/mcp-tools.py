@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Print the names of the tools an MCP server (Streamable HTTP) lists, one per line. Used by smoke.sh.
 
 usage: mcp-tools.py URL

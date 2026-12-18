@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """After the import: GitHub push mirrors (master only) and git-agent's forks. See CUTOVER.md.
 
   mirrors   For each repo in mapping.tsv whose checkout under ~/git has a `github` remote, add a

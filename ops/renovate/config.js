@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 // Renovate's whole configuration for the ai org (cluster-build#22): one global file here, no
 // renovate.json in the repos (requireConfig optional, no onboarding PRs). run.sh runs it on
 // Saturdays (launchd agent com.lantz.renovate-weekly); the Forgejo account is `renovate`.

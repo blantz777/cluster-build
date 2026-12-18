@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Runs `check` (Spotless, PMD, tests, coverage) for the named builds and every build that depends
 # on them, through the composite build in this directory. With no arguments, checks everything.
 #   ./check-all.sh                 # whole cluster

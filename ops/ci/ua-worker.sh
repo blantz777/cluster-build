@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Works through the .ua refresh queue, outside the CI runner, so checks and deploys never wait for
 # Claude. The queue is a directory, $QUEUE: ci-check.sh creates (touches) a file named after the repo
 # after a green push to master. launchd (com.lantz.ua-worker, QueueDirectories) starts this while the

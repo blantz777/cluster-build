@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Installs the art server (mflux on MLX: Z-Image Turbo for slides, Qwen-Image 2512 for covers,
 # FLUX.2 klein 4B for posters painted from a photo) as
 # the login agent com.lantz.art on the 64 GB Studio. Run it on defiant: it works over ssh. The

@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Installs the music server (ACE-Step 1.5's REST API, MLX) as the login agent com.lantz.music on
 # the 64 GB Studio. Run it on defiant: it works over ssh. The router's /v1/audio/music is the
 # server's one caller. See README.md.

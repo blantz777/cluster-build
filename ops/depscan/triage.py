@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Triages the nightly scan's new findings (cluster-build#14): for each finding at CVSS 7 or more
 not judged before, what a person checked by hand on 2026-11-21 (cluster-build#8):
 

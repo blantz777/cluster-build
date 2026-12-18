@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Installs (or updates) the nightly Qdrant backup and the monthly restore test on defiant as login agents.
 # Needs Qdrant's API key in ~/.config/qdrant/api-key (mode 600).
 set -euo pipefail

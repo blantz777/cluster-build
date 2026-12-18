@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Runs the OpenRewrite recipes for one upgrade move on a repo, in order, and says what each did.
 
     upgrade.py moves                              the moves and their recipes

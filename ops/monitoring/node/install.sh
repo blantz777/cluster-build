@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Installs the node exporter on a Mac of the cluster (Ai-router#1 phase B): node_exporter from
 # Homebrew, run by the login agent com.lantz.node-exporter on :9100, and textfile.sh every 30 s
 # (com.lantz.node-textfile) for memory pressure and, with --fm-url, fm serve's health.

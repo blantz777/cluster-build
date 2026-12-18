@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Copies the macOS fonts the apps letter with from defiant to a container host
 # (docs/Container_Hosts_Plan.md, "Fonts"): poster-maker's posters and music-maker's lyrics
 # pictures name them by family, and Java only finds a font that is installed under that name.

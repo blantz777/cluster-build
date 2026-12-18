@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Before the cutover only (docs/Container_Hosts_Plan.md, phase 6): makes what the apps keep on a
 # container host the same as on defiant, where the originals still serve the public.
 #

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Compares a library's public API with an earlier commit's and lists who each break would hit.
 
     apicheck.py <library repo> [--base <ref>] [--gate] [--all-callers]

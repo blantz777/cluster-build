@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Runs PIT on the classes a change touched, in a scratch copy of the workspace (cluster-build#58).
 
     run_pit.py <repo> [--base <ref>]        the main classes changed since <ref> (default

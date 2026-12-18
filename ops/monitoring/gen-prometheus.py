@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Writes ops/monitoring/prometheus.yml from config/cluster.properties and targets.properties.
 
 Usage: ops/monitoring/gen-prometheus.py [--check]

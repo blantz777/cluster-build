@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Metrics node_exporter can't read on macOS, written every 30 s for its textfile collector
 # (Ai-router#1 phase B; launchd agent com.lantz.node-textfile, installed by install.sh):
 #   macos_memory_pressure_level  1 normal, 2 warning, 4 critical (kern.memorystatus_vm_pressure_level)

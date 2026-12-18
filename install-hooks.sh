@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Installs the hooks into every repo of the cluster: post-commit (asks the router to re-index its
 # code search) and pre-push (since 2026-12-03: scans the pushed commits for secrets with gitleaks,
 # ops/secrets/scan.sh). The build checks run in CI on every push (ops/ci/README.md), not in a hook;

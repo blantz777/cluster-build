@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """ops/monitoring/textfile_event.py: python3 -m pytest ops/monitoring"""
 
 import textfile_event

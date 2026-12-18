@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Deploys an app that runs as a container (docs/Container_Hosts_Plan.md, phase 5): the counterpart
 # of activate.sh for the container hosts. Run on defiant.
 #

@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Records a running JVM for a while with Flight Recorder and prints what blocked its threads:
 # virtual threads pinned to their carrier, monitors waited for, and long parks.
 #   pinned.sh <pid> [seconds=60]

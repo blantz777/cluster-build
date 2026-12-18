@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Records one CI check or deploy for node exporter's textfile collector (Ai-router#1 phase E).
 
     textfile_event.py <metric> <label>=<value> <outcome> [<seconds>]

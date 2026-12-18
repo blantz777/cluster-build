@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Tests for survivors.py and run_pit.py's pure parts. Run: python3 test_survivors.py"""
 
 import json

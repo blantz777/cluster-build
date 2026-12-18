@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Grafana's Loki and Tempo data sources, linked to each other (Ai-router#1 phase G).
 
     GRAFANA_URL=… GRAFANA_TOKEN_FILE=… ops/monitoring/grafana/datasources.py   (install.sh runs it)

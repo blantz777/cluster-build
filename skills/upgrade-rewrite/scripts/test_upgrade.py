@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Tests for upgrade.py: python3 test_upgrade.py (run by ops/lint/lint.sh)."""
 
 import json

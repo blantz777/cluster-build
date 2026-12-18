@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Tracks the mutation scores of every repo, week by week, in one cluster-build issue.
 
     progress.py <run dir> [--no-issues] [--dry-run]

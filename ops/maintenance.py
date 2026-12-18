@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Planned downtime: silence the cluster's alerts for a while (Grafana silences).
 
     ops/maintenance.py start <duration> [<host>|all] [reason…]   e.g. start 20m defiant macOS update

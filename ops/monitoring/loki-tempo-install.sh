@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Puts Loki's and Tempo's config on the Synology (Ai-router#1 phase G).
 # Usage: ops/monitoring/loki-tempo-install.sh
 #
