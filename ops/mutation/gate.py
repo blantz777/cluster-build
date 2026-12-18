@@ -3,10 +3,13 @@
 
     gate.py changed <repo> <repo-dir> <base> <commit>   CI: PIT on the classes the push changed
     gate.py deploy <repo>                                deploy: the repo's latest full score
+    gate.py targets                                      the targets, as JSON for MUTATION_TARGETS
 
 Both hold a repo to its target from the cluster-build issue that tracks the scores (progress.py:
 its "**Target:**" and "**Higher targets:**" lines; MUTATION_TARGET and HIGHER when it can't be
-read). Exit 0: pass; 1: below the target; 2: usage.
+read). MUTATION_TARGETS, the JSON `gate.py targets` prints, is used instead of the issue: a CI
+check in a VM (ops/ci/ci-vm.sh) can't reach Forgejo, so the Mac reads the targets and hands them
+in. Exit 0: pass; 1: below the target; 2: usage.
 
 changed: the main Java classes added or changed between <base> and <commit> (src/main/java) are
 mutated in <repo-dir> with gate.gradle (the whole test set still runs), and the score of their
@@ -21,7 +24,9 @@ deploy: the repo's score in its latest full run (weekly.sh, ~/ai-env/mutation/ru
 target. No full run yet: a warning, and the deploy goes on. SKIP_MUTATION=1 skips it.
 """
 
+import json
 import os
+import shlex
 import subprocess
 import sys
 import time
@@ -41,6 +46,16 @@ SHOWN = 40  # survivors listed in a failure
 
 def targets(opener=None):
     """The tracking issue's targets, or the defaults when it can't be read."""
+    given = os.environ.get("MUTATION_TARGETS")
+    if given:
+        try:
+            data = json.loads(given)
+            return progress.Targets(float(data["default"]),
+                                    {str(r): float(t) for r, t in data["higher"].items()})
+        except (ValueError, KeyError, TypeError, AttributeError):
+            print("mutation gate: MUTATION_TARGETS isn't the JSON `gate.py targets` prints; "
+                  "using the defaults")
+            return progress.target_of(None)
     try:
         # The issues token, as progress.py (the read-only token can't read issues); GETs only.
         token = Path(os.path.expanduser(progress.depscan.TOKEN_FILE)).read_text().strip()
@@ -133,6 +148,12 @@ def nothing_to_mutate(returncode, has_report, output):
     return returncode == 0 and not has_report and "No mutations found" in output
 
 
+def gradle_args():
+    """More arguments for the PIT build, from MUTATION_GRADLE_ARGS: a CI check in a VM has no
+    registry credential, so ci-vm-guest.sh names the libraries' folders with --include-build."""
+    return shlex.split(os.environ.get("MUTATION_GRADLE_ARGS", ""))
+
+
 def changed(repo, repo_dir, base, commit):
     repo_dir = Path(repo_dir)
     base = git(repo_dir, "rev-parse", "--verify", "--end-of-options", base).strip()
@@ -154,7 +175,8 @@ def changed(repo, repo_dir, base, commit):
     try:
         run = subprocess.run(
             ["gtimeout", "-k", "60", str(LIMIT), "./gradlew", "--no-daemon", "-q",
-             "-I", str(HERE / "gate.gradle"), "pitest", f"-PgateClasses={globs}"],
+             "-I", str(HERE / "gate.gradle"), "pitest", f"-PgateClasses={globs}",
+             *gradle_args()],
             cwd=repo_dir, capture_output=True, text=True, check=False)
     finally:
         git(repo_dir, "checkout", "-q", "--force", "--detach", commit)
@@ -206,6 +228,10 @@ def main(argv):
         return changed(*argv[2:])
     if len(argv) == 3 and argv[1] == "deploy":
         return deploy(argv[2])
+    if len(argv) == 2 and argv[1] == "targets":
+        t = targets()
+        print(json.dumps({"default": t.default, "higher": t.higher}, sort_keys=True))
+        return 0
     print(__doc__)
     return 2
 

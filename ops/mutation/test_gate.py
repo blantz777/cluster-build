@@ -126,6 +126,52 @@ def test_targets_fallback():
     assert t.of("mcp-api") == 1.0 and t.of("x") == 0.95 and "using the defaults" in out.getvalue()
 
 
+def test_targets_handed_in():
+    saved = os.environ.get("MUTATION_TARGETS")
+    try:
+        os.environ["MUTATION_TARGETS"] = '{"default": 0.9, "higher": {"mcp-api": 0.99}}'
+        t = gate.__dict__["_targets"](None)
+        assert t.of("mcp-api") == 0.99 and t.of("x") == 0.9
+        for bad in ("not json", '{"default": 0.9}', '{"default": "x", "higher": {}}', "[1]"):
+            os.environ["MUTATION_TARGETS"] = bad
+            out = io.StringIO()
+            with redirect_stdout(out):
+                t = gate.__dict__["_targets"](None)
+            assert t.of("mcp-api") == 1.0 and t.of("x") == 0.95, bad
+            assert "using the defaults" in out.getvalue(), bad
+    finally:
+        if saved is None:
+            os.environ.pop("MUTATION_TARGETS", None)
+        else:
+            os.environ["MUTATION_TARGETS"] = saved
+
+
+def test_targets_command():
+    saved = gate.targets
+    gate.targets = lambda: progress.Targets(0.9, {"mcp-api": 1.0})
+    out = io.StringIO()
+    try:
+        with redirect_stdout(out):
+            assert gate.main(["gate.py", "targets"]) == 0
+    finally:
+        gate.targets = saved
+    assert json.loads(out.getvalue()) == {"default": 0.9, "higher": {"mcp-api": 1.0}}
+
+
+def test_gradle_args():
+    saved = os.environ.get("MUTATION_GRADLE_ARGS")
+    try:
+        os.environ.pop("MUTATION_GRADLE_ARGS", None)
+        assert gate.gradle_args() == []
+        os.environ["MUTATION_GRADLE_ARGS"] = "--include-build ../mcp-api --include-build '../a b'"
+        assert gate.gradle_args() == ["--include-build", "../mcp-api", "--include-build", "../a b"]
+    finally:
+        if saved is None:
+            os.environ.pop("MUTATION_GRADLE_ARGS", None)
+        else:
+            os.environ["MUTATION_GRADLE_ARGS"] = saved
+
+
 def test_main_usage():
     with redirect_stdout(io.StringIO()):
         assert gate.main(["gate.py"]) == 2

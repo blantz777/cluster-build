@@ -23,11 +23,15 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
 | `ci-scope.sh` | Decides what a check builds, from the files changed since the last commit CI passed for the repo |
 | `ci-env.sh` | Sourced by both: JDK, Node, no Gradle daemon, and the CI copy synced to the commit |
 | `ci-check.sh` | What the job runs: updates the CI copy of the cluster, puts the repo at the pushed commit, runs `check-all.sh`, publishes a library snapshot |
+| `ci-vm.sh`, `ci-vm-guest.sh` | A check of a commit that isn't on `master`: the part that runs its code, in a throwaway VM ("Checks in a VM" below) |
 | `runner-config.yaml` | forgejo-runner config: label `defiant:host`, one job at a time, Forgejo over plain HTTP on :3000 |
 | `com.lantz.forgejo-runner.plist` | launchd system daemon running the runner as brian |
 | `install-runner.sh` | Writes the config and token, installs and starts the daemon |
 
 ## How a check runs
+
+This is a check of a commit on `master`. For any other commit the parts that run its code
+(`check-all.sh` in step 3, the ops tests in step 5, step 6) happen in a VM: "Checks in a VM" below.
 
 1. Forgejo hands the job to the runner (`runs-on: defiant`, which the runner's `defiant:host`
    label runs on the Mac itself, no container).
@@ -71,6 +75,43 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
    `image pushed` or `IMAGE FAILED`). A failed push fails the job. Nothing is deployed:
    `ops/container-deploy.sh` does that, by hand. A push to build-logic or cluster-build builds no
    image; the app's own next push does.
+
+## Checks in a VM (cluster-build#43)
+
+A commit that isn't on `master` (a pull request's head, a pushed branch) was written by whoever
+opened the pull request: git-agent's models, or Renovate's new dependency versions. Its tests,
+build scripts and ops tests don't run on defiant, where the runner is `brian` with every credential
+and the LAN. `ci-check.sh` decides from the fetched repo (is the commit an ancestor of
+`origin/master`?), not from anything the workflow passes:
+
+| The commit is | Runs |
+|---|---|
+| on `master` (your push, or a pull request you merged) | on defiant, as before |
+| anything else | the secrets scan and the static lint (ShellCheck, ruff) on defiant, with this checkout's scripts: they read the commit, they don't run it. Then `ci-vm.sh`: cluster-build's ops tests, `check-all.sh` and the mutation gate in a VM |
+
+The VM is a clone of git-agent's build sandbox image (`git-agent/deploy/sandbox`,
+`git-agent-sandbox` in `tart list`), deleted when the check ends: Softnet networking (the internet
+for Maven Central and npm; not the LAN, not defiant), a `build` user without sudo, no SSH keys,
+tokens or `~/.gradle/gradle.properties`. It gets three folders, all read-only: CI's copy
+(`~/ai-env/ci/ai`), this checkout's `ops/` and the weekly mutation runs. The guest copies each
+repo's `.git` to its own disk and writes the files from it, so the build starts from what is
+committed, reuses nothing an earlier pull request built, and leaves nothing behind. Every library
+is built from source by the composite build, so the VM needs no registry credential.
+
+- **Slower.** No build outputs are reused and the image's dependency cache is whatever
+  `build-base-image.sh --warm` put there. Nobody waits for a pull request's check.
+- **reranker and evals** test with the Mac's `.venv`: a pull request to either fails in the VM
+  with a line saying so. Read the change, then `CI_TRUST=1 ops/ci/ci-check.sh <repo> <commit>` on
+  defiant (it writes `results.log`, not Forgejo's status). A whole-cluster check leaves the two out.
+- **The mutation gate's targets** come from a Forgejo issue the VM can't read: `ci-vm.sh` reads
+  them on defiant (`gate.py targets`) and hands them in as `MUTATION_TARGETS`.
+- **Size**: `CI_VM_CPUS` (8), `CI_VM_MEMORY_MB` (16384), `CI_VM_IMAGE` (`git-agent-sandbox`).
+- A failure with exit 70 is the VM itself (no Tart, no image, no boot), not the commit.
+- **Not covered**: the workflow file. Forgejo runs a pull request's own
+  `.forgejo/workflows/check.yml`, whose step runs on defiant before `ci-check.sh` decides anything.
+  git-agent's planners refuse to change that path (`git-agent.protected-paths.patterns`); nothing
+  stops Renovate or a hand-made pull request. Read a pull request that touches `.forgejo/` before
+  approving its run.
 
 **Check output.** Each check's output is also saved as `~/ai-env/ci/logs/<repo>-<commit>.log`
 (full commit id; kept 7 days), so it can be read on defiant without signing in to Forgejo. git-agent
@@ -163,9 +204,9 @@ incremental.
 - Re-run a failed job: the job's page in Forgejo → **Re-run**.
 - Results without a browser: every check appends a line (time, repo, commit, pass / FAIL, seconds)
   to `~/ai-env/ci/results.log`, plus a `published` (or `PUBLISH FAILED`) line after a library publish. The full output is on the job's page in Forgejo.
-- The runner runs whatever a pushed branch contains, on defiant, as brian. That is acceptable
-  only because Forgejo has registration off and only your accounts and git-agent's can push (git-agent
-to its forks, whose pull requests CI checks); keep it that way.
+- The runner is brian on defiant. Only a commit on `master` has its code run there; anything else
+  is checked in a VM ("Checks in a VM"). Forgejo has registration off and only your accounts,
+  git-agent's and Renovate's can push or open a pull request; keep it that way.
 
 ## Later
 

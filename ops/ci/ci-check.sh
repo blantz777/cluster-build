@@ -6,6 +6,9 @@
 # except <repo>, which goes to <commit>, and runs cluster-build's check-all.sh for <repo> (that
 # repo plus everything depending on it, as the pre-push hook did). build-logic and cluster-build
 # check the whole cluster.
+# A commit that isn't on master (a pull request's head, a branch) has its code run in a throwaway
+# VM, not on this Mac (cluster-build#43, ci-vm.sh). CI_TRUST=1 checks it here all the same: for a
+# run by hand, after reading the change.
 set -euo pipefail
 
 repo=${1:?usage: ci-check.sh <repo> <commit>}
@@ -53,18 +56,46 @@ if [[ -z $base ]]; then
 fi
 range=$([[ -n $base ]] && echo "$base..$commit" || echo "$commit -1")
 
+# Where the commit's code may run (cluster-build#43). On master it is the owner's push or a pull
+# request the owner merged, and it runs here as before. Anything else was written by whoever opened
+# the pull request or pushed the branch (git-agent's models, Renovate's new dependency versions):
+# its tests, build scripts and ops tests run in a VM that has none of this Mac's credentials and
+# can't reach the LAN. The answer comes from the fetched repo, not from what the workflow passed.
+here=$(cd "$(dirname "$0")" && pwd)
+if [[ ${CI_TRUST:-} == 1 ]] || git -C "$d" merge-base --is-ancestor "$commit" origin/master 2>/dev/null; then
+  where=host
+  tools=$CI_ROOT/cluster-build/ops
+else
+  where=vm
+  # The scan and the static lint only read the commit; they run here, with this checkout's
+  # scripts rather than the ones a pull request to cluster-build brings.
+  tools=$here/..
+  export LINT_PART=static
+fi
+echo "ci-check: $commit runs $([[ $where == vm ]] && echo "in a VM (not on master)" || echo "on this Mac")"
+
 set +e
 # The secrets scan (cluster-build/ops/secrets/scan.sh, gitleaks) runs for every push, docs included;
 # a secret fails the check before anything is built or published. The pre-push hook runs it too.
-"$CI_ROOT/cluster-build/ops/secrets/scan.sh" "$d" "$range" 2>&1 | tee "$logs/$repo-$commit.log"
+"$tools/secrets/scan.sh" "$d" "$range" 2>&1 | tee "$logs/$repo-$commit.log"
 rc=${PIPESTATUS[0]}
 # The script lint (cluster-build/ops/lint/lint.sh: ShellCheck, ruff, and in cluster-build the ops
 # tests) runs for every push too: no build reads those scripts, so ci-scope.sh's "none" doesn't skip it.
 if [[ $rc -eq 0 ]]; then
-  "$CI_ROOT/cluster-build/ops/lint/lint.sh" "$d" 2>&1 | tee -a "$logs/$repo-$commit.log"
+  "$tools/lint/lint.sh" "$d" 2>&1 | tee -a "$logs/$repo-$commit.log"
   rc=${PIPESTATUS[0]}
 fi
-if [[ $rc -eq 0 ]]; then
+JVM="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat app-commons mcpsample Ai-router git-agent
+ingest-watcher spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz"
+if [[ $rc -eq 0 && $where == vm ]]; then
+  # The VM runs what executes the commit: cluster-build's ops tests, check-all.sh and the mutation
+  # gate. Nothing to run for a change no build reads, except in cluster-build (its ops tests).
+  if [[ $scope != none || $repo == cluster-build ]]; then
+    "$here/ci-vm.sh" "$repo" "$commit" "$scope" "$base" \
+      "$(grep -qw -- "$repo" <<<"$JVM" && echo 1 || echo 0)" 2>&1 | tee -a "$logs/$repo-$commit.log"
+    rc=${PIPESTATUS[0]}
+  fi
+elif [[ $rc -eq 0 ]]; then
   case $scope in
     none) true ;;
     all) "$CI_ROOT/cluster-build/check-all.sh" ;;
@@ -79,9 +110,7 @@ fi
 # The mutation gate (cluster-build/ops/mutation/gate.py, cluster-build#35): after a passing check of
 # a JVM repo, PIT mutates the main classes the push changed (in the range above) and their score must reach the repo's target, or be
 # no lower than in the latest weekly full run. A failure fails the check, so nothing is published.
-JVM="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat app-commons mcpsample Ai-router git-agent
-ingest-watcher spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz"
-if [[ $rc -eq 0 && $scope != none ]] && grep -qw -- "$repo" <<<"$JVM"; then
+if [[ $rc -eq 0 && $scope != none && $where == host ]] && grep -qw -- "$repo" <<<"$JVM"; then
   if [[ -n $base ]]; then
     python3 "$CI_ROOT/cluster-build/ops/mutation/gate.py" changed "$repo" "$d" "$base" "$commit" 2>&1 |
       tee -a "$logs/$repo-$commit.log"

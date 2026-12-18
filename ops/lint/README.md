@@ -9,4 +9,8 @@
 - **The ops tests** in cluster-build: every `ops/**/test_*.py`, each run on its own. CI used to skip
   them, since no build reads `ops/`.
 
+`LINT_PART=static` runs only ShellCheck and ruff, `LINT_PART=tests` only the ops tests: a CI check
+of a commit that isn't on `master` does the first on defiant and the second in a VM
+(`../ci/README.md`, "Checks in a VM").
+
 Install the tools with `brew install shellcheck ruff`.

@@ -6,14 +6,21 @@
 # - ruff with ruff.toml here (bugs, not style) on the tracked *.py files.
 # - In cluster-build, the ops tests too: every ops/**/test_*.py and skills/**/test_*.py, each on
 #   its own.
+# LINT_PART=static runs only ShellCheck and ruff, which read the files; LINT_PART=tests only the
+# ops tests, which run them. A check in a VM (ops/ci/ci-vm.sh) does the first on the Mac and the
+# second in the VM, which has neither tool.
 # Exit 0: clean; 1: a finding or a failing test; 2: usage or a tool missing.
 set -uo pipefail
 dir=${1:?usage: lint.sh <repo-dir>}
 HERE=$(cd "$(dirname "$0")" && pwd)
 export PATH=/opt/homebrew/bin:$PATH
-for tool in shellcheck ruff; do
-  command -v $tool >/dev/null || { echo "lint: $tool isn't installed (brew install $tool)" >&2; exit 2; }
-done
+part=${LINT_PART:-all}
+case $part in all | static | tests) ;; *) echo "lint: LINT_PART is all, static or tests" >&2; exit 2 ;; esac
+if [[ $part != tests ]]; then
+  for tool in shellcheck ruff; do
+    command -v $tool >/dev/null || { echo "lint: $tool isn't installed (brew install $tool)" >&2; exit 2; }
+  done
+fi
 cd "$dir" || exit 2
 name=$(basename "$dir")
 rc=0
@@ -21,6 +28,10 @@ shells=()
 while IFS= read -r f; do shells+=("$f"); done < <(git ls-files '*.sh' 'hooks/*' | grep -v '\.sample$')
 pys=()
 while IFS= read -r f; do pys+=("$f"); done < <(git ls-files '*.py')
+if [[ $part == tests ]]; then
+  shells=()
+  pys=()
+fi
 if ((${#shells[@]})); then
   shellcheck -S warning -f gcc "${shells[@]}" || rc=1
 fi
@@ -28,7 +39,7 @@ if ((${#pys[@]})); then
   ruff check --no-cache --quiet --config "$HERE/ruff.toml" --output-format concise "${pys[@]}" || rc=1
 fi
 tests=0
-if [[ $name == cluster-build ]]; then
+if [[ $name == cluster-build && $part != static ]]; then
   while IFS= read -r t; do
     tests=$((tests + 1))
     out=$(python3 "$t" 2>&1) || { echo "$out" | tail -20; echo "lint: FAILED $t"; rc=1; }
