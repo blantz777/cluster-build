@@ -1,12 +1,14 @@
 #!/bin/bash
-# Installs (or updates) the nightly documents backup (documents_v4) on defiant as a login agent.
+# Installs (or updates) the nightly Qdrant backup and the monthly restore test on defiant as login agents.
 # Needs Qdrant's API key in ~/.config/qdrant/api-key (mode 600).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-PLIST="$HOME/Library/LaunchAgents/com.lantz.qdrant-backup.plist"
 [[ -s "$HOME/.config/qdrant/api-key" ]] || { echo "missing ~/.config/qdrant/api-key" >&2; exit 1; }
 mkdir -p "$HOME/ai-env/qdrant-backups"
-cp "$HERE/com.lantz.qdrant-backup.plist" "$PLIST"
-launchctl bootout "gui/$(id -u)/com.lantz.qdrant-backup" 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" "$PLIST"
-echo "installed: runs daily at 03:30; log ~/ai-env/qdrant-backups/backup.log"
+for job in qdrant-backup qdrant-restore-test; do
+  plist="$HOME/Library/LaunchAgents/com.lantz.$job.plist"
+  cp "$HERE/com.lantz.$job.plist" "$plist"
+  launchctl bootout "gui/$(id -u)/com.lantz.$job" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$plist"
+done
+echo "installed: backup daily at 03:30 (log ~/ai-env/qdrant-backups/backup.log), restore test on the 1st at 05:00 (restore-test.log)"

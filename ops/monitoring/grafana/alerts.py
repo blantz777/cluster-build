@@ -44,6 +44,16 @@ _UA_BAD = 'max by (repo) (ua_update_last_timestamp_seconds{outcome=~"full-needed
 _UA_OK = 'max by (repo) (ua_update_last_timestamp_seconds{outcome="ok"})'
 GRAPH_STUCK = f"({_UA_BAD} > {_UA_OK}) or ({_UA_BAD} unless {_UA_OK})"
 
+# Qdrant's nightly backup (ops/qdrant-backup/backup.sh records qdrant_backup_*{collection}) and its
+# monthly restore test (restore-test.sh records qdrant_restore_test_*{collection}; cluster-build#45).
+# A collection whose newest good snapshot is over 36 hours old, a restore test that failed after
+# its last pass, or none that passed for 40 days (one collection is tested a month).
+_BACKUP_AGE = 'time() - max by (collection) (qdrant_backup_last_timestamp_seconds{outcome="ok"})'
+_RESTORE_BAD = 'max by (collection) (qdrant_restore_test_last_timestamp_seconds{outcome="failed"})'
+_RESTORE_OK = 'max by (collection) (qdrant_restore_test_last_timestamp_seconds{outcome="ok"})'
+RESTORE_FAILED = f"({_RESTORE_BAD} > {_RESTORE_OK}) or ({_RESTORE_BAD} unless {_RESTORE_OK})"
+RESTORE_OLD = 'time() - max(qdrant_restore_test_last_timestamp_seconds{outcome="ok"})'
+
 # (uid, title, expr returning the firing series' value, threshold: fires when value > it,
 #  for, summary). The expressions keep the labels the summary names.
 RULES = [
@@ -86,13 +96,23 @@ RULES = [
      "sum by (app, host) (increase(creations_reported_total[15m]))", 0, "0s",
      "Someone reported a creation on {{ $labels.app }}. It is hidden from visitors; open the"
      " app from the home network to delete it or put it back"),
+    ("qdrant-backup-old", "Qdrant backup old", _BACKUP_AGE, 129600, "10m",
+     "The newest good backup of Qdrant's {{ $labels.collection }} is over 36 hours old; see"
+     " ~/ai-env/qdrant-backups/backup.log"),
+    ("qdrant-restore-failed", "Qdrant restore test failed", RESTORE_FAILED, 0, "0s",
+     "Restoring {{ $labels.collection }}'s latest backup into a scratch collection failed; see"
+     " ~/ai-env/qdrant-backups/restore-test.log"),
+    ("qdrant-restore-old", "Qdrant restore test not run", RESTORE_OLD, 3456000, "1h",
+     "No restore test of a Qdrant backup has passed for 40 days (monthly,"
+     " ops/qdrant-backup/restore-test.sh)"),
     ("cloud-budget", "Cloud budget spent", "0.01 - router_cloud_budget_remaining_usd", 0, "0s",
      "Today's cloud budget is spent: cloud calls are refused until tomorrow"),
 ]
 
 # The repo a rule's alerts belong to, when its labels don't name a service (git-agent files the
 # diagnosis there; cluster-build#13).
-REPO = {"cloud-budget": "Ai-router"}
+REPO = {"cloud-budget": "Ai-router", "qdrant-backup-old": "cluster-build",
+        "qdrant-restore-failed": "cluster-build", "qdrant-restore-old": "cluster-build"}
 
 # Rules that only mail the owner: there is nothing for git-agent to diagnose.
 MAIL_ONLY = {"creation-reported"}
