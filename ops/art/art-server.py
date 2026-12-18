@@ -12,6 +12,8 @@ launchd runs it (com.lantz.art) with the mflux venv's Python. It holds one model
   GET  /health    {"status": "ok", "loaded": "slide" | "cover" | null, "busy": true | false}
   POST /generate  {"kind": "slide" | "cover" | "poster", "prompt": "...", "width": 1280,
                    "height": 720, "seed": 7, "image": "<base64, poster only>"}  ->  the PNG
+  POST /unload    gives the memory back now: {"unloaded": true} and the process ends as when idle;
+                  {"unloaded": false} with nothing loaded; 409 while a picture is made or waits
 
 Nothing is loaded until the first picture. One picture is made at a time, in the order asked; a
 request for the other kind drops the loaded model first. After ART_IDLE_SECONDS (300) without a request the process ends
@@ -96,6 +98,13 @@ def photo_problem(image):
     except (binascii.Error, ValueError):
         return "image is base64"
     return None
+
+
+def unload_answer(loaded, busy):
+    """What POST /unload answers: (status, body, whether the process ends to free the memory)."""
+    if busy:
+        return 409, {"error": "busy"}, False
+    return 200, {"unloaded": loaded is not None}, loaded is not None
 
 
 def idle_too_long(loaded, busy, last_used, now, limit):
@@ -236,6 +245,16 @@ class Handler(BaseHTTPRequestHandler):
         return self.answer(200, {"status": "ok", "loaded": STUDIO.kind, "busy": STUDIO.busy})
 
     def do_POST(self):  # noqa: N802
+        if self.path == "/unload":
+            # The router asks when a chat waits for the memory and no picture is wanted
+            # (Ai-router#41). Ending the process is the sure way, as after an idle spell.
+            status, body, end = unload_answer(STUDIO.kind, STUDIO.busy)
+            self.answer(status, body)
+            if end:
+                log(f"asked to unload the {STUDIO.kind} model: ending to free memory")
+                self.wfile.flush()
+                os._exit(0)
+            return None
         if self.path != "/generate":
             return self.answer(404, {"error": "not found"})
         try:

@@ -22,6 +22,7 @@ memory is free between uses.
 |---|---|
 | `GET /health` | `{"status":"ok","loaded":"slide"\|"cover"\|"poster"\|null,"busy":bool}` |
 | `POST /generate` | `{"kind":"slide"\|"cover"\|"poster","prompt","width","height","seed","image"}` → PNG; `image` is a poster's photo (base64 of a JPEG or PNG, at most 20 MB; turned as its camera held it and brought down to 1536 pixels, written only to a temporary folder for the model); sizes are multiples of 16 from 256 to 1536; 400 and 500 answer `{"error"}` |
+| `POST /unload` | gives the memory back now, for the router when a chat waits for the Studio's models and no picture is wanted (Ai-router#41): `{"unloaded":true}` and the process ends, as after an idle spell; `{"unloaded":false}` with nothing loaded; 409 `{"error":"busy"}` while a picture is made or waits |
 
 ## Why the Studio, and what it costs there
 
