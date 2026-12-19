@@ -109,11 +109,9 @@ step 5), so create_app and reviews wait behind chats.
 | Ai-router :8080 | defiant | `com.lantz.ai-router` system daemon (`Ai-router/deploy/`) | `Ai-router/restart.sh` | `Ai-router/deploy.sh` |
 | git-agent :8082 | defiant | `com.lantz.git-agent` system daemon (`git-agent/deploy/`) | `git-agent/restart.sh` | `git-agent/deploy.sh` |
 | Spock :8083 | defiant | `com.lantz.spock` system daemon (`spock/deploy/`) | `spock/restart.sh` | `spock/deploy.sh` |
-| mealie-helper :8084 | defiant | `com.lantz.mealie-helper` system daemon (`mealie-helper/deploy/`) | `mealie-helper/restart.sh` | `mealie-helper/deploy.sh` |
 | poster-maker :8087 | defiant | `com.lantz.poster-maker` system daemon (`poster-maker/deploy/`) | `poster-maker/restart.sh` | `poster-maker/deploy.sh` |
 | word-search :8089 | defiant | `com.lantz.word-search` system daemon (`word-search/deploy/`) | `word-search/restart.sh` | `word-search/deploy.sh` |
 | maze-maker :8092 | defiant | `com.lantz.maze-maker` system daemon (`maze-maker/deploy/`) | `maze-maker/restart.sh` | `maze-maker/deploy.sh` |
-| bible :8093 | defiant | `com.lantz.bible` system daemon (`bible/deploy/`) | `bible/restart.sh` | `bible/deploy.sh` |
 | spot-the-difference :8094 | defiant | `com.lantz.spot-the-difference` system daemon (`spot-the-difference/deploy/`) | `spot-the-difference/restart.sh` | `spot-the-difference/deploy.sh` |
 | trivia-quiz :8098 | defiant | `com.lantz.trivia-quiz` system daemon (`trivia-quiz/deploy/`) | `trivia-quiz/restart.sh` | `trivia-quiz/deploy.sh` |
 | reranker :8090 (loopback) | defiant | `com.lantz.reranker` login agent (`reranker/`) | `reranker/restart.sh` | `reranker/deploy.sh` (releases in `~/ai-env/reranker`, venv from `requirements.lock`) |
@@ -153,7 +151,7 @@ one stack per app in `cluster-build/ops/containers/<host>/<app>/compose.yml`, de
 by `cluster-build/ops/container-deploy.sh <app>` (the counterpart of `activate.sh`: checks, pull,
 start, smoke test on the host, back to the previous tag on failure; `--rollback`, `--list`). On the
 host everything is under `/srv/ai`, run by the user `ai` (`ssh ai@<host> docker logs <app>`).
-Until an app's cutover its `<app>/deploy.sh` still deploys the original on defiant, and the copy on
+Until an app's cutover (bible and mealie-helper have none left: their `deploy.sh` and launchd plists are unused since 2026-12-18) its `<app>/deploy.sh` still deploys the original on defiant, and the copy on
 `mini1` is refreshed from it by `ops/containers/sync-data.sh`; `/srv/ai` is pulled to defiant
 nightly (`ops/containers/backup`, `com.lantz.container-backup`).
 
@@ -187,11 +185,11 @@ and the values at the time of writing — check that file before relying on a mo
 
 | Host | Role | Address | Runs |
 |---|---|---|---|
-| Mac Studio M1 Ultra 128GB (`defiant`, 10.0.0.247) | Router host; brainiac (strong), fast and image node; reranker; dev machine | `defiant.blantz.net` — `:8080` router, `:11434` Ollama, `:11435` image Ollama, `:8090` reranker + code embedder (loopback only) | Ai-router (`~/ai-env/router`), git-agent (:8082), Spock (:8083), mealie-helper (:8084); Ollama brainiac `gpt-oss:120b` + fast `qwen3.5:4b`; image-only Ollama 0.32.5 (`x/flux2-klein:4b`); `reranker` (GPU); `fm serve` (Apple on-device model, router alias `apple`) |
+| Mac Studio M1 Ultra 128GB (`defiant`, 10.0.0.247) | Router host; brainiac (strong), fast and image node; reranker; dev machine | `defiant.blantz.net` — `:8080` router, `:11434` Ollama, `:11435` image Ollama, `:8090` reranker + code embedder (loopback only) | Ai-router (`~/ai-env/router`), git-agent (:8082), Spock (:8083); Ollama brainiac `gpt-oss:120b` + fast `qwen3.5:4b`; image-only Ollama 0.32.5 (`x/flux2-klein:4b`); `reranker` (GPU); `fm serve` (Apple on-device model, router alias `apple`) |
 | Mac Studio M1 Ultra 64GB | Plan/code node (`cluster.ollama.ultra64.url`) | `10.0.1.246:11434`, music `:8096`, art `:8097` | Ollama: plan `qwen3.6:35b-mlx`, code `qwen3.8:27b-mlx`; music server (ACE-Step) and art server (Music Maker's songs and pictures, Poster Maker's posters; the router unloads the Ollama models while they work) |
 | Mac Studio M2 Max | Critic/vision node (`cluster.ollama.m2max.url`) | `10.0.1.247:11434`, Whisper `:9000` | Ollama: critics + vision `qwen3.6:35b-mlx`; Whisper |
 | Intel Mac Mini (`mini3`) | Ingest + web search node | `10.0.1.248` — `:8081` ingest, `:8888` SearXNG | `ingest-watcher` (`~/ingest/`), SearXNG |
-| Intel Mac Minis (`mini1`, `mini2`; Fedora 44, Docker, SELinux enforcing) | Container hosts (`cluster-build/docs/Container_Hosts_Plan.md`) | `10.0.1.252` (`mini1`, the public apps), `10.0.1.253` (`mini2`, internal apps, none yet) | `mini1`, since 2026-12-17: music-maker, poster-maker, word-search, maze-maker, spot-the-difference and trivia-quiz as containers on their usual ports, **beside** the originals on defiant, which serve the public until Apache is pointed at `mini1`; Alloy (logs to Loki); Hawser (Dockhand's view) |
+| Intel Mac Minis (`mini1`, `mini2`; Fedora 44, Docker, SELinux enforcing) | Container hosts (`cluster-build/docs/Container_Hosts_Plan.md`) | `10.0.1.252` (`mini1`, the public apps), `10.0.1.253` (`mini2`, internal apps) | `mini1`, since 2026-12-17: music-maker, poster-maker, word-search, maze-maker, spot-the-difference and trivia-quiz as containers on their usual ports, **beside** the originals on defiant, which serve the public until Apache is pointed at `mini1`; Alloy (logs to Loki); Hawser (Dockhand's view). `mini2`, since 2026-12-18: bible (:8093) and mealie-helper (:8084, with yt-dlp and ffmpeg from the `ai/java-ytdlp` image) as containers, replacing the services on defiant; bible reaches the reranker over the LAN with a key (pf on defiant lets only `mini2` reach :8090) |
 | NAS | Vector store; monitoring | `10.0.0.254:6334` (gRPC; REST/dashboard on 6333); Grafana `:3340`, Loki `:3100`, Tempo `:3200` (OTLP `:4318`) | Grafana, Loki and Tempo (Dockhand stack synology-dashboard; `cluster-build/ops/monitoring`); Qdrant: `documents_v4` (RAG, written by ingest-watcher; the router reads it through the alias `documents`, rag-common#1) (384-dim cosine, AllMiniLM-L6-v2, each chunk embedded after its document's title since 2026-11-28, cluster-build#18; every file chunked again 2026-12-15 and live since 2026-12-16, ingest-watcher#8; `documents_v3`, with the non-HTML files' chunks cut at 1,280 characters, is kept for rollback) and `code_v3` (code search over `~/git/ai`, written by Ai-router; 1024-dim cosine, Qwen3-Embedding-0.6B through the reranker's `/embed`, with summaries from the router's own local graphs, since 2026-11-28; `code_v2`, the same with Claude's `.ua` summaries, and `code_v1`, the MiniLM one, are kept for rollback) |
 
 Chat stays on the LAN: the router's `CloudGate` refuses every call to Groq, Gemini, Anthropic or

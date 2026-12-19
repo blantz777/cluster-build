@@ -48,8 +48,8 @@ scrape_configs:
   - job_name: "mealie-helper"
     metrics_path: "/actuator/prometheus"
     static_configs:
-      - targets: ["defiant.blantz.net:8084"]
-        labels: {application: "mealie-helper", host: "defiant"}
+      - targets: ["10.0.1.253:8084"]
+        labels: {application: "mealie-helper", host: "mini2"}
 
   - job_name: "music-maker"
     metrics_path: "/actuator/prometheus"
@@ -78,8 +78,8 @@ scrape_configs:
   - job_name: "bible"
     metrics_path: "/actuator/prometheus"
     static_configs:
-      - targets: ["defiant.blantz.net:8093"]
-        labels: {application: "bible", host: "defiant"}
+      - targets: ["10.0.1.253:8093"]
+        labels: {application: "bible", host: "mini2"}
 
   - job_name: "spot-the-difference"
     metrics_path: "/actuator/prometheus"
@@ -132,8 +132,8 @@ scrape_configs:
         labels: {service: "git-agent", host: "defiant"}
       - targets: ["http://defiant.blantz.net:8083/actuator/health"]
         labels: {service: "spock", host: "defiant"}
-      - targets: ["http://defiant.blantz.net:8084/actuator/health"]
-        labels: {service: "mealie-helper", host: "defiant"}
+      - targets: ["http://10.0.1.253:8084/actuator/health"]
+        labels: {service: "mealie-helper", host: "mini2"}
       - targets: ["http://10.0.1.252:8085/actuator/health"]
         labels: {service: "music-maker", host: "mini1"}
       - targets: ["http://10.0.1.252:8087/actuator/health"]
@@ -142,8 +142,8 @@ scrape_configs:
         labels: {service: "word-search", host: "mini1"}
       - targets: ["http://10.0.1.252:8092/actuator/health"]
         labels: {service: "maze-maker", host: "mini1"}
-      - targets: ["http://defiant.blantz.net:8093/actuator/health"]
-        labels: {service: "bible", host: "defiant"}
+      - targets: ["http://10.0.1.253:8093/actuator/health"]
+        labels: {service: "bible", host: "mini2"}
       - targets: ["http://10.0.1.252:8094/actuator/health"]
         labels: {service: "spot-the-difference", host: "mini1"}
       - targets: ["http://10.0.1.252:8098/actuator/health"]
