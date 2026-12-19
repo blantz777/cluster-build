@@ -94,6 +94,7 @@ class Canary(unittest.TestCase):
         self.assertIn("### Tool\n\ndocument_file\n", text)
         self.assertIn("### Ref\n\nmcpsample:master:src/main/java/com/lantz/mcpsample/StdioConfig.java\n", text)
         self.assertIn("### Description\n\nCanary of 2026-12-18", text)
+        self.assertIn("Checked by the weekly canary on 2026-12-18.", text)
 
 
 if __name__ == "__main__":

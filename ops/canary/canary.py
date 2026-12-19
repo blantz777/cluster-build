@@ -44,7 +44,8 @@ def body(today):
     return (
         f"### Tool\n\ndocument_file\n\n### Ref\n\n{REPO}:master:{TARGET}\n\n"
         f"### Description\n\nCanary of {today}: this issue is filed weekly to prove the pull-request "
-        "flow works, and is closed without merging. Add a short class comment if there is none.\n"
+        "flow works, and is closed without merging. Make the class comment end with the sentence "
+        f"'Checked by the weekly canary on {today}.' and change nothing else.\n"
     )
 
 
