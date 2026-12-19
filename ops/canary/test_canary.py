@@ -27,7 +27,8 @@ class Clock:
 class FakeForgejo:
     """A Forgejo with one repo: a pull request appears when `pr_after` polls have passed."""
 
-    def __init__(self, pr_after=1, ci="success", revise=True):
+    def __init__(self, pr_after=1, ci="success", revise=True, fails=False):
+        self.fails = fails
         self.calls, self.polls, self.pr_after, self.ci, self.revise = [], 0, pr_after, ci, revise
         self.head = "aaa"
 
@@ -37,6 +38,8 @@ class FakeForgejo:
             return {"number": 7}
         if path.startswith("/orgs/") and path.endswith("/labels?limit=50"):
             return [{"name": "git-agent", "id": 4}, {"name": "other", "id": 5}]
+        if method == "GET" and path.endswith("/issues/7"):
+            return {"labels": [{"name": "needs-you"}] if self.fails else []}
         if method == "GET" and "/pulls?state=open" in path:
             self.polls += 1
             if self.polls < self.pr_after:
@@ -71,6 +74,12 @@ class Canary(unittest.TestCase):
         self.assertEqual(go(api)[0], "no-pr")
         self.assertIn(("PATCH", "/repos/ai/mcpsample/issues/7", {"state": "closed"}), api.calls)
         self.assertFalse([c for c in api.calls if c[1].startswith("/repos/ai/mcpsample/pulls/9")])
+
+    def test_a_job_git_agent_gave_up_on_is_job_failed_at_once(self):
+        api = FakeForgejo(pr_after=999, fails=True)
+        outcome, seconds = go(api)
+        self.assertEqual(outcome, "job-failed")
+        self.assertLess(seconds, 3)
 
     def test_a_red_check_fails_the_check_stage(self):
         api = FakeForgejo(ci="failure")

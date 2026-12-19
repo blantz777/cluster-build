@@ -15,7 +15,7 @@ labelled for git-agent's queue, then waits for the whole flow:
   revision  a /git-agent comment on it gets a new commit
 
 and ends by closing the pull request (never merging it) and the issue, whatever happened. The
-outcome is `pass`, or the stage that didn't finish (`no-pr`, `check-failed`, `no-revision`), and
+outcome is `pass`, or the stage that didn't finish (`no-pr`, `job-failed`, `check-failed`, `no-revision`), and
 goes to node exporter's textfile collector as git_agent_canary_*{repo,outcome} (ops/monitoring/
 textfile_event.py); Grafana's "PR flow canary" alert fires when no run has passed for 8 days.
 """
@@ -101,9 +101,21 @@ def run(api, today, sleep=time.sleep, now=time.time, wait=WAIT, poll=POLL):
         labels = api.call("GET", f"/orgs/{OWNER}/labels?limit=50")
         wanted = [lab["id"] for lab in labels if lab["name"] == LABEL]
         api.call("POST", f"/repos/{OWNER}/{REPO}/issues/{n}/labels", {"labels": wanted})
-        pr = wait_for(lambda: find_pr(api, n), wait["pr"], sleep, now, poll)
+        def opened():
+            found = find_pr(api, n)
+            if found:
+                return found
+            # git-agent labels an issue it could not work needs-you, with a comment saying why
+            if "needs-you" in [lab["name"] for lab in api.call("GET", f"/repos/{OWNER}/{REPO}/issues/{n}")["labels"]]:
+                return {"failed": True}
+            return None
+
+        pr = wait_for(opened, wait["pr"], sleep, now, poll)
         if not pr:
             return "no-pr", now() - began
+        if pr.get("failed"):
+            pr = None
+            return "job-failed", now() - began
         sha = pr["head"]["sha"]
 
         def checked():
