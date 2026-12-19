@@ -156,7 +156,7 @@ fi
 # Forgejo, tagged with the commit and `latest` (build-logic's app conventions, "Container image").
 # Same credentials as Maven. Nothing is deployed: ops/container-deploy.sh does that, by hand. A
 # push to build-logic or cluster-build builds no image; the app's own next push does.
-IMAGES="mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz"
+IMAGES="mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz resume-tailor java-tips"
 if [[ $rc -eq 0 ]] && grep -qw -- "$repo" <<<"$IMAGES" &&
   [[ $(git -C "$CI_ROOT/$repo" rev-parse HEAD) == $(git -C "$CI_ROOT/$repo" rev-parse origin/master) ]]; then
   echo "ci-check: building and pushing $repo's image" | tee -a "$logs/$repo-$commit.log"

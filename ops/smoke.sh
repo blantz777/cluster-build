@@ -5,7 +5,7 @@
 # Checks that a deployed service does its job, not only that it answers. Run by activate.sh after
 # every deploy and rollback; exits non-zero naming the first check that failed.
 #
-#   smoke.sh router|git-agent|spock|mealie-helper|music-maker|poster-maker|word-search|maze-maker|bible|spot-the-difference|trivia-quiz|ingest-watcher
+#   smoke.sh router|git-agent|spock|mealie-helper|music-maker|poster-maker|word-search|maze-maker|bible|spot-the-difference|trivia-quiz|resume-tailor|java-tips|ingest-watcher
 #   smoke.sh <app> <host>     the same checks against a container host (mini1, 10.0.1.252, ...), for the
 #                             apps that run as containers; the default host is this machine
 #
@@ -22,6 +22,9 @@
 #                 question finds verses (Qdrant's `bible` and the reranker's /embed).
 # spot-the-difference  /actuator/health; the page; /api/choices lists the scenes; /api/today answers.
 # trivia-quiz     /actuator/health; the page; /api/quiz makes a Star Trek quiz (its questions file is there).
+# resume-tailor   /actuator/health; the page; /api/styles lists the four styles.
+# java-tips       /actuator/health; the page; /api/tips answers (the tips file is readable); a request
+#                 that came through a proxy is refused.
 # ingest-watcher  /ingest/status; /ingest/access ok (staging writable, i.e. Full Disk Access).
 set -uo pipefail
 
@@ -112,6 +115,17 @@ case $svc in
     check "health UP" up http://$H:8098/actuator/health
     check "page loads" get http://$H:8098/
     check "/api/quiz makes a quiz" sh -c "$CURL -fsS --max-time 10 'http://$H:8098/api/quiz?topic=star-trek&level=easy&seed=1' | grep -q '\"items\":\\[{'"
+    ;;
+  resume-tailor)
+    check "health UP" up http://$H:8099/actuator/health
+    check "page loads" get http://$H:8099/
+    check "/api/styles lists the styles" sh -c "$CURL -fsS --max-time 10 http://$H:8099/api/styles | grep -q '\"id\":\"classic\"'"
+    ;;
+  java-tips)
+    check "health UP" up http://$H:8100/actuator/health
+    check "page loads" get http://$H:8100/
+    check "/api/tips answers" sh -c "$CURL -fsS --max-time 10 http://$H:8100/api/tips | grep -q '^\\['"
+    check "a proxied request is refused" sh -c "[ \$($CURL -s -o /dev/null -w '%{http_code}' --max-time 10 -H 'X-Forwarded-For: 203.0.113.5' http://$H:8100/api/tips) = 403 ]"
     ;;
   maze-maker)
     check "health UP" up http://$H:8092/actuator/health

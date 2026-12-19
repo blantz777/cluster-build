@@ -37,6 +37,8 @@ SERVICES = [
     ("bible", "bible", "/actuator/health"),
     ("spot-the-difference", "spot-the-difference", "/actuator/health"),
     ("trivia-quiz", "trivia-quiz", "/actuator/health"),
+    ("resume-tailor", "resume-tailor", "/actuator/health"),
+    ("java-tips", "java-tips", "/actuator/health"),
     ("ingest-watcher", "ingest", "/actuator/health"),
     ("reranker", "reranker", "/health"),
     ("whisper", "whisper", "/docs"),
@@ -58,6 +60,8 @@ METRICS = [
     ("bible", "bible"),
     ("spot-the-difference", "spot-the-difference"),
     ("trivia-quiz", "trivia-quiz"),
+    ("resume-tailor", "resume-tailor"),
+    ("java-tips", "java-tips"),
 ]
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}

@@ -93,6 +93,18 @@ scrape_configs:
       - targets: ["10.0.1.252:8098"]
         labels: {application: "trivia-quiz", host: "mini1"}
 
+  - job_name: "resume-tailor"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["10.0.1.252:8099"]
+        labels: {application: "resume-tailor", host: "mini1"}
+
+  - job_name: "java-tips"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["10.0.1.252:8100"]
+        labels: {application: "java-tips", host: "mini1"}
+
   - job_name: "qdrant"
     metrics_path: "/metrics"
     authorization:
@@ -148,6 +160,10 @@ scrape_configs:
         labels: {service: "spot-the-difference", host: "mini1"}
       - targets: ["http://10.0.1.252:8098/actuator/health"]
         labels: {service: "trivia-quiz", host: "mini1"}
+      - targets: ["http://10.0.1.252:8099/actuator/health"]
+        labels: {service: "resume-tailor", host: "mini1"}
+      - targets: ["http://10.0.1.252:8100/actuator/health"]
+        labels: {service: "java-tips", host: "mini1"}
       - targets: ["http://10.0.1.248:8081/actuator/health"]
         labels: {service: "ingest-watcher", host: "mini3"}
       # reranker: http://localhost:8090/health not probed (loopback only; mini3 can't reach it)

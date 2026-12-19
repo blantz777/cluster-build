@@ -1,0 +1,18 @@
+# resume-tailor on mini1 (cluster-build#68): one stack, one service.
+# Keeps nothing: a resume and what is made of it are held in memory for an hour and never written
+# to disk. Calls the router's Ollama gateway (cluster.ollama.ultra128.gateway-url in the settings).
+# Home network only: Apache on www.blantz.net passes nothing on to it, and the app answers 404 to
+# a request that came through a proxy (X-Forwarded-For).
+# On the host: /srv/ai/stacks/resume-tailor/compose.yml, beside a .env holding TAG, both written by
+# ops/container-deploy.sh resume-tailor. Not edited on the host or in Dockhand: change it here.
+name: resume-tailor
+services:
+  resume-tailor:
+    extends:
+      file: ../base.yml
+      service: app
+    container_name: resume-tailor
+    image: synology.blantz.net:3443/ai/resume-tailor:${TAG:?the deploy writes TAG into .env}
+    # A ceiling, not a measurement: 384 MB of heap (a resume PDF is read and drawn in memory), plus
+    # what Java uses outside it.
+    mem_limit: 640m
