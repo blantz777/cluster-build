@@ -3,7 +3,11 @@
 Status: plan, written 2026-12-15. Phase 0 is decided, phase 1 is done on both hosts (2026-12-16),
 phases 2 and 3 on both (2026-12-17), phases 4 and 5 the same day. Phase 6 is half done: the six
 public apps run as containers on `mini1` beside the originals on defiant. All six are cut over:
-`www.blantz.net` reaches them on `mini1`. Left of phase 6: the week-later clean-up on defiant. Phase 7 is prepared in git (2026-12-18).
+`www.blantz.net` reaches them on `mini1`. Left of phase 6: the week-later clean-up on defiant. Phase 7 is done (2026-12-18): the reranker
+opens to `mini2` behind a key and a `pf` rule, and bible and mealie-helper run on `mini2`, with
+Apache, the router and monitoring pointing there. Left of it: the owner's removal of the two
+plists on defiant (`ops/containers/remove-defiant-original.sh`), a real yt-dlp video import, and
+the week-later clean-up.
 
 ## What it does
 
@@ -879,9 +883,18 @@ defiant's loopback only (reranker#1 closed it because it has no authentication).
 defiant means opening that, on purpose and narrowly. mealie-helper doesn't call the reranker; it
 moves in the same phase because both are `mini2`'s first apps.
 
-**Prepared (2026-12-18, in git, not deployed):** steps 1, 2 and 4 in code and tests, the stacks and
-the yt-dlp image's recipe. What is left needs the owner (sudo, Apache, secrets) or an approved
-deploy; each step says which.
+**Done 2026-12-18**, all ten steps: the key, the LAN listener, the `pf` rule and its boot daemon
+(`ops/pf/`; it is an `/etc/pf.lantz.conf` loaded by `com.lantz.pf`, not an anchor), bible's key,
+the `mini2` secrets and Alloy, the `ai/java-ytdlp` image, both apps deployed with
+`container-deploy.sh`, Apache pointed at `10.0.1.253:8093`, the originals stopped, the router
+redeployed (its `/mealie` redirect follows `cluster.mealie-helper.url`) and Prometheus and Alloy
+reinstalled. Not tried yet: a real recipe import from a video, a website and a description on
+`mini2`. What follows is the plan as it was written; the notes under it say what differed.
+
+What differed: yt-dlp's stand-alone build unpacks itself into `/tmp`, which Docker mounts
+without permission to run programs, so mealie-helper's stack sets `TMPDIR` to `/data/tmp`. The
+reranker's first deploy failed its own smoke test, which expected defiant's LAN address to answer
+without the key; only loopback is exempt, so the test now expects 401 without and 200 with it.
 
 1. **A key in the reranker (reranker#4, done in code).** A request from this machine (loopback:
    the router) needs nothing; one from another machine needs `Authorization: Bearer <key>`, the
