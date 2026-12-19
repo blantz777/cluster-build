@@ -25,7 +25,7 @@ REPOS="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat app-
 git-agent ingest-watcher reranker spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz build-logic cluster-build"
 
 case $repo in
-  Ai-router | git-agent | spock | mealie-helper | music-maker | poster-maker | word-search | maze-maker | bible | spot-the-difference | trivia-quiz | ingest-watcher) ;;
+  Ai-router | git-agent | spock | music-maker | poster-maker | word-search | maze-maker | spot-the-difference | trivia-quiz | ingest-watcher) ;;
   *) echo "ci-deploy.sh: '$repo' has no deploy" >&2; exit 2 ;;
 esac
 case $action in

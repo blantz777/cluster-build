@@ -15,7 +15,7 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
 | File | What |
 |---|---|
 | `check.yml` | The workflow; a copy is each repo's `.forgejo/workflows/check.yml`. Edit here, then copy to all 24. It starts on a push to `master` and on `pull_request_target`, for which Forgejo runs `master`'s copy of the file, never the pull request's own |
-| `deploy.yml` | The deploy workflow (`workflow_dispatch`); a copy is `.forgejo/workflows/deploy.yml` in Ai-router, git-agent, spock, mealie-helper, music-maker and ingest-watcher. Edit here, then copy to those six |
+| `deploy.yml` | The deploy workflow (`workflow_dispatch`); a copy is `.forgejo/workflows/deploy.yml` in Ai-router, git-agent, spock, music-maker and ingest-watcher. Edit here, then copy to those five |
 | `ci-deploy.sh` | What a deploy runs: refuses to restart the router or git-agent while git-agent has a tool run in flight (unless **force**), updates the CI copy, runs `<repo>/deploy.sh` (or `--rollback` / `--list`) |
 | `ua-update.sh` | Refreshes one repo's understand-anything graph (`.ua`, not in git) with Claude Code headless and copies it to `~/git/ai/<repo>/.ua` |
 | `understand-anything.version`, `install-ua-plugin.sh` | The plugin version CI uses (Renovate bumps it), and its installer and build |

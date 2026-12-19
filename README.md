@@ -104,7 +104,6 @@ Each service's `deploy.sh` checks and builds, then calls `ops/activate.sh <servi
 | router | `~/ai-env/router` | `ai-router-0.0.1-SNAPSHOT.jar` |
 | git-agent | `~/ai-env/git-agent` | `git-agent-0.0.1-SNAPSHOT.jar` |
 | spock | `~/ai-env/spock` | `spock-1.0.0.jar` |
-| mealie-helper | `~/ai-env/mealie-helper` | `mealie-helper-1.0.0.jar` |
 | ingest-watcher | mini3 `~/ingest` (`release.sh` runs there over ssh) | `lib/ingest-watcher-0.0.1-SNAPSHOT.jar` |
 
 ```bash
@@ -117,7 +116,7 @@ ops/smoke.sh router                    # smoke-test a running service by hand
 
 `deploy-all.sh` runs one `check-all.sh` for everything the chosen services are built from, then each
 `deploy.sh` with `SKIP_CHECKS=1` in the order git-agent, router (it lists git-agent's tools only when it
-connects), Spock (reads repos through the router), mealie-helper, ingest-watcher. It stops at the first
+connects), Spock (reads repos through the router), ingest-watcher. It stops at the first
 failure; that service was rolled back, the ones after it are untouched. reranker isn't covered (Python,
 edited in place). Redirect deploy output to a file; never pipe it.
 

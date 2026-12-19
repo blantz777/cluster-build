@@ -10,7 +10,7 @@
 #   activate.sh <service> --rollback      previous release, restart, smoke
 #   activate.sh <service> --list          the releases kept (* = current)
 #
-# Services: router, git-agent, spock, mealie-helper, music-maker, poster-maker, word-search, maze-maker, bible, spot-the-difference, trivia-quiz (defiant, ~/ai-env/<home>) and ingest-watcher
+# Services: router, git-agent, spock, music-maker, poster-maker, word-search, maze-maker, spot-the-difference, trivia-quiz (defiant, ~/ai-env/<home>) and ingest-watcher
 # (mini3, ~/ingest; release.sh runs there over ssh). Releases: <home>/releases, newest 3 kept.
 # Exit 0: the new jar runs and passed. Exit 1: it failed and the previous release runs again (or
 # the rollback itself failed; the message says which), or the mutation gate stopped it before
@@ -27,12 +27,10 @@ case $svc in
   router)         home=$HOME/ai-env/router;        active=ai-router-0.0.1-SNAPSHOT.jar;    restart=$GIT/Ai-router/restart.sh;      repo=Ai-router ;;
   git-agent)      home=$HOME/ai-env/git-agent;     active=git-agent-0.0.1-SNAPSHOT.jar;    restart=$GIT/git-agent/restart.sh;      repo=git-agent ;;
   spock)          home=$HOME/ai-env/spock;         active=spock-1.0.0.jar;                 restart=$GIT/spock/restart.sh;          repo=spock ;;
-  mealie-helper)  home=$HOME/ai-env/mealie-helper; active=mealie-helper-1.0.0.jar;         restart=$GIT/mealie-helper/restart.sh;  repo=mealie-helper ;;
   music-maker)    home=$HOME/ai-env/music-maker;   active=music-maker-1.0.0.jar;           restart=$GIT/music-maker/restart.sh;    repo=music-maker ;;
   poster-maker)   home=$HOME/ai-env/poster-maker;  active=poster-maker-1.0.0.jar;          restart=$GIT/poster-maker/restart.sh;   repo=poster-maker ;;
   word-search)    home=$HOME/ai-env/word-search;   active=word-search-1.0.0.jar;           restart=$GIT/word-search/restart.sh;    repo=word-search ;;
   maze-maker)     home=$HOME/ai-env/maze-maker;    active=maze-maker-1.0.0.jar;            restart=$GIT/maze-maker/restart.sh;     repo=maze-maker ;;
-  bible)          home=$HOME/ai-env/bible;         active=bible-1.0.0.jar;                 restart=$GIT/bible/restart.sh;          repo=bible ;;
   spot-the-difference) home=$HOME/ai-env/spot-the-difference; active=spot-the-difference-1.0.0.jar; restart=$GIT/spot-the-difference/restart.sh; repo=spot-the-difference ;;
   trivia-quiz)    home=$HOME/ai-env/trivia-quiz;   active=trivia-quiz-1.0.0.jar;           restart=$GIT/trivia-quiz/restart.sh;    repo=trivia-quiz ;;
   ingest-watcher) home=/Users/brian/ingest;        active=lib/ingest-watcher-0.0.1-SNAPSHOT.jar; restart=$GIT/ingest-watcher/restart.sh; repo=ingest-watcher; remote=mini3 ;;
