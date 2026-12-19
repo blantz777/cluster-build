@@ -65,7 +65,7 @@ class Canary(unittest.TestCase):
         outcome, _ = go(api)
         self.assertEqual(outcome, "pass")
         self.assertIn(("POST", "/repos/ai/mcpsample/issues/7/labels", {"labels": [4]}), api.calls)
-        self.assertIn(("PATCH", "/repos/ai/mcpsample/pulls/9", {"state": "closed"}), api.calls)
+        self.assertIn(("PATCH", "/repos/ai/mcpsample/issues/9", {"state": "closed"}), api.calls)
         self.assertIn(("PATCH", "/repos/ai/mcpsample/issues/7", {"state": "closed"}), api.calls)
         self.assertFalse([c for c in api.calls if "merge" in c[1]])
 
@@ -73,7 +73,7 @@ class Canary(unittest.TestCase):
         api = FakeForgejo(pr_after=999)
         self.assertEqual(go(api)[0], "no-pr")
         self.assertIn(("PATCH", "/repos/ai/mcpsample/issues/7", {"state": "closed"}), api.calls)
-        self.assertFalse([c for c in api.calls if c[1].startswith("/repos/ai/mcpsample/pulls/9")])
+        self.assertFalse([c for c in api.calls if c[1].endswith("/issues/9")])
 
     def test_a_job_git_agent_gave_up_on_is_job_failed_at_once(self):
         api = FakeForgejo(pr_after=999, fails=True)
@@ -84,7 +84,7 @@ class Canary(unittest.TestCase):
     def test_a_red_check_fails_the_check_stage(self):
         api = FakeForgejo(ci="failure")
         self.assertEqual(go(api)[0], "check-failed")
-        self.assertIn(("PATCH", "/repos/ai/mcpsample/pulls/9", {"state": "closed"}), api.calls)
+        self.assertIn(("PATCH", "/repos/ai/mcpsample/issues/9", {"state": "closed"}), api.calls)
 
     def test_a_comment_that_gets_no_new_commit_is_no_revision(self):
         self.assertEqual(go(FakeForgejo(revise=False))[0], "no-revision")
@@ -92,7 +92,7 @@ class Canary(unittest.TestCase):
     def test_the_issue_text_is_the_form_git_agent_reads(self):
         text = canary.body("2026-12-18")
         self.assertIn("### Tool\n\ndocument_file\n", text)
-        self.assertIn("### Ref\n\nmcpsample:master:src/main/java/com/lantz/mcpsample/Utils.java\n", text)
+        self.assertIn("### Ref\n\nmcpsample:master:src/main/java/com/lantz/mcpsample/StdioConfig.java\n", text)
         self.assertIn("### Description\n\nCanary of 2026-12-18", text)
 
 

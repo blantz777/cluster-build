@@ -7,7 +7,7 @@
     canary.py            run one canary and record its outcome
     canary.py --dry-run  print what it would file
 
-It files a job issue on ai/mcpsample (the smallest repo; a document_file job on Utils.java),
+It files a job issue on ai/mcpsample (the smallest repo; a document_file job on StdioConfig.java),
 labelled for git-agent's queue, then waits for the whole flow:
 
   pr        git-agent claims the issue and opens a pull request that closes it
@@ -32,7 +32,7 @@ from pathlib import Path
 BASE = os.environ.get("FORGEJO_API", "http://synology.blantz.net:3000/api/v1")
 REPO = "mcpsample"
 OWNER = "ai"
-TARGET = "src/main/java/com/lantz/mcpsample/Utils.java"
+TARGET = "src/main/java/com/lantz/mcpsample/StdioConfig.java"
 LABEL = "git-agent"
 POLL = 60
 WAIT = {"pr": 90 * 60, "check": 60 * 60, "revision": 60 * 60}
@@ -138,9 +138,12 @@ def run(api, today, sleep=time.sleep, now=time.time, wait=WAIT, poll=POLL):
             return "no-revision", now() - began
         return "pass", now() - began
     finally:
-        if pr:
-            api.call("PATCH", f"/repos/{OWNER}/{REPO}/pulls/{pr['number']}", {"state": "closed"})
-        api.call("PATCH", f"/repos/{OWNER}/{REPO}/issues/{n}", {"state": "closed"})
+        # The issues token may not write to /pulls; a pull request closes as an issue does.
+        for number in ([pr["number"]] if pr else []) + [n]:
+            try:
+                api.call("PATCH", f"/repos/{OWNER}/{REPO}/issues/{number}", {"state": "closed"})
+            except (urllib.error.URLError, OSError) as e:
+                print(f"canary: could not close #{number}: {e}", file=sys.stderr)
 
 
 def record(outcome, seconds):

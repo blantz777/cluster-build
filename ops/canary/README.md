@@ -6,7 +6,7 @@ showed no write-back run for three weeks. This weekly canary exercises all of it
 
 `canary.py` (a login agent, Sundays at 05:00; `install.sh`):
 
-1. files a `document_file` job on `ai/mcpsample` (the smallest repo; `Utils.java`), labelled for
+1. files a `document_file` job on `ai/mcpsample` (the smallest repo; `StdioConfig.java`), labelled for
    git-agent's queue;
 2. waits up to 90 minutes for git-agent's pull request that closes it (**pr**);
 3. waits up to an hour for the pull request's CI check to go green (**check**);
@@ -26,3 +26,7 @@ alerts.py`) mails when no run has passed for 8 days; git-agent diagnoses it like
 - git-agent's own record of each pull request's end (merged, closed, revisions) is in its run
   records, and `history.jsonl` in `~/ai-env/git-agent/records` keeps one line per run past the 14
   days the folders are kept.
+
+Why `StdioConfig.java`: CI's mutation gate checks every class a change touches, so a canary on a
+class below the gate's 95% (`Utils.java` is at 93%) fails its check for a reason that has nothing
+to do with git-agent. Pick a class that passes the gate on its own.
