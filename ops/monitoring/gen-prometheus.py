@@ -176,6 +176,19 @@ def render(cluster, targets):
             f'        labels: {{application: "qdrant", host: "{host_name(url, hosts)}"}}',
             "",
         ]
+    grafana = targets.get("probe.grafana")
+    if grafana:
+        # Grafana's own metrics (its alert evaluation times, memory, requests): the next stall
+        # of Grafana on the NAS leaves data behind (2026-12-18 evening, cluster-build#74).
+        base = grafana.split("/api/")[0]
+        out += [
+            '  - job_name: "grafana"',
+            '    metrics_path: "/metrics"',
+            "    static_configs:",
+            f'      - targets: ["{address(base)}"]',
+            f'        labels: {{application: "grafana", host: "{host_name(base, hosts)}"}}',
+            "",
+        ]
     nodes = sorted((k[len("node.") :], v) for k, v in targets.items() if k.startswith("node."))
     if nodes:
         out += ['  - job_name: "node"', "    static_configs:"]

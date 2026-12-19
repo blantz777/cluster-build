@@ -114,6 +114,12 @@ scrape_configs:
       - targets: ["10.0.0.254:6333"]
         labels: {application: "qdrant", host: "nas"}
 
+  - job_name: "grafana"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["10.0.0.254:3340"]
+        labels: {application: "grafana", host: "nas"}
+
   - job_name: "node"
     static_configs:
       - targets: ["10.0.0.247:9100"]

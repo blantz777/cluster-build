@@ -154,7 +154,10 @@ def rule(uid, title, expr, threshold, wait, summary, ds):
         ],
         "for": wait,
         "noDataState": "OK",
-        "execErrState": "Error",
+        # A query that fails once (Grafana on the NAS stalls now and then, 2026-12-18) keeps the rule's
+        # last state instead of raising a DatasourceError alert; a Grafana or Prometheus that stays
+        # down is caught by the probes ("Service down"), which don't go through Grafana's queries.
+        "execErrState": "KeepLast",
         "labels": {"cluster": "private-ai", **({"repo": REPO[uid]} if uid in REPO else {}),
                    **({"notify": "mail"} if uid in MAIL_ONLY else {})},
         "annotations": {"summary": summary},

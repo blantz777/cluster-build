@@ -13,6 +13,11 @@ The plan and what was found on the hosts: `docs/Container_Hosts_Plan.md` (cluste
 | `backup/` | the nightly pull of each host's `/srv/ai` to defiant |
 | `sync-data.sh` | before an app's cutover only: copies what it keeps on defiant to its host |
 
+**Before a cutover** that stops the original on defiant, silence defiant's alerts for the time it takes:
+`ops/maintenance.py start 20m defiant cutover of <app>` (`monitoring/README.md`, "Planned downtime").
+Without it, the probes of the stopped service mail and file an issue (bible and mealie-helper,
+2026-12-18 19:07, cluster-build#72), and git-agent diagnoses a planned stop.
+
 ## Deploying
 
 From defiant, as for a jar (`ops/activate.sh`), with the same checks, smoke test and rollback:
