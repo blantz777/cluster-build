@@ -55,6 +55,7 @@ _BACKUP_AGE = 'time() - max by (collection) (qdrant_backup_last_timestamp_second
 _RESTORE_BAD = 'max by (collection) (qdrant_restore_test_last_timestamp_seconds{outcome="failed"})'
 _RESTORE_OK = 'max by (collection) (qdrant_restore_test_last_timestamp_seconds{outcome="ok"})'
 RESTORE_FAILED = f"({_RESTORE_BAD} > {_RESTORE_OK}) or ({_RESTORE_BAD} unless {_RESTORE_OK})"
+CANARY_OLD = 'time() - max(git_agent_canary_last_timestamp_seconds{outcome="pass"})'
 RESTORE_OLD = 'time() - max(qdrant_restore_test_last_timestamp_seconds{outcome="ok"})'
 
 # (uid, title, expr returning the firing series' value, threshold: fires when value > it,
@@ -108,13 +109,18 @@ RULES = [
     ("qdrant-restore-old", "Qdrant restore test not run", RESTORE_OLD, 3456000, "1h",
      "No restore test of a Qdrant backup has passed for 40 days (monthly,"
      " ops/qdrant-backup/restore-test.sh)"),
+    # The weekly canary of git-agent's pull-request flow (git-agent#36, ops/canary): no run has
+    # passed for 8 days, or none ever has.
+    ("pr-canary", "PR flow canary", CANARY_OLD, 691200, "1h",
+     "git-agent's pull-request flow hasn't passed its weekly canary for 8 days; see"
+     " ~/ai-env/git-agent-canary/launchd.log and ops/canary/README.md"),
     ("cloud-budget", "Cloud budget spent", "0.01 - router_cloud_budget_remaining_usd", 0, "0s",
      "Today's cloud budget is spent: cloud calls are refused until tomorrow"),
 ]
 
 # The repo a rule's alerts belong to, when its labels don't name a service (git-agent files the
 # diagnosis there; cluster-build#13).
-REPO = {"cloud-budget": "Ai-router", "qdrant-backup-old": "cluster-build",
+REPO = {"cloud-budget": "Ai-router", "pr-canary": "git-agent", "qdrant-backup-old": "cluster-build",
         "qdrant-restore-failed": "cluster-build", "qdrant-restore-old": "cluster-build"}
 
 # Rules that only mail the owner: there is nothing for git-agent to diagnose.

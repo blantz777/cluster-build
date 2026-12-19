@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The weekly canary for git-agent's pull-request flow (git-agent#36): a login agent on defiant
+     that runs ops/canary/canary.py on Sundays at 05:00. Install or update: ops/canary/install.sh.
+     Run now: launchctl kickstart gui/$(id -u)/com.lantz.git-agent-canary -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lantz.git-agent-canary</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>__HOME__/git/ai/cluster-build/ops/canary/canary.py</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Weekday</key>
+    <integer>0</integer>
+    <key>Hour</key>
+    <integer>5</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>__HOME__/ai-env/git-agent-canary/launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/ai-env/git-agent-canary/launchd.log</string>
+  <key>LowPriorityIO</key>
+  <true/>
+</dict>
+</plist>

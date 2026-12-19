@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """SPDX licence headers on shell, Python, JavaScript and TypeScript files (cluster-build#55).
 
   licence_headers.py check <repo-dir>    exit 1 and list every tracked file without a header
