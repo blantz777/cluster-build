@@ -1,0 +1,25 @@
+# java-tips on mini1 (cluster-build#67): one stack, one service.
+# Keeps its tips (tips.json: suggestions, vetoes and reasons, written posters) in /srv/ai/java-tips.
+# Asks the router's Ollama gateway (cluster.ollama.ultra128.gateway-url in the settings) for the
+# writing and the checking. Its image is built on a JDK, not a JRE: a tip's code is compiled in the
+# app (javac) before anyone sees it.
+# Home network only: Apache on www.blantz.net passes nothing on to it, and the app answers 403 to
+# a request that came through a proxy (X-Forwarded-For).
+# On the host: /srv/ai/stacks/java-tips/compose.yml, beside a .env holding TAG, both written by
+# ops/container-deploy.sh java-tips. Not edited on the host or in Dockhand: change it here.
+name: java-tips
+services:
+  java-tips:
+    extends:
+      file: ../base.yml
+      service: app
+    container_name: java-tips
+    image: synology.blantz.net:3443/ai/java-tips:${TAG:?the deploy writes TAG into .env}
+    # A ceiling, not a measurement: 256 MB of heap, plus what Java uses outside it (javac, and the
+    # posters drawn in memory).
+    mem_limit: 640m
+    volumes:
+      - /srv/ai/java-tips:/data:Z
+    # Settings that differ from defiant's, as command line arguments (they win over every file).
+    command:
+      - --java-tips.data-dir=/data
