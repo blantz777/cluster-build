@@ -233,9 +233,11 @@ flowchart LR
         <table>
           <thead><tr><th>Host</th><th>Address</th><th>Runs</th></tr></thead>
           <tbody>
-            <tr><td>defiant &#8212; Mac Studio M1 Ultra 128 GB</td><td class="mono">10.0.0.247</td><td>Ai-router, Spock, mealie-helper, git-agent, reranker (GPU), Ollama with brainiac <code>gpt-oss:120b</code> and fast <code>qwen3.5:4b</code>, image-only Ollama 0.32.5 with <code>x/flux2-klein:4b</code>. Dev machine.</td></tr>
+            <tr><td>defiant &#8212; Mac Studio M1 Ultra 128 GB</td><td class="mono">10.0.0.247</td><td>Ai-router, Spock, git-agent, reranker (GPU; its port 8090 is open to mini2 only, behind a key), Ollama with brainiac <code>gpt-oss:120b</code> and fast <code>qwen3.5:4b</code>, image-only Ollama 0.32.5 with <code>x/flux2-klein:4b</code>. Dev machine.</td></tr>
             <tr><td>Mac Studio M1 Ultra 64 GB</td><td class="mono">10.0.1.246</td><td>Ollama: plan <code>qwen3.6:35b-mlx</code>, code <code>qwen3.8:27b-mlx</code></td></tr>
             <tr><td>Mac Studio M2 Max</td><td class="mono">10.0.1.247</td><td>Ollama: critics and vision on <code>qwen3.6:35b-mlx</code>; Whisper ASR on <code>:9000</code></td></tr>
+            <tr><td>mini1 &#8212; Intel Mac Mini (Fedora, Docker)</td><td class="mono">10.0.1.252</td><td>Container host for the public apps since 2026-12-17: music-maker, poster-maker, word-search, maze-maker, spot-the-difference, trivia-quiz. Alloy ships its logs to Loki.</td></tr>
+            <tr><td>mini2 &#8212; Intel Mac Mini (Fedora, Docker)</td><td class="mono">10.0.1.253</td><td>Container host for the internal apps since 2026-12-18: bible (:8093) and mealie-helper (:8084, with yt-dlp and ffmpeg). Alloy ships its logs to Loki.</td></tr>
             <tr><td>mini3 &#8212; Intel Mac Mini 2018</td><td class="mono">10.0.1.248</td><td>ingest-watcher (<code>~/ingest</code>), fetch scripts on cron, SearXNG</td></tr>
             <tr><td>NAS (Synology)</td><td class="mono">10.0.0.254</td><td>Qdrant (gRPC 6334, REST/dashboard 6333), Mealie</td></tr>
           </tbody>
@@ -566,7 +568,8 @@ flowchart TD
             <tr><td>Ai-router</td><td>defiant</td><td class="mono">com.lantz.ai-router</td><td class="mono">:8080/api/status</td><td class="mono">~/ai-env/router</td></tr>
             <tr><td>git-agent</td><td>defiant</td><td class="mono">com.lantz.git-agent</td><td class="mono">:8082/actuator/health</td><td class="mono">~/git/ai/git-agent</td></tr>
             <tr><td>Spock</td><td>defiant</td><td class="mono">com.lantz.spock</td><td class="mono">:8083/actuator/health</td><td class="mono">~/ai-env/spock</td></tr>
-            <tr><td>mealie-helper</td><td>defiant</td><td class="mono">com.lantz.mealie-helper</td><td class="mono">:8084/actuator/health</td><td class="mono">~/ai-env/mealie-helper</td></tr>
+            <tr><td>mealie-helper</td><td>mini2</td><td class="mono">container (<code>ops/containers/mini2/mealie-helper</code>)</td><td class="mono">:8084/actuator/health</td><td class="mono">image <code>ai/mealie-helper</code>, deployed by <code>container-deploy.sh</code></td></tr>
+            <tr><td>bible</td><td>mini2</td><td class="mono">container (<code>ops/containers/mini2/bible</code>)</td><td class="mono">:8093/actuator/health</td><td class="mono">image <code>ai/bible</code>, deployed by <code>container-deploy.sh</code></td></tr>
             <tr><td>reranker</td><td>defiant</td><td class="mono">com.lantz.reranker (login agent)</td><td class="mono">:8090/health</td><td class="mono">~/git/ai/reranker</td></tr>
             <tr><td>image Ollama</td><td>defiant</td><td class="mono">com.lantz.ollama-image (login agent)</td><td class="mono">:11435/api/tags</td><td class="mono">~/ollama-image</td></tr>
             <tr><td>ingest-watcher</td><td>mini3</td><td class="mono">com.lantz.ingest-watcher (login agent)</td><td class="mono">:8081/ingest/status</td><td class="mono">~/ingest</td></tr>
@@ -585,7 +588,7 @@ flowchart TD
         </div>
         <div class="card">
           <h3>Runtime &#183; ~/ai-env on defiant</h3>
-          <p><code>router/</code> (jar, run.sh, logs, Tomcat dirs), <code>spock/</code> (jar, logs, <code>conversations/</code>), <code>mealie-helper/</code>, <code>cluster/cluster.properties</code>, and <code>git-agent-workspace/</code> (bare clone cache and per-run clones).</p>
+          <p><code>router/</code> (jar, run.sh, logs, Tomcat dirs), <code>spock/</code> (jar, logs, <code>conversations/</code>), <code>cluster/cluster.properties</code>, and <code>git-agent-workspace/</code> (bare clone cache and per-run clones).</p>
         </div>
       </div>
       <p class="note">This page is generated from the repos' READMEs and CLAUDE.md files; those files remain the detailed reference for each project.</p>

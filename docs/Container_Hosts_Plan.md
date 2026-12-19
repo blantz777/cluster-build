@@ -495,7 +495,7 @@ sudo systemctl enable --now hawser
 Checked on each host: a request with no token or a wrong one gets 401, the right one gets Docker's
 version; from defiant port 2376 does not answer. In Dockhand: Settings, Environments, "Hawser -
 Standard", the host's address, port 2376, and the token from `sudo grep '^TOKEN=' /etc/hawser/config`.
-Not checked: the connection from Dockhand itself. The token crosses the home network in plain HTTP;
+The connection from Dockhand itself works (confirmed 2026-12-19). The token crosses the home network in plain HTTP;
 `TLS_CERT` and `TLS_KEY` in the config would encrypt it. Hawser is not covered by the automatic
 updates: upgrade it by running the installer again with a newer `HAWSER_VERSION`.
 
@@ -769,19 +769,20 @@ NAS, small files only, and the backup-coverage issue (cluster-build#45) lists it
   trivia-quiz needs none.
 - defiant reaches the hosts as `ai` over ssh with its own key (`/home/ai/.ssh/authorized_keys`);
   `ai` has no sudo.
-- Dockhand: to see, by eye, that each app shows as a stack and can be restarted there.
+- Dockhand: each app shows as a stack and can be restarted there (confirmed by the owner,
+  2026-12-19, both hosts).
 - Watching: mini3 scrapes both hosts' node exporters and probes the six containers
   (`probe.<app>-mini1` in `targets.properties`, until each app's cutover); `maintenance.py` takes
   `mini1` and `mini2`. Logs go to Loki through Alloy as a container of its own
-  (`ops/monitoring/alloy/container/`, on `mini1`; `mini2` gets it with its first app), with
+  (`ops/monitoring/alloy/container/`, on both hosts since 2026-12-18), with
   `host` and `service` labels like defiant's. Fedora has no Alloy package, and reading Docker's
   socket means SELinux confinement is off for that one container; it listens on nothing.
   git-agent's diagnosis prompt names the hosts (in effect from git-agent's next deploy).
 - Backing up: the NAS mount is gone from the Minis (phase 2), so defiant pulls instead:
   `ops/containers/backup/` (login agent `com.lantz.container-backup`, 03:10) mirrors each host's
   `/srv/ai`, without the secrets, to `~/ai-env/container-backup/<host>/`, which Time Machine keeps.
-  No alert yet when it fails (`container_backup_last_timestamp_seconds{host,outcome}` is there
-  for one).
+  Grafana's "Container host backup old" rule fires when a host's newest good copy is over 36
+  hours old (`container_backup_last_timestamp_seconds{host,outcome}`; `ops/monitoring/grafana/alerts.py`).
 - Memory, measured idle: about 255 to 290 MB per app, 1.6 GB for the six of 16 GB. The limits in
   the stacks are ceilings (512 MB to 3 GB), not yet measured under work.
 
@@ -921,8 +922,7 @@ without the key; only loopback is exempt, so the test now expects 401 without an
    passes `--bible.embed-url=${cluster.reranker.lan-url}/embed`.
 5. **Check from `mini2`:** `/embed` answers with the key (200), refuses without (401); from
    `mini1` it doesn't connect at all (the commands are in `reranker/README.md`).
-6. **`mini2` is made ready** (not done; `mini2` has an empty `/srv/ai`, no stacks, no Alloy and
-   nothing scraping or probing its apps): `/srv/ai/secrets/bible/` with `qdrant.api-key` (the
+6. **`mini2` is made ready** (done 2026-12-18): `/srv/ai/secrets/bible/` with `qdrant.api-key` (the
    read-only one) and `reranker.api-key`, `/srv/ai/secrets/mealie-helper/` with `mealie.token`
    (as in `ops/containers/README.md`, by hand, never by a script); Alloy on `mini2` so its
    containers' logs reach Loki (`ops/monitoring/alloy/container/install.sh mini2`); a look at

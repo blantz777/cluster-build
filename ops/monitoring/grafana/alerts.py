@@ -55,6 +55,11 @@ _BACKUP_AGE = 'time() - max by (collection) (qdrant_backup_last_timestamp_second
 _RESTORE_BAD = 'max by (collection) (qdrant_restore_test_last_timestamp_seconds{outcome="failed"})'
 _RESTORE_OK = 'max by (collection) (qdrant_restore_test_last_timestamp_seconds{outcome="ok"})'
 RESTORE_FAILED = f"({_RESTORE_BAD} > {_RESTORE_OK}) or ({_RESTORE_BAD} unless {_RESTORE_OK})"
+# defiant's nightly pull of each container host's /srv/ai (ops/containers/backup records
+# container_backup_*{host}): a host whose newest good copy is over 36 hours old.
+_CONTAINER_BACKUP_AGE = (
+    'time() - max by (host) (container_backup_last_timestamp_seconds{outcome="ok"})'
+)
 CANARY_OLD = 'time() - max(git_agent_canary_last_timestamp_seconds{outcome="pass"})'
 RESTORE_OLD = 'time() - max(qdrant_restore_test_last_timestamp_seconds{outcome="ok"})'
 
@@ -103,6 +108,9 @@ RULES = [
     ("qdrant-backup-old", "Qdrant backup old", _BACKUP_AGE, 129600, "10m",
      "The newest good backup of Qdrant's {{ $labels.collection }} is over 36 hours old; see"
      " ~/ai-env/qdrant-backups/backup.log"),
+    ("container-backup-old", "Container host backup old", _CONTAINER_BACKUP_AGE, 129600, "10m",
+     "The newest good copy of {{ $labels.host }}'s /srv/ai on defiant is over 36 hours old; see"
+     " ~/ai-env/container-backup/ and ops/containers/backup/backup.sh"),
     ("qdrant-restore-failed", "Qdrant restore test failed", RESTORE_FAILED, 0, "0s",
      "Restoring {{ $labels.collection }}'s latest backup into a scratch collection failed; see"
      " ~/ai-env/qdrant-backups/restore-test.log"),
@@ -121,7 +129,8 @@ RULES = [
 # The repo a rule's alerts belong to, when its labels don't name a service (git-agent files the
 # diagnosis there; cluster-build#13).
 REPO = {"cloud-budget": "Ai-router", "pr-canary": "git-agent", "qdrant-backup-old": "cluster-build",
-        "qdrant-restore-failed": "cluster-build", "qdrant-restore-old": "cluster-build"}
+        "qdrant-restore-failed": "cluster-build", "qdrant-restore-old": "cluster-build",
+        "container-backup-old": "cluster-build"}
 
 # Rules that only mail the owner: there is nothing for git-agent to diagnose.
 MAIL_ONLY = {"creation-reported"}
