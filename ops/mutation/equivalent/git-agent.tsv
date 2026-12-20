@@ -68,3 +68,5 @@ SkillLibrary.body	changed conditional boundary	2	indexOf("\n---", 4) is 4 or mor
 JavaSource.stripComments	changed conditional boundary	2	end is indexOf("*/", i + 2), so -1 or at least 2; < 0 and <= 0 agree. / end is indexOf("\"\"\"", i + 3), so -1 or at least 3; < 0 and <= 0 agree.
 JavaSource.skipTo	changed conditional boundary	1	idx is indexOf(marker, from) with from >= 2, so -1 or at least 2; < 0 and <= 0 agree.
 ProcessRunner.run	removed conditional - replaced equality check with true	1	destroyForcibly() and waitFor on a process that already finished do nothing, and exitValue()/timedOut come from `finished`, not from this branch.
+AppDocs.layout	changed conditional boundary	1	a file directly under the root gives slash 0, and substring(0, 0) is the same empty folder name that slash < 0 gives, so < and <= answer the same
+GitAgentProperties.CreateApp.parseNpmAllowlist	replaced return value with Collections.emptyMap for com/lantz/gitagent/config/GitAgentProperties$CreateApp::parseNpmAllowlist	1	the null answer is an empty map either way, and its only callers (npmAllowlistMap, KNOWN_VERSIONS) read it and never add to it
