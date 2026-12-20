@@ -25,6 +25,8 @@ The scripts are in `scripts/` beside this file (`~/git/ai/cluster-build/skills/k
   the mutant showed is dead or redundant, and say so.
 - A test must fail for the right reason: assert the value or effect the mutant changes. Never
   weaken an assertion, exclude a class from PIT, or lower a target to raise the score.
+- Accept a survivor in the repo's ledger only when it is truly equivalent, with a reason (below).
+  Never to raise a score.
 - Don't commit, push or deploy unless asked.
 
 ## Steps
@@ -69,9 +71,51 @@ The scripts are in `scripts/` beside this file (`~/git/ai/cluster-build/skills/k
    of looks or timing no test should pin), or `not equivalent, left:` (a test could kill it; say
    which, and add "worth a test" where the gap matters). Don't call the third kind equivalent.
 
-6. **Report**: the score before and after, the tests added, and the ledger's lines (survivor and
-   reason) word for word. The target is 95% for most repos (100% for mcp-api, mcpclient,
+6. **Put the equivalent ones in the repo's ledger** (see "The repo's ledger" below), so the weekly
+   run and CI's gate stop counting them. Only `equivalent:` survivors go there.
+
+7. **Report**: the score before and after, the tests added, the ledger's lines (survivor and
+   reason) word for word, and the rows added to the repo's ledger. The target is 95% for most repos (100% for mcp-api, mcpclient,
    mcpserver); the changed classes together must reach it, or score no lower than before.
+
+## The repo's ledger (what keeps an equivalent survivor from coming back)
+
+Step 5's ledger is a work sheet in `~/ai-env`; nothing else reads it. The permanent one is
+`cluster-build/ops/mutation/equivalent/<repo>.tsv` (`ops/mutation/README.md`, "Equivalent
+mutants"). The weekly report, the weekly issue, CI's gate on a push, the deploy gate and the
+scores table all drop what it accepts from the run, so the survivor stops lowering the score and
+stops being listed. Without a row, an equivalent survivor comes back every week and can fail a gate.
+
+Add a row when, and only when:
+
+- the reason starts with `equivalent:` after you have read the code and the answer to "what would
+  a caller see differently?" is nothing. Never for `left on purpose:` or `not equivalent, left:`;
+  those stay visible as survivors on purpose, and a row would hide a real test gap;
+- you have tried to kill it and failed for a reason that is not "hard to write".
+
+One tab-separated row per kind of survivor, no line numbers (they move with every edit):
+
+```
+Class.method<TAB>PIT's description, word for word<TAB>how many<TAB>why it is equivalent
+```
+
+`Class` is the short name the reports print (`Pictures.read`; a nested class is `Outer.Inner`,
+a lambda's method is `lambda$name$0`). The description is exactly what the listing shows after
+the line number. `how many` counts the survivors of that class, method and description that are
+equivalent; if the method has three identical boundary survivors and one is equivalent, write 1,
+so a new one beside it still shows. The reason is one sentence without the `equivalent:` prefix;
+a reviewer reads it. Check the rows against the run before you finish:
+
+```bash
+python3 ~/git/ai/cluster-build/ops/mutation/equivalent.py <repo> \
+    ~/ai-env/mutation/skill/reports/<repo>/mutations.xml
+```
+
+It lists what each row accepted, and exits 1 if a row matched fewer survivors than it says
+(*stale*: a typo, or the code changed). Fix stale rows before committing; the weekly issue lists
+them too, and a malformed row fails the gate with its line number. The file is in cluster-build,
+so it is committed there (stage only your own files; other sessions leave work in that checkout),
+and only when asked. When a row's code is later changed or deleted, delete the row.
 
 ## How to kill each kind
 
@@ -119,6 +163,8 @@ condition can never be false), prefer deleting the redundancy to recording an eq
 
 - CI's gate on every push: `cluster-build/ops/mutation/gate.py changed` (in CI's own copy) holds
   the changed classes to the target; run this skill before pushing a change to main Java code.
+- The ledger of accepted equivalents: `cluster-build/ops/mutation/equivalent/<repo>.tsv`, checked
+  by `ops/mutation/equivalent.py`.
 - The weekly full run and its issues: `cluster-build/ops/mutation/README.md`; scores in
   cluster-build#35; each repo's `mutation-testing` issue lists its survivors by method.
 - The scratch copy is `~/ai-env/mutation/skill` (`MUTATION_SCRATCH`); delete it freely.

@@ -6,7 +6,7 @@ it runs.
 
 | Skill | What it does |
 |---|---|
-| [kill-mutants](kill-mutants/SKILL.md) | Runs PIT on the classes a change touched in a scratch copy, lists the surviving mutants with a rule for each, and keeps a ledger of the ones left on purpose (cluster-build#58) |
+| [kill-mutants](kill-mutants/SKILL.md) | Runs PIT on the classes a change touched in a scratch copy, lists the surviving mutants with a rule for each, keeps a work-sheet ledger of the ones left on purpose, and says how to add the truly equivalent ones to the repo's ledger in `ops/mutation/equivalent/` (cluster-build#58, #29) |
 | [ci-triage](ci-triage/SKILL.md) | Reads a failed CI run's log, classes the failure (infrastructure, secrets, lint, code, test, mutation), says whether it is new or recurring, and names the commits since the last pass (cluster-build#65) |
 | [flaky-test](flaky-test/SKILL.md) | Runs a test many times under changed order, time zone, locale, parallelism and a starved CPU, and reads from which runs fail what makes it flaky (cluster-build#59) |
 | [api-compat](api-compat/SKILL.md) | Compares a library's public API with a base commit (binary break, source break, behaviour risk, safe) and lists the call sites in the repos that depend on it (cluster-build#64) |
