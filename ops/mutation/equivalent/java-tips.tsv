@@ -1,0 +1,8 @@
+# java-tips: survivors judged equivalent. Read each one before adding a row.
+Poster.png	removed call to java/awt/Graphics2D::setRenderingHint	1	on the macOS hosts that run the tests the text-antialiasing hint is already the default of a BufferedImage's Graphics2D (rendering with and without it gives identical pixels), so no test there can see it gone; it only pins the same setting for a JDK whose default differs
+Poster.png	removed call to java/awt/Graphics2D::dispose	1	dispose() only frees the Graphics2D of an in-memory picture; the pixels are drawn already, so no test can see it gone
+Poster.wrapCode	changed conditional boundary	2	both are unreachable edges: cut > 1 vs >= 1 differs only when one character is wider than the width (an endless loop in the original too), and space > lead vs >= lead differs only when the space is at index lead, which stripLeading() makes impossible
+Poster.wrapCode	removed conditional - replaced comparison check with true	1	the cut > 1 guard only matters when a single character is wider than the width, which never ends in the original either; for any usable width the width test stops the loop first
+Proposer.usable	changed conditional boundary	1	to < from vs to <= from differs only when the '[' and the ']' are the same character, which one character cannot be
+TipWriter.parse	changed conditional boundary	1	to < from vs to <= from differs only when the '{' and the '}' are the same character, which one character cannot be
+TipWriter.prove	changed conditional boundary	1	claim >= 0 vs > 0 differs only when the refusal starts with the false-claim text, but every refusal starts with its own sentence (the file failed: ..., the proof does not compile: ...)
