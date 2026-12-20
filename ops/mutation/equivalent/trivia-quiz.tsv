@@ -1,0 +1,2 @@
+# trivia-quiz: survivors judged equivalent. Read each one before adding a row.
+QuestionWriter.json	changed conditional boundary	1	from is the index of a { and to the index of a }, so they can never be the same index

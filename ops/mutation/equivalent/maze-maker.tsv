@@ -1,0 +1,2 @@
+# maze-maker: survivors judged equivalent. Read each one before adding a row.
+MazeMaker.kruskal	changed conditional boundary	1	the one extra square index gives a row of size or more, so next() answers OUTSIDE for right and down and no wall is taken down: the maze is the same

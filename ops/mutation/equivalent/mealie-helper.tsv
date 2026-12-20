@@ -1,0 +1,2 @@
+# mealie-helper: survivors judged equivalent. Read each one before adding a row.
+RecipeAnthropicService.extractJson	changed conditional boundary	3	the compared indexes can never be equal: the text starts with a backtick so index 0 is never a newline, a fence and a newline are different characters, and a { and a } are never at one index
