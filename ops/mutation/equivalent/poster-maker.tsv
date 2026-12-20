@@ -1,0 +1,29 @@
+# poster-maker: survivors judged equivalent. Read each one before adding a row.
+Effects.load	removed call to java/awt/Graphics2D::setColor	1	the background's default colour is already white
+Effects.load	removed call to java/awt/Graphics2D::dispose	1	releases the drawing context; the pixels are already drawn
+Effects.decode	removed call to javax/imageio/ImageReader::dispose	1	releases the reader at the end; nothing observable
+Effects.puzzle	removed call to java/awt/Graphics2D::dispose	1	releases the drawing context; the pixels are already drawn
+Effects.orientation	changed conditional boundary	3	the two sides of each marker/length boundary give the same answer (1, no turn) for a file that short
+Effects.tiff	changed conditional boundary	3	at each EXIF length boundary both sides end in orientation 1; a value of exactly 1 is the default too
+Effects.edge	Replaced double multiplication with division	2	tab is only -1, 0 or 1, so multiplying and dividing by it give the same number
+Lettering.letter	removed call to java/awt/Graphics2D::dispose	1	releases the drawing context; the pixels are already drawn
+Lettering.letter	changed conditional boundary	1	a float sum equal to 0.3 of the height to the last bit; no real input lands there
+Lettering.fit	changed conditional boundary	1	the scale steps down by 0.05 from 1.0 and reaches 0.25 only as 0.2499999..., so < and <= agree
+Lettering.fit	removed conditional - replaced equality check with false	1	cut() returns the lines unchanged when they fit, so cutting a fitting text changes nothing
+Montage.strip	removed call to java/awt/Graphics2D::dispose	1	releases the drawing context; the pixels are already drawn
+Montage.ages	removed call to java/awt/Graphics2D::dispose	1	releases the drawing context; the pixels are already drawn
+Montage.letter	removed call to java/awt/Graphics2D::dispose	1	releases the drawing context; the pixels are already drawn
+Montage.line	changed conditional boundary	1	at equal widths the scale factor is 1.0, the same font
+ColourByNumber.linear	changed conditional boundary	1	the sRGB curve is continuous at its threshold; both branches give the same value there
+ColourByNumber.curve	changed conditional boundary	1	the Lab curve is continuous at its threshold; both branches give the same value there
+ColourByNumber.ink	changed conditional boundary	1	a lightness of exactly the dark limit; no pixel value lands on it
+ColourByNumber.crayons	changed conditional boundary	3	k-means starts and its 15 rounds: a tie in distance or one more round gives the same clusters
+ColourByNumber.crayons	removed conditional - replaced comparison check with true	2	a worse start or an empty cluster's centre is corrected by the k-means rounds that follow; the labels come out the same
+ColourByNumber.areas	changed conditional boundary	1	pixel 0 is always labelled before any neighbour looks at it, so next <= 0 and next < 0 agree
+ColourByNumber.settle	changed conditional boundary	1	a 31st round finds nothing left to give away
+ColourByNumber.settle	removed conditional - replaced equality check with false	1	with nothing open, spread() changes no label, so carrying on gives the same result
+PosterController.make	changed conditional boundary	1	over == 0 leaves an empty list to drop
+PosterController.make	removed conditional - replaced equality check with true	1	a painted kind has already refused a missing people count, so people is never null here
+PosterJobs.make	Replaced long subtraction with addition	1	only the seconds printed in a log line
+PosterJobs.make	Replaced long division with multiplication	1	only the seconds printed in a log line
+PosterStore.all	removed conditional - replaced equality check with false	1	a missing folder makes Files.list fail and the catch returns the same empty list
