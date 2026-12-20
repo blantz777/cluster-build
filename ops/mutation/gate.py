@@ -194,9 +194,9 @@ def changed(repo, repo_dir, base, commit):
         why = "timed out" if run.returncode in (124, 137) else f"rc={run.returncode}"
         print(f"mutation gate {repo}: FAIL, PIT didn't finish ({why}, {time.time() - started:.0f}s)")
         return 1
-    mutants = of_classes(report.read(xml_path)[0], classes)
+    mutants = of_classes(report.read(xml_path, repo)[0], classes)
     run_name, old_xml = latest(repo)
-    baseline = (run_name, of_classes(report.read(old_xml)[0], classes)) if old_xml else None
+    baseline = (run_name, of_classes(report.read(old_xml, repo)[0], classes)) if old_xml else None
     passed, lines = verdict(repo, classes, mutants, targets().of(repo), baseline)
     print("\n".join(lines))
     print(f"mutation gate {repo}: took {time.time() - started:.0f}s")
@@ -211,7 +211,7 @@ def deploy(repo, now=None):
     if not xml_path:
         print(f"mutation gate {repo}: WARNING, no full mutation run yet; deploying anyway")
         return 0
-    mutants, survivors = report.read(xml_path)
+    mutants, survivors = report.read(xml_path, repo)
     score = report.score(mutants, survivors)
     target = targets().of(repo)
     age = ((now or time.time()) - xml_path.stat().st_mtime) / 86400

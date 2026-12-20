@@ -1,0 +1,10 @@
+# resume-tailor: survivors judged equivalent. Read each one before adding a row.
+PdfWriter.close	removed conditional - replaced equality check with false	1	closing an already finished stream is a no-op; no output differs
+PdfWriter.close	removed conditional - replaced equality check with true	1	the guard only skips a close that finish() already did; nothing observable
+PdfWriter.close	removed call to org/apache/pdfbox/pdmodel/PDPageContentStream::close	1	releases a stream at the end of try-with-resources; the output bytes are already written
+PdfWriter.close	removed call to org/apache/pdfbox/pdmodel/PDDocument::close	1	frees the document at the end of try-with-resources; unobservable in a test
+Photo.prepare	removed call to java/awt/Graphics2D::setRenderingHint	1	only the interpolation quality of a scaled copy; no test can tell bicubic from the default
+Photo.prepare	removed call to java/awt/Graphics2D::dispose	1	releases the drawing context; the pixels are already drawn
+Photo.shaped	removed call to java/awt/Graphics2D::setRenderingHint	1	only the anti-aliasing quality of the circle edge
+Photo.shaped	removed call to java/awt/Graphics2D::dispose	1	releases the drawing context; the pixels are already drawn
+ResumeReader.pdf	removed call to org/apache/pdfbox/text/PDFTextStripper::setSortByPosition	1	setSortByPosition(false) is PDFBox's default, so removing the call changes nothing

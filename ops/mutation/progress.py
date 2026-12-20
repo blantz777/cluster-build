@@ -59,7 +59,7 @@ def results(run_dir):
         entry = {"outcome": outcome}
         xml_path = Path(run_dir) / repo / "mutations.xml"
         if outcome == "ok" and xml_path.is_file():
-            mutants, survivors = report.read(xml_path)
+            mutants, survivors = report.read(xml_path, repo)
             entry.update(score=round(report.score(mutants, survivors), 4),
                          mutants=len(mutants), survivors=len(survivors))
         out[repo] = entry

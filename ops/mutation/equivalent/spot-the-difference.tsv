@@ -1,0 +1,3 @@
+# spot-the-difference: survivors judged equivalent. Read each one before adding a row.
+Pictures.read	removed call to java/awt/Graphics2D::dispose	1	dispose() only frees the Graphics2D of an in-memory picture; the pixels are already drawn, so no test can see it gone
+Pictures.jpeg	removed call to javax/imageio/ImageWriter::dispose	1	dispose() only frees the JPEG writer after the bytes are written; the returned file is the same without it

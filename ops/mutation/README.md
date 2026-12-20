@@ -34,6 +34,18 @@ the code were wrong. PIT changes the code one small way at a time (a flipped con
     reached its target on 2026-12-03; since then it's about keeping them there): its body has a
     "**Below target:**" line, and the comment flags a repo that fell below its target. Its history (newest 12 runs per repo) is a marker at the end of the body.
   - `MUTATION_NO_ISSUES=1` skips the issues, and `report.py ... --dry-run` prints them instead.
+- **Equivalent mutants** (`equivalent.py`, the ledger): a survivor no test can kill because the
+  change doesn't alter what the code does (a float boundary, a guard on an empty list) is accepted
+  in `equivalent/<repo>.tsv`, one tab-separated row per kind: `Class.method`, PIT's description of
+  the change, how many, why it is equivalent. No line numbers, so edits to the file don't break a
+  row. An accepted survivor is taken out of the run altogether, so the score counts only mutants a
+  test could have killed, and the weekly issue, the CI gate, the deploy gate and the scores table
+  all use that (`report.read(xml, repo)`). A row that matches fewer survivors than it says is
+  *stale* and is listed in the repo's issue, so the ledger doesn't rot; a further survivor of the
+  same kind beyond `how many` shows up as a survivor again; a malformed row stops the report and
+  fails the gate with its line number. `python3 ops/mutation/equivalent.py <repo> <mutations.xml>`
+  prints what a ledger matches and what is stale. Add a row only after reading the survivor: the
+  reason is what a reviewer checks.
 - How PIT is set up: the apps use build-logic's `lantz.app-conventions` (`./gradlew pitest`,
   `appConventions { mutationExcludes, ... }`); the libraries have a `pitest` block in their own
   `build.gradle`. It is never part of `check`. Every run is a full one: PIT 1.30 moved
@@ -55,4 +67,5 @@ the code were wrong. PIT changes the code one small way at a time (a flipped con
   - The targets come from the tracking issue (`progress.py`), read with the issues token; when it
     can't be read, `MUTATION_TARGET` (95) and `HIGHER`.
 
-Tests: `python3 ops/mutation/test_report.py`, `test_progress.py` and `test_gate.py`.
+Tests: `python3 ops/mutation/test_report.py`, `test_progress.py`, `test_gate.py` and
+`test_equivalent.py`.

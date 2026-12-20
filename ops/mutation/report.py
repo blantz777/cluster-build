@@ -44,6 +44,9 @@ TOP = 30
 SURVIVED = {"SURVIVED", "NO_COVERAGE"}
 TEXTFILE_DIR = Path(os.environ.get("TEXTFILE_DIR", "~/ai-env/node-exporter/textfile")).expanduser()
 
+sys.path.insert(0, str(HERE))
+import equivalent  # noqa: E402
+
 # The dependency scan's Forgejo client, loaded by path (its module has a generic name).
 _SPEC = importlib.util.spec_from_file_location(
     "depscan_file_issues", HERE.parent / "depscan" / "file_issues.py")
@@ -51,8 +54,15 @@ depscan = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(depscan)
 
 
-def read(xml_path):
-    """(mutants, survivors): every mutation, and those no test detected, as dicts."""
+def read(xml_path, repo=None):
+    """(mutants, survivors): every mutation, and those no test detected, as dicts. With a repo,
+    the survivors its ledger accepts as equivalent are left out of both (equivalent.py)."""
+    return read_ledger(xml_path, repo)[:2]
+
+
+def read_ledger(xml_path, repo=None):
+    """(mutants, survivors, accepted, stale): as read(), plus the survivors the repo's ledger
+    accepted (each with its reason) and the ledger rows that matched fewer than they say."""
     mutants = []
     for m in ET.parse(xml_path).getroot().iter("mutation"):
         mutants.append({
@@ -62,7 +72,10 @@ def read(xml_path):
             "line": int(m.findtext("lineNumber", "0") or 0),
             "description": m.findtext("description", ""),
         })
-    return mutants, [m for m in mutants if m["status"] in SURVIVED]
+    accepted, stale = [], []
+    if repo:
+        mutants, accepted, stale = equivalent.apply(equivalent.load(repo), mutants, short)
+    return mutants, [m for m in mutants if m["status"] in SURVIVED], accepted, stale
 
 
 def short(cls):
@@ -91,7 +104,25 @@ def score(mutants, survivors):
     return (len(mutants) - len(survivors)) / len(mutants) if mutants else 1.0
 
 
-def body(repo, run, mutants, survivors, groups, fixed, report_dir):
+def accepted_lines(repo, accepted, stale):
+    """The issue's section on the ledger: what it accepted and why, and the rows gone stale."""
+    if not accepted and not stale:
+        return []
+    lines = ["", f"**Accepted as equivalent:** {len(accepted)} (the ledger, "
+                 f"`cluster-build/ops/mutation/equivalent/{repo}.tsv`; counted out of the score)"]
+    reasons = {}
+    for s in accepted:
+        reasons.setdefault((f"{short(s['class'])}.{s['method']}", s["description"], s["reason"]),
+                           []).append(s["line"])
+    for (key, description, reason), found in sorted(reasons.items()):
+        lines.append(f"- `{key}` ×{len(found)}: {description}. {reason}")
+    for key, description, count, got, _ in stale:
+        lines.append(f"- **stale:** `{key}` ({description}) says {count} but matched {got}; "
+                     "remove or lower the row")
+    return lines
+
+
+def body(repo, run, mutants, survivors, groups, fixed, report_dir, accepted=(), stale=()):
     lines = [
         f"The weekly mutation test run (`cluster-build/ops/mutation`, run `{run}`) changed "
         f"**{repo}**'s code {len(mutants)} times; **{len(survivors)}** of those changes passed "
@@ -103,6 +134,7 @@ def body(repo, run, mutants, survivors, groups, fixed, report_dir):
     rest = groups[TOP:]
     if rest:
         lines += ["", f"…and {len(rest)} more methods ({sum(len(g) for _, g in rest)} survivors)."]
+    lines += accepted_lines(repo, accepted, stale)
     if fixed:
         lines += ["", "Killed since the last run:"] + [f"- [x] `{k}`" for k in fixed]
     lines += ["", f"Full report on defiant: `{report_dir}/index.html`. The issue is updated after "
@@ -132,7 +164,8 @@ def label_id(forgejo):
     return made.get("id")
 
 
-def file_issue(forgejo, repo, run, mutants, survivors, report_dir, close_at):
+def file_issue(forgejo, repo, run, mutants, survivors, report_dir, close_at, accepted=(),
+               stale=()):
     """Opens, updates or closes the repo's issue; returns a few words on what it did."""
     owner = depscan.OWNER
     issue = forgejo.open_issue(repo, TITLE)
@@ -148,7 +181,7 @@ def file_issue(forgejo, repo, run, mutants, survivors, report_dir, close_at):
     now = {k for k, _ in groups}
     before = previous(issue.get("body")) if issue else None
     fixed = sorted((before or set()) - now)
-    text = body(repo, run, mutants, survivors, groups, fixed, report_dir)
+    text = body(repo, run, mutants, survivors, groups, fixed, report_dir, accepted, stale)
     if issue is None:
         new = {"title": TITLE, "body": text}
         label = label_id(forgejo)
@@ -203,7 +236,11 @@ def main(argv, opener=urllib.request.urlopen):
     if outcome != "ok" or not xml_path.is_file():
         print(f"{repo}: {outcome}, nothing reported")
         return 1
-    mutants, survivors = read(xml_path)
+    try:
+        mutants, survivors, accepted, stale = read_ledger(xml_path, repo)
+    except ValueError as e:
+        print(f"{repo}: the ledger is wrong, nothing reported: {e}")
+        return 1
     write_metrics(repo, mutants, survivors)
     what = "issues off"
     if "--no-issues" not in flags:
@@ -211,12 +248,13 @@ def main(argv, opener=urllib.request.urlopen):
             token = Path(os.path.expanduser(depscan.TOKEN_FILE)).read_text().strip()
             forgejo = depscan.Forgejo(token, "--dry-run" in flags, opener)
             what = file_issue(forgejo, repo, run, mutants, survivors, report_dir,
-                              int(os.environ.get("MUTATION_CLOSE_AT", "0")))
+                              int(os.environ.get("MUTATION_CLOSE_AT", "0")), accepted, stale)
         except (urllib.error.URLError, OSError, ValueError) as e:
             what = f"issue failed: {e}"
     print(f"{repo}: score {score(mutants, survivors):.0%} ({len(mutants) - len(survivors)}/"
-          f"{len(mutants)}), {len(survivors)} survivors in {len(by_method(survivors))} methods; "
-          f"{what}")
+          f"{len(mutants)}), {len(survivors)} survivors in {len(by_method(survivors))} methods"
+          + (f", {len(accepted)} accepted as equivalent" if accepted else "")
+          + (f", {len(stale)} stale ledger rows" if stale else "") + f"; {what}")
     return 0
 
 
