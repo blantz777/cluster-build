@@ -1,0 +1,70 @@
+# git-agent: survivors judged equivalent. Read each one before adding a row.
+AlertDiagnosis.takeCall	replaced boolean return with false for com/lantz/gitagent/alerts/AlertDiagnosis::takeCall	1	the line is already `return false`, so "replace the returned boolean with false" produces the same bytecode
+AlertDiagnosis.takeCall	replaced boolean return with true for com/lantz/gitagent/alerts/AlertDiagnosis::takeCall	1	the line is already `return true`, so "replace the returned boolean with true" produces the same bytecode
+FileWalker.isTestPath	changed conditional boundary	1	the extra pass (i = nameCount-1) would call getName(i + 1) out of range, but only when the file's last name equals "src"; the walk keeps only names ending in .java, so the && never gets that far.
+GitWorkspace.listFiles	changed conditional boundary	1	with exactly MAX_LIST files, subList(0, MAX_LIST) is the whole list (the other > on this line, the truncated flag, is killed at 5000 and 5001 files).
+AppIssues.reviseNext	removed conditional - replaced equality check with false	1	the branch only writes a log line (the deletion itself happens in deleteBranch, which is called either way).
+AppIssues.reviseNext	removed conditional - replaced equality check with true	1	the branch only writes a log line (the deletion itself happens in deleteBranch, which is called either way).
+AppRequests.parse	removed conditional - replaced equality check with true	2	with no heading yet the text before the first heading would be stored under a null key in the sections map, which nothing ever reads. / with no heading at all the whole body would be stored under a null key in the sections map, which nothing ever reads.
+PullScanner.ciLog	removed conditional - replaced equality check with false	1	for a missing file or a folder, readAllLines throws an IOException that the catch turns into the same null; only a warning log line differs.
+ReviewReport.split	changed conditional boundary	2	the two headings are different words, so the current and proposed matches can never start at the same index.
+SandboxSelfCheck.check	changed conditional boundary	1	at exactly 500 characters substring(0, 500) is the same string.
+TartSandbox.awaitBoot	changed conditional boundary	1	< against <= differs only when System.nanoTime() equals the deadline to the nanosecond, which no test can arrange or rule out.
+TartSandbox.cleanUp	removed conditional - replaced equality check with true	1	always calling destroyForcibly() after waitFor returned true is a no-op on a process that has already ended.
+RunRecords.record	removed conditional - replaced equality check with false	1	with no outer run, ThreadLocal.set(null) and ThreadLocal.remove() both make get() return null; they differ only in whether the thread keeps an empty map entry
+RunRecords.lambda$carry$0	removed conditional - replaced equality check with false	1	same as L149, set(null) against remove() on the ThreadLocal; get() returns null either way
+RunRecords.pullEnded	replaced boolean return with false for com/lantz/gitagent/status/RunRecords::pullEnded	1	the line is already `return false`, so "replace the returned boolean with false" produces the same bytecode
+AppGenerator.fixFileWithRepairCoder	removed conditional - replaced equality check with false	1	only the argument of a log.info call (the answer preview in the log line)
+AppGenerator.fixFileWithRepairCoder	removed conditional - replaced equality check with true	1	only the argument of a log.info call (the answer preview in the log line)
+AppGenerator.withoutRepeatedMembers	changed conditional boundary	1	close == 0 gives an empty subList(0, 0), so no member is repeated and the lines come back unchanged either way
+AppGenerator.withoutLeadingScriptProse	changed conditional boundary	1	first == 0 gives an empty prefix, which holds no prose, so the lines come back unchanged either way
+AppGenerator.withoutLeadingProse	changed conditional boundary	1	pkg == 0 gives an empty prefix, which holds no prose, so the lines come back unchanged either way
+AppGenerator.mentions	replaced boolean return with true for com/lantz/gitagent/tools/AppGenerator::mentions	1	a blank or null hint naming every file leaves the named list equal to the whole order, so filesContext puts the files in the same order
+AppGenerator.outline	changed conditional boundary	2	at exactly the limit, subList(0, limit) is the same list as picked
+AppGenerator.scriptOutline	removed conditional - replaced equality check with true	2	the fn operand only matters for a return { outside an exported function, which sets lastReturn that is read only when fn is true, and fn can only turn true on a top-level line, which also resets lastReturn / with fn false lastReturn is always empty (see the line 1831 reason), so the block adds nothing and only sets fn false again
+AppGenerator.scriptOutline	changed conditional boundary	1	the return block is also closed at the line that closes the function (depth 0), before lastReturn is read, and a later return { replaces it either way
+AppGenerator.inRepo	changed conditional boundary	1	slash == 0 gives the empty folder name, which is never in OTHER_PARTS
+AppGenerator.installGradleWrapper	removed conditional - replaced equality check with false	1	the only effect is whether a warning is logged when gradlew cannot be made executable (setExecutable is still called on the real file); a log line nobody asserts
+AppGenerator.installGradleWrapper	removed conditional - replaced equality check with true	2	the only effect is whether a warning is logged when gradlew cannot be made executable (setExecutable is still called on the real file); a log line nobody asserts
+AppGenerator.slug	changed conditional boundary	1	at exactly max, substring(0, max) is the same string
+AppGenerator.buildAndRepairUnmetered	removed conditional - replaced equality check with false	1	only a fragment of a log.info message (", tests only")
+AppGenerator.buildAndRepairUnmetered	removed conditional - replaced equality check with true	3	only a fragment of a log.info message (", tests only") / retry is never null there, because passing is non-empty so trial() does not return null / retry is never null there, because pruned differs from the changes and is non-empty so trial() does not return null
+AppGenerator.lambda$withoutModel$0	replaced boolean return with true for com/lantz/gitagent/tools/AppGenerator::lambda$withoutModel$0	1	every note a model-free repair gives without changing a file is a NOT_ADDED one (the other notes come with a changed file), so the filter keeps all of them either way
+AppGenerator.readBackJava	removed conditional - replaced equality check with true	1	for a missing or non-regular .java path readString throws an IOException that is caught and logged, leaving the entry as it was
+AppGenerator.childrenPropLines	changed conditional boundary	1	col == line length gives an empty substring, which no tag matches, so the location is skipped either way
+AppGenerator.errorFiles	replaced return value with Collections.emptySet for com/lantz/gitagent/tools/AppGenerator::errorFiles	1	found is still empty at that early return, so an empty set is the same value
+AppGenerator.packagePath	removed conditional - replaced equality check with false	1	when the folder matches, the target built below is the path itself, so only the log line differs
+AppGenerator.1.compile	removed conditional - replaced equality check with true	1	LayerCheck treats a null output as no errors, same as the empty string (errorsIn checks for null)
+BootMigration.migrate	replaced return value with Collections.emptyMap for com/lantz/gitagent/tools/BootMigration::migrate	1	the early return gives an empty map either way and the only caller (EnhanceAppTool.migrateToBoot4) just tests isEmpty() and reads it.
+BuildRepairs.testFailures	replaced return value with Collections.emptyList for com/lantz/gitagent/tools/BuildRepairs::testFailures	1	this early return (no report folder) gives an empty list, and the mutant gives another empty list; no caller can tell them apart.
+BuildRepairs.parse	removed call to javax/xml/parsers/DocumentBuilderFactory::setFeature	1	secure processing only limits entity expansion and external access, which need a DOCTYPE, and the next line disallows any DOCTYPE, so no input behaves differently without it.
+CreateAppTool.parseFiles	changed conditional boundary	1	a newline at index 0 means an empty path, which the next line skips anyway, so `< 0` and `<= 0` give the same result.
+DomainModel.parse	changed conditional boundary	1	start is the index of '{' and end of '}', two different characters, so end == start can't happen and `end < start` equals `end <= start`.
+DomainModel.plainText	changed conditional boundary	1	at length == max, substring(0, max).strip() is the text itself, which is already stripped, so `>` and `>=` give the same string.
+EditBlocks.parse	replaced return value with Collections.emptyList for com/lantz/gitagent/tools/EditBlocks::parse	1	the null-answer return gives an empty list either way; callers only read it (isEmpty, iterate).
+EditBlocks.applyOne	changed conditional boundary	1	indexOf(search, at + 1) is at least 1 when found, so >= 0 and > 0 answer the same.
+EditBlocks.reindent	changed conditional boundary	1	at shift 0 both branches return the line unchanged (pad is empty; substring(0) is the line).
+FailingCases.dropScript	changed conditional boundary	1	close is -1 or the index of a closing bracket after an opening one (3 or more), never 0.
+FailingCases.dropScript	Replaced integer addition with subtraction	1	a JS_TEST match cannot start at close-1 or close (the char at close is a bracket, the pattern starts with i or t and needs 'it(' or 'test('), so searching from close-1 finds the same next match as from close+1.
+FailingCases.matching	changed conditional boundary	1	indexOf("*/", i + 2) is never 0.
+FailingCases.stringEnd	changed conditional boundary	1	indexOf of the closing triple quote starts at i + 3, so it is never 0.
+FailingCases.lineStart	Replaced integer subtraction with addition	1	only called with the start of a JS_TEST match, whose chars at i and i+1 are letters, so lastIndexOf('\n', i + 1) equals lastIndexOf('\n', i - 1).
+FailingCases.lineEnd	changed conditional boundary	1	the search starts after a closing bracket (index 3 or more), so the newline is never at 0.
+FailingCases.dropMethod	changed conditional boundary	2	matching returns -1 or an index after the opening brace, never 0. / at start 0 the body breaks at once (the line before is empty and does not start with '@'), so start >= 0 behaves as start > 0.
+FailingCases.dropMethod	removed conditional - replaced comparison check with true	1	same: with the condition always true the loop still ends by the break at start 0.
+FailingCases.firstGroup	removed conditional - replaced comparison check with true	1	APP_TEXT always sets one of its four groups, so the loop returns before g passes groupCount() and the bound is never what ends it.
+ImportFixer.missingImports	removed conditional - replaced equality check with false	1	an optimisation: with nothing wanted the rest of the method does no work and returns the same empty Fixes.
+ImportFixer.withImports	changed conditional boundary	1	at is the end of an import match, so it is 0 or less only when there is none (-1).
+ImportFixer.index	removed conditional - replaced equality check with true	1	a classpath entry that is not a file (a directory, a missing path) makes new ZipFile throw an IOException, which is caught and logged at debug, so the result is the same.
+LayerCheck.errorsIn	replaced return value with Collections.emptyList for com/lantz/gitagent/tools/LayerCheck::errorsIn	1	this early return (null output) gives an empty list, and the mutant gives another empty list; no caller can tell them apart.
+OpenApiAnnotations.annotate	Replaced integer addition with subtraction	1	i += size - 1 lands on the last added line (an @Operation or @ApiResponse, not a mapping), which the loop skips with i++, then reaches the mapping, which is now annotated and skipped: the same result as skipping all of them.
+ProtectedPaths.refused	replaced return value with Collections.emptyList for com/lantz/gitagent/tools/ProtectedPaths::refused	1	the guard-off return gives an empty list either way; both callers (check, PullReviser) only read it.
+RepoContext.declarations	replaced return value with Collections.emptyList for com/lantz/gitagent/tools/RepoContext::declarations	2	an unsupported file gives an empty list either way; the only caller iterates it. / an unreadable file gives an empty list either way; the only caller iterates it.
+RepoContext.related	changed conditional boundary	1	for a query of exactly 1500 characters substring(0, 1500) is the query itself.
+RepoContext.lambda$lookups$1	replaced return value with "" for com/lantz/gitagent/tools/RepoContext::lambda$lookups$1	1	only the text of an info log line.
+RepoContext.requests	replaced return value with Collections.emptyList for com/lantz/gitagent/tools/RepoContext::requests	1	a null answer gives an empty list either way; the caller's removeIf and isEmpty work on both.
+SkillLibrary.forTool	removed conditional - replaced equality check with false	1	an empty name is then looked up as skills//SKILL.md, found nowhere, and left out; the only difference is one warn log line.
+SkillLibrary.body	changed conditional boundary	2	indexOf("\n---", 4) is 4 or more when found, never 0. / indexOf('\n', end + 4) is 4 or more when found, never 0.
+JavaSource.stripComments	changed conditional boundary	2	end is indexOf("*/", i + 2), so -1 or at least 2; < 0 and <= 0 agree. / end is indexOf("\"\"\"", i + 3), so -1 or at least 3; < 0 and <= 0 agree.
+JavaSource.skipTo	changed conditional boundary	1	idx is indexOf(marker, from) with from >= 2, so -1 or at least 2; < 0 and <= 0 agree.
+ProcessRunner.run	removed conditional - replaced equality check with true	1	destroyForcibly() and waitFor on a process that already finished do nothing, and exitValue()/timedOut come from `finished`, not from this branch.
