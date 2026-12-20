@@ -1,0 +1,9 @@
+# music-maker: survivors judged equivalent. Read each one before adding a row.
+Commands.lambda$run$0	removed call to java/lang/Thread::interrupt	1	the interrupt only restores the flag on the watchdog thread, which ends at once and whose flag nothing reads
+Commands.run	removed call to java/lang/Thread::interrupt	1	interrupting the watchdog is cleanup: it ends by itself once the process is dead, so only the thread's lifetime changes
+LyricsPicture.png	removed call to java/awt/Graphics2D::dispose	1	dispose() only frees the Graphics2D of an in-memory picture; the pixels are already drawn, so the PNG is the same without it
+LyricsPicture.heartShape	changed conditional boundary	1	at i = 720 the curve is back at its start point (0, -5), so the extra line adds nothing to the outline
+LyricsPicture.spans	changed conditional boundary	1	the extra column is two right of the shape's bounds, where no stretch is open, so no span is added
+LyricsPicture.fill	changed conditional boundary	1	a row that starts exactly at the shape's bottom edge lies outside it and gives no spans, so no word is placed there
+LyricsPicture.fit	changed conditional boundary	1	the range 8 to 220 halves to 212 / 2^k, which is never exactly 0.01, so > and >= always agree
+Timeline.of	Replaced double multiplication with division	1	FADE is the constant 1.0, so times FADE and divided by FADE are the same number (only while FADE stays 1.0)
