@@ -8,3 +8,24 @@ Photo.prepare	removed call to java/awt/Graphics2D::dispose	1	releases the drawin
 Photo.shaped	removed call to java/awt/Graphics2D::setRenderingHint	1	only the anti-aliasing quality of the circle edge
 Photo.shaped	removed call to java/awt/Graphics2D::dispose	1	releases the drawing context; the pixels are already drawn
 ResumeReader.pdf	removed call to org/apache/pdfbox/text/PDFTextStripper::setSortByPosition	1	setSortByPosition(false) is PDFBox's default, so removing the call changes nothing
+JobSource.text	changed conditional boundary	1	a text of exactly the longest length is cut at the same place either way
+JsonAnswer.object	changed conditional boundary	1	the first brace and the last cannot be the same character, so end <= start and end < start agree
+JsonAnswer.object	removed conditional - replaced comparison check with true	1	with no opening brace the closing one is also missing or before it, so the second test throws anyway
+LetterWriter.withoutUnsupported	removed conditional - replaced equality check with false	1	a line that is only the person's name is supported by the resume, so it is kept by the sentence path too
+PdfResume.draw	changed conditional boundary	1	a side block exactly as tall as the room left; the sum of floats does not land there
+PdfResume.contact	removed conditional - replaced equality check with false	1	wrapping no contact lines gives no lines, so the early return changes nothing
+PdfResume.contact	changed conditional boundary	1	x is -1 or the margin, never 0
+PdfResume.textX	removed conditional - replaced equality check with true	2	textX is only asked for by styles that are neither a sidebar nor a band, so those two tests are always true there
+PdfResume.role	changed conditional boundary	1	a title or dates exactly as wide as the room; the sum of floats does not land there
+PdfResume.block	removed conditional - replaced equality check with true	1	a block with no lines has a blank joined text too, so the first test is redundant
+PdfResume.sideBlock	removed conditional - replaced equality check with true	1	a block with no lines has a blank joined text too, so the first test is redundant
+PdfWriter.need	changed conditional boundary	1	a block exactly as tall as the room left; the floats do not land there
+PdfWriter.fill	Replaced double subtraction with addition	1	every fill starts at the top of the page (fromTop is 0), so subtracting or adding it is the same
+PdfWriter.wrap	removed conditional - replaced equality check with false	1	splitting stripped text on whitespace gives no empty word except for an empty text, which adds no line either way
+Photo.prepare	removed call to java/awt/Graphics2D::setColor	1	a new image's drawing colour is already white
+Tailor.lambda$markMoves$0	replaced boolean return with true for com/lantz/resumetailor/Tailor::lambda$markMoves$0	1	the chosen points always hold every point of the job, so the filter keeps all of them
+Tailor.lambda$markMoves$1	replaced boolean return with true for com/lantz/resumetailor/Tailor::lambda$markMoves$1	1	the chosen points always hold every point of the job, so the filter keeps all of them
+ResumeController.done	changed conditional boundary	1	lastYears(0) returns the resume as it is, so years >= 0 and years > 0 agree
+ResumeController.done	removed conditional - replaced comparison check with false	1	with years 0 or less lastYears returns the resume as it is, so the shorter-resume branch changes nothing
+ResumeController.done	removed conditional - replaced comparison check with true	1	with years 0 or less lastYears returns the resume as it is, so the shorter-resume branch changes nothing
+ResumeParser.traceable	removed conditional - replaced equality check with false	1	a line with no words has no word that is missing, so it passes the percentage test too
