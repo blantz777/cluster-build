@@ -39,6 +39,7 @@ SERVICES = [
     ("trivia-quiz", "trivia-quiz", "/actuator/health"),
     ("resume-tailor", "resume-tailor", "/actuator/health"),
     ("java-tips", "java-tips", "/actuator/health"),
+    ("who-am-i", "who-am-i", "/actuator/health"),
     ("ingest-watcher", "ingest", "/actuator/health"),
     ("reranker", "reranker", "/health"),
     ("whisper", "whisper", "/docs"),
@@ -62,6 +63,7 @@ METRICS = [
     ("trivia-quiz", "trivia-quiz"),
     ("resume-tailor", "resume-tailor"),
     ("java-tips", "java-tips"),
+    ("who-am-i", "who-am-i"),
 ]
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}

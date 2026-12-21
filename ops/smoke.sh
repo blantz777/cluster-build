@@ -5,7 +5,7 @@
 # Checks that a deployed service does its job, not only that it answers. Run by activate.sh after
 # every deploy and rollback; exits non-zero naming the first check that failed.
 #
-#   smoke.sh router|git-agent|spock|mealie-helper|music-maker|poster-maker|word-search|maze-maker|bible|spot-the-difference|trivia-quiz|resume-tailor|java-tips|ingest-watcher
+#   smoke.sh router|git-agent|spock|mealie-helper|music-maker|poster-maker|word-search|maze-maker|bible|spot-the-difference|trivia-quiz|resume-tailor|java-tips|who-am-i|ingest-watcher
 #   smoke.sh <app> <host>     the same checks against a container host (mini1, 10.0.1.252, ...), for the
 #                             apps that run as containers; the default host is this machine
 #
@@ -25,6 +25,7 @@
 # resume-tailor   /actuator/health; the page; /api/styles lists the four styles.
 # java-tips       /actuator/health; the page; /api/tips answers (the tips file is readable); a request
 #                 that came through a proxy is refused.
+# who-am-i        /actuator/health; the page; /api/round makes a Star Trek round (its riddles file is there).
 # ingest-watcher  /ingest/status; /ingest/access ok (staging writable, i.e. Full Disk Access).
 set -uo pipefail
 
@@ -120,6 +121,11 @@ case $svc in
     check "health UP" up http://$H:8099/actuator/health
     check "page loads" get http://$H:8099/
     check "/api/styles lists the styles" sh -c "$CURL -fsS --max-time 10 http://$H:8099/api/styles | grep -q '\"id\":\"classic\"'"
+    ;;
+  who-am-i)
+    check "health UP" up http://$H:8101/actuator/health
+    check "page loads" get http://$H:8101/
+    check "/api/round makes a round" sh -c "$CURL -fsS --max-time 10 'http://$H:8101/api/round?topic=star-trek&level=easy&seed=1' | grep -q '\"items\":\\[{'"
     ;;
   java-tips)
     check "health UP" up http://$H:8100/actuator/health

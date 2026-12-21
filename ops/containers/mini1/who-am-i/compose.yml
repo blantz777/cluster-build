@@ -1,0 +1,14 @@
+# who-am-i on mini1 (cluster-build#77): one stack, one service.
+# Keeps nothing; its riddles are in the image.
+# On the host: /srv/ai/stacks/who-am-i/compose.yml, beside a .env holding TAG, both written by
+# ops/container-deploy.sh who-am-i. Not edited on the host or in Dockhand: change it here.
+name: who-am-i
+services:
+  who-am-i:
+    extends:
+      file: ../base.yml
+      service: app
+    container_name: who-am-i
+    image: synology.blantz.net:3443/ai/who-am-i:${TAG:?the deploy writes TAG into .env}
+    # A ceiling, not a measurement: 256 MB of heap, plus what Java uses outside it.
+    mem_limit: 512m
