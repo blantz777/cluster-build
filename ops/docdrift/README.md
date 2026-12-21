@@ -5,7 +5,8 @@ Every Monday at 06:00 the login agent `com.lantz.docdrift-weekly` runs `weekly.s
 1. Clones of the ai repos are brought up to `origin/master` in `~/ai-env/docdrift/src` (never
    `~/git/ai`, so uncommitted work isn't checked).
 2. `check.py` reads each repo's `CLAUDE.md`, `README.md`, `frontend/README.md`,
-   `ops/*/README.md` and cluster-build's `workspace-CLAUDE.md` (the copy of `~/git/ai/CLAUDE.md`) and checks every
+   `ops/*/README.md`, the topic files in `documentation/reference/*.md` (what a long `CLAUDE.md` was
+   split into, Ai-router#46; other files under `documentation/` are design notes and aren't read) and cluster-build's `workspace-CLAUDE.md` (the copy of `~/git/ai/CLAUDE.md`) and checks every
    name written in `backticks` against all the repos. A name is **drift** when it used to exist and
    no longer does:
    - a path (with an extension) some repo deleted or renamed, that no tracked file ends with now;

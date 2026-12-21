@@ -81,6 +81,9 @@ write(app, "build.gradle", 'mavenBom "dev.langchain4j:langchain4j-bom:1.24.1"\n'
 write(app, "app.properties", "app.feature.kept=1\nqdrant.collection=docs_v3\n")
 write(app, "cluster.properties", "cluster.model.fast=new:4b\n")
 write(app, "ops/tool/README.md", "Snapshots `docs_v2` nightly.\n")
+# A topic file a CLAUDE.md points to is read; a design note beside the folder is not.
+write(app, "documentation/reference/topic.md", "# Topic\n\nThe `Old` class routes.\n")
+write(app, "documentation/Design.md", "The `Old` class and `Kept.gone()` were the plan.\n\n\n\n`Old`\n")
 write(app, "README.md", """# Values
 LangChain4j `1.23.0` is pinned; LangChain4j BOM `1.24.1` is right; LangChain4j 0.9.9 is unknown.
 The collection is `docs_v2`, read as docs_v2 too; `docs_v3` is live.
@@ -114,6 +117,8 @@ assert found == {
     ("3.5.16", "Spring Boot version"),
     ("gone:1b", "model"),
 }, found
+assert {"file": "documentation/reference/topic.md", "line": 3, "name": "Old", "kind": "type"} in result["app"]
+assert not [f for f in result["app"] if f["file"] == "documentation/Design.md"]
 values = [(f["file"], f["line"], f["name"]) for f in result["app"] if " " in f["kind"]
           or f["kind"] in ("collection", "model")]
 assert values == [

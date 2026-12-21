@@ -94,7 +94,7 @@ of `qdrant.api-key` for ingest-watcher. A new secret property: add the file on e
 the service and leave the property blank in `src/main/resources`.
 
 The router queues every Ollama call per node and model (enhancement #9; "Node gates" in
-`Ai-router/CLAUDE.md`). It runs at most `cluster.node.<id>.slots-per-model` at once, and the rest
+`Ai-router/documentation/reference/backends.md`). It runs at most `cluster.node.<id>.slots-per-model` at once, and the rest
 wait: interactive, then vision, then background. Defiant takes 4 per model (llama-server,
 `OLLAMA_NUM_PARALLEL=4`). The M1 Ultra 64 and the M2 Max take 1 per model: their MLX runner runs
 one request per model at a time, and both are short on memory. Other clients reach a node in its
@@ -196,7 +196,7 @@ and the values at the time of writing — check that file before relying on a mo
 Chat stays on the LAN: the router's `CloudGate` refuses every call to Groq, Gemini, Anthropic or
 any other off-LAN model host unless `cluster.cloud.enabled=true`, and then caps spend per day
 (`cluster.cloud.daily-budget-usd`) and logs each call to `~/ai-env/router/cloud-calls.jsonl`
-(see "Cloud gate" in `Ai-router/CLAUDE.md`).
+(see `Ai-router/documentation/reference/cloud.md`).
 
 Music Maker and Poster Maker are open to the outside for demonstrations only (built 2026-12-16, music-maker#3, poster-maker#5): from outside things are made only through `/demo/music/` and `/demo/posters/` (Apache adds `X-Demo` there; `cluster-build/ops/apache/demo.conf`), a day's share for all outside visitors together, a moment of browser work before each, and an outside creation is kept a day for sure and a week at most (a gifted song 30 days); the home network is held to none of it.
 

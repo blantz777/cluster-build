@@ -5,7 +5,7 @@
 """The weekly doc drift check (cluster-build#15): names in the docs that the code no longer has.
 
 Reads each repo's CLAUDE.md and README.md (the repo root's, and frontend/README.md where there is
-one) and checks the names written in `backticks` against every repo of the workspace (docs name
+one; also the topic files in documentation/reference/ that a CLAUDE.md points to) and checks the names written in `backticks` against every repo of the workspace (docs name
 each other's files and classes). A name is drift when it **used to exist and no longer does**:
 
 - a path (with a file extension) that some repo deleted or renamed, and that no tracked file ends
@@ -41,7 +41,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-DOCS = ["CLAUDE.md", "README.md", "frontend/README.md", "workspace-CLAUDE.md", "ops/*/README.md"]
+# documentation/reference/*.md: the topic files a CLAUDE.md points to (Ai-router#46). Design notes
+# elsewhere under documentation/ are about their own time and are not read.
+DOCS = ["CLAUDE.md", "README.md", "frontend/README.md", "workspace-CLAUDE.md", "ops/*/README.md",
+        "documentation/reference/*.md"]
 EXTENSIONS = (
     ".java .kt .kts .py .js .jsx .ts .tsx .sh .properties .md .json .yml .yaml .gradle .plist "
     ".html .css .toml .txt .tsv .xml .sql .lock"
