@@ -10,7 +10,7 @@
 # uncommitted work isn't scanned), then runs
 #   - OWASP dependency-check (dependencyCheckAnalyze, CVSS 7+ fails) on every Gradle build: the
 #     six apps (from build-logic) and the six libraries (their own copy), through cluster-build;
-#   - npm audit --omit=dev in spock/frontend, mealie-helper/frontend, music-maker/frontend, poster-maker/frontend, word-search/frontend, maze-maker/frontend, bible/frontend, spot-the-difference/frontend and trivia-quiz/frontend (Gradle's Node);
+#   - npm audit --omit=dev in spock/frontend, mealie-helper/frontend, music-maker/frontend, poster-maker/frontend, word-search/frontend, maze-maker/frontend, bible/frontend, spot-the-difference/frontend, trivia-quiz/frontend and who-am-i/frontend (Gradle's Node);
 #   - pip-audit on reranker's requirements.lock and evals' requirements-dev.txt (its own venv).
 # Reports go to ~/ai-env/depscan/reports/<run>/, with summary.md and summary.json from
 # summarize.py; one line per run in ~/ai-env/depscan/results.log. The newest 14 runs are kept.
@@ -26,9 +26,9 @@ SRC=$HOME_DIR/src
 SERVER=${DEPSCAN_GIT:-ssh://git@synology.blantz.net:2222/ai}
 KEEP=14
 REPOS="cluster-build build-logic mcp-api mcpclient mcpserver frontend-protocols rag-common
-cloud-chat app-commons mcpsample Ai-router git-agent ingest-watcher spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz java-tips resume-tailor reranker evals"
+cloud-chat app-commons mcpsample Ai-router git-agent ingest-watcher spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz java-tips resume-tailor who-am-i reranker evals"
 PROJECTS=${*:-"mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat app-commons mcpsample
-ai-router git-agent ingest-watcher spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz java-tips resume-tailor"}
+ai-router git-agent ingest-watcher spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz java-tips resume-tailor who-am-i"}
 PIP_AUDIT_VERSION=2.9.0
 
 run=$(date +%Y%m%d-%H%M%S)
@@ -76,7 +76,7 @@ for p in $PROJECTS; do
 done
 
 npm=$(ls -d "$HOME"/.gradle/nodejs/node-v*/bin/npm 2>/dev/null | sort -V | tail -1)
-for app in spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz; do
+for app in spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz who-am-i; do
   if [[ -n $npm && -f $SRC/$app/frontend/package-lock.json ]]; then
     (cd "$SRC/$app/frontend" && PATH=$(dirname "$npm"):$PATH "$npm" audit --omit=dev --json) \
       >"$out/npm-$app.json" 2>"$out/npm-$app.log"

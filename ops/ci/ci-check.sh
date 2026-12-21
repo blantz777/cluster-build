@@ -20,7 +20,7 @@ CI_ROOT=${CI_ROOT:-$HOME/ai-env/ci/ai}
 # shellcheck disable=SC2034 # used by ci-env.sh, which this script sources
 SERVER=${CI_GIT_SERVER:-ssh://git@synology.blantz.net:2222/ai}
 REPOS="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat app-commons mcpsample Ai-router
-git-agent ingest-watcher reranker spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz java-tips resume-tailor build-logic cluster-build evals"
+git-agent ingest-watcher reranker spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz java-tips resume-tailor who-am-i build-logic cluster-build evals"
 
 if ! grep -qw -- "$repo" <<<"$REPOS"; then
   echo "ci-check.sh: '$repo' is not a cluster repo" >&2
@@ -89,7 +89,7 @@ if [[ $rc -eq 0 ]]; then
   rc=${PIPESTATUS[0]}
 fi
 JVM="mcp-api mcpclient mcpserver frontend-protocols rag-common cloud-chat app-commons mcpsample Ai-router git-agent
-ingest-watcher spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz java-tips resume-tailor"
+ingest-watcher spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz java-tips resume-tailor who-am-i"
 if [[ $rc -eq 0 && $where == vm ]]; then
   # The VM runs what executes the commit: cluster-build's ops tests, check-all.sh and the mutation
   # gate. Nothing to run for a change no build reads, except in cluster-build (its ops tests).
