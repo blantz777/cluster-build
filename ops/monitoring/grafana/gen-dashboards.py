@@ -9,7 +9,8 @@
 Chat, Nodes, RAG, git-agent, and CI / deploys / cloud. The panels are listed below; edit them
 here and rerun, then `install.sh` uploads every *-dashboard.json (cluster-dashboard.json, the
 first, is kept by hand). --check fails when a written file differs from what this would write.
-Metric names: Ai-router's and git-agent's CLAUDE.md ("Metrics"), ops/monitoring/README.md.
+Metric names: Ai-router's documentation/reference/observability.md ("Metrics"), git-agent's
+documentation/reference/runs-and-alerts.md, ops/monitoring/README.md.
 """
 
 import json
