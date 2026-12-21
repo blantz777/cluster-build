@@ -19,7 +19,6 @@ PdfResume.textX	removed conditional - replaced equality check with true	2	textX 
 PdfResume.role	changed conditional boundary	1	a title or dates exactly as wide as the room; the sum of floats does not land there
 PdfResume.block	removed conditional - replaced equality check with true	1	a block with no lines has a blank joined text too, so the first test is redundant
 PdfResume.sideBlock	removed conditional - replaced equality check with true	1	a block with no lines has a blank joined text too, so the first test is redundant
-PdfWriter.need	changed conditional boundary	1	a block exactly as tall as the room left; the floats do not land there
 PdfWriter.fill	Replaced double subtraction with addition	1	every fill starts at the top of the page (fromTop is 0), so subtracting or adding it is the same
 PdfWriter.wrap	removed conditional - replaced equality check with false	1	splitting stripped text on whitespace gives no empty word except for an empty text, which adds no line either way
 Photo.prepare	removed call to java/awt/Graphics2D::setColor	1	a new image's drawing colour is already white
@@ -29,3 +28,7 @@ ResumeController.done	changed conditional boundary	1	lastYears(0) returns the re
 ResumeController.done	removed conditional - replaced comparison check with false	1	with years 0 or less lastYears returns the resume as it is, so the shorter-resume branch changes nothing
 ResumeController.done	removed conditional - replaced comparison check with true	1	with years 0 or less lastYears returns the resume as it is, so the shorter-resume branch changes nothing
 ResumeParser.traceable	removed conditional - replaced equality check with false	1	a line with no words has no word that is missing, so it passes the percentage test too
+PdfResume.role	removed conditional - replaced equality check with true	1	a job that is not split was already found to fit whole on the page, so asking again for room for each of its points starts no page
+PdfResume.datesBeside	changed conditional boundary	1	a title, employer and dates exactly as wide as the room; the sum of floats does not land there
+PdfResume.datesInColumn	changed conditional boundary	1	dates exactly as wide as the column less its gap; a measured width does not land there
+PdfWriter.lambda$parsed$0	replaced return value with null for com/lantz/resumetailor/PdfWriter::lambda$parsed$0	1	a parsed font file is kept for the JVM's life, and PIT's test JVM already holds them all from earlier mutants, so this lambda does not run again
