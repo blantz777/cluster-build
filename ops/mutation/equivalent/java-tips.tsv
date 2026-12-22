@@ -7,3 +7,4 @@ Proposer.usable	changed conditional boundary	1	to < from vs to <= from differs o
 TipWriter.parse	changed conditional boundary	1	to < from vs to <= from differs only when the '{' and the '}' are the same character, which one character cannot be
 TipWriter.prove	changed conditional boundary	1	claim >= 0 vs > 0 differs only when the refusal starts with the false-claim text, but every refusal starts with its own sentence (the file failed: ..., the proof does not compile: ...)
 CodeCheck.start	removed conditional - replaced equality check with true	1	always passing --enable-preview to the child JVM changes nothing for classes compiled without it: they load and run the same and the flag prints nothing, so no test can see it
+Poster.typeSize	removed call to java/awt/Graphics2D::dispose	1	dispose() only frees the Graphics2D of a one-pixel scratch picture used to measure text; the size is worked out already, so no test can see it gone
