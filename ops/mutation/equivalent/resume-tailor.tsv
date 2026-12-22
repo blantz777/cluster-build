@@ -34,3 +34,4 @@ PdfResume.placeAtRight	changed conditional boundary	1	an employer and place exac
 PdfResume.placeAfter	changed conditional boundary	1	an employer and place exactly as wide as the room; the sum of floats does not land there
 PdfResume.datesUnder	changed conditional boundary	1	an employer's line exactly as wide as the room; the sum of floats does not land there
 Resume.first	replaced int return with 0 for com/lantz/resumetailor/Resume::first	1	the value for a group none of whose skills is listed only places a group that gives no line, so where it sorts changes nothing
+ParseCheck.gutter	changed conditional boundary	1	a stretch of text starting exactly on the band's left edge crosses the band, and a stretch that crosses is never sorted to a side
