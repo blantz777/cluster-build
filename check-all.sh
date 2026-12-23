@@ -12,7 +12,7 @@ cd "$(dirname "$0")"
 dependents() {
   case "$1" in
     mcp-api)            echo mcp-api mcpclient mcpserver mcpsample ai-router git-agent forgejo-mcp ;;
-    mcpclient)          echo mcpclient ai-router ;;
+    mcpclient)          echo mcpclient ai-router git-agent ;;
     mcpserver)          echo mcpserver mcpsample ai-router git-agent forgejo-mcp ;;
     frontend-protocols) echo frontend-protocols ai-router ;;
     rag-common)         echo rag-common ingest-watcher ai-router ;;
