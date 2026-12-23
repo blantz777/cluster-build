@@ -25,6 +25,10 @@ releases only. A version on Central can never be changed or removed.
 4. **Signing key.** `gpg --full-generate-key` (your name and mail address; Central wants no signing
    subkey, see Sonatype's GPG page if `gpg --list-keys` shows one marked `[S]` under `sub`), then
    publish the public half: `gpg --keyserver keyserver.ubuntu.com --send-keys <KEYID>`.
+   A new key takes a while to reach every server behind that name: the first upload on
+   2026-12-23 failed validation ("Could not find a public key") minutes after the key was sent,
+   and passed once both of the keyserver's addresses had it. If `gpg` answers "No route to
+   host", add `disable-ipv6` to `~/.gnupg/dirmngr.conf` and `gpgconf --kill dirmngr`.
 5. **Secrets on defiant**, one file each, mode 0600, in `~/.config/ai-secrets/` (never in a repo;
    the GitHub mirrors are public):
 
@@ -54,7 +58,9 @@ snapshot, before it can be released).
    - the public API against the last release (`skills/api-compat`): a break needs a new major
      version;
    - `./gradlew check publishToMavenCentral`, signed, from its own clone
-     (`~/ai-env/ci/release/<library>`).
+     (`~/ai-env/ci/release/<library>`);
+   - it waits for the Portal's verdict on the upload (`release.py deployment <id>`): an upload
+     the Portal fails, for example over a signature it can't check, fails the job.
    The log is `~/ai-env/ci/logs/release-<library>-<tag>.log`; `results.log` gets `uploaded` or
    `RELEASE FAILED`.
 4. The upload waits in the Portal: look at it at

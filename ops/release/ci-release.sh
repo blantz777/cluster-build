@@ -13,6 +13,7 @@
 #   2. The public API against the last release (skills/api-compat): a break needs a new major
 #      version.
 #   3. ./gradlew check publishToMavenCentral, the library on its own, signed.
+#   4. Waits for the Central Portal's verdict on the upload; a failed validation fails the job.
 # The upload stops in the Central Portal as a deployment to look at and publish by hand
 # (https://central.sonatype.com/publishing/deployments); CENTRAL_AUTO=1 publishes it at once.
 # Nothing on Central can be changed or removed afterwards.
@@ -90,7 +91,16 @@ release() {
   local task=publishToMavenCentral
   [[ ${CENTRAL_AUTO:-0} == 1 ]] && task=publishAndReleaseToMavenCentral
   echo "ci-release: ./gradlew check $task"
-  (cd "$d" && ./gradlew --console=plain check "$task")
+  (cd "$d" && ./gradlew --console=plain check "$task") | tee "$ROOT/$repo.gradle.out"
+  # An upload is only worth something once the Portal has validated it: a signature it can't
+  # check (a key no keyserver has yet) fails there, after the build has ended well.
+  local id
+  id=$(sed -n 's/.*deployment id: \([0-9a-f-]*\).*/\1/p' "$ROOT/$repo.gradle.out" | tail -1)
+  if [[ -z $id ]]; then
+    echo "ci-release: the build named no deployment id"
+    return 1
+  fi
+  python3 "$here/release.py" deployment "$id"
 }
 
 start=$(date +%s)

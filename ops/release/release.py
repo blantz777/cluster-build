@@ -7,6 +7,7 @@
     release.py prepare <library> <version>   set the version, commit "Release ...", tag v<version>
     release.py next <library>                set the next -SNAPSHOT version and commit it
     release.py verify <repo dir> <tag>       what stands in the way of publishing this tag (CI)
+    release.py deployment <id>               wait for the Central Portal's verdict on an upload (CI)
     release.py watch [--file]                what is due: unreleased work, a release missing on
                                              Central, repos here behind the newest release
 
@@ -32,6 +33,8 @@ CENTRAL = os.environ.get("RELEASE_CENTRAL", "https://repo1.maven.org/maven2")
 RESULTS = Path(os.environ.get("CI_RESULTS", "~/ai-env/ci/results.log")).expanduser()
 API = os.environ.get("RELEASE_FORGEJO_API", "http://synology.blantz.net:3000/api/v1")
 TOKEN_FILE = Path(os.environ.get("RELEASE_TOKEN_FILE", "~/.config/forgejo/issues-token")).expanduser()
+PORTAL = os.environ.get("RELEASE_PORTAL", "https://central.sonatype.com/api/v1/publisher")
+SECRETS = Path(os.environ.get("RELEASE_SECRETS", "~/.config/ai-secrets")).expanduser()
 STALE_DAYS = 28
 TITLE = "Release due"
 
@@ -67,6 +70,13 @@ def next_snapshot(version):
 
 def numbers(version):
     return tuple(int(n) for n in version.removesuffix("-SNAPSHOT").split("."))
+
+
+def older(version, release):
+    """True when a version comes before a release; 1.0.1-SNAPSHOT comes before 1.0.1."""
+    if numbers(version) == numbers(release):
+        return version.endswith("-SNAPSHOT")
+    return numbers(version) < numbers(release)
 
 
 def blantz_deps(build):
@@ -153,6 +163,49 @@ def verify(repo_dir, tag, opener=urllib.request.urlopen):
     return 1 if found else 0
 
 
+# ---- the Portal's verdict on an upload (run by ci-release.sh) --------------------------------
+
+def deployment_state(deployment, opener=urllib.request.urlopen):
+    """(state, errors) of an upload, as the Central Portal reports it."""
+    import base64
+    token = base64.b64encode(((SECRETS / "central.username").read_text().strip() + ":"
+                              + (SECRETS / "central.password").read_text().strip()).encode())
+    req = urllib.request.Request(f"{PORTAL}/status?id={deployment}", method="POST",
+                                 headers={"Authorization": "Bearer " + token.decode()})
+    try:
+        with opener(req, timeout=30) as answer:
+            data = json.loads(answer.read().decode())
+    except urllib.error.HTTPError as e:  # 404: no such upload (dropped); 401: the token
+        return f"HTTP {e.code}", {}
+    return data.get("deploymentState", "UNKNOWN"), data.get("errors") or {}
+
+
+def verdict(state, errors):
+    """(done, ok, lines) for one answer of the Portal: an upload that is still being looked at is
+    not done; one that failed lists why."""
+    if state in ("PENDING", "VALIDATING"):
+        return False, False, []
+    if state in ("VALIDATED", "PUBLISHING", "PUBLISHED"):
+        return True, True, [f"the Central Portal says {state}"]
+    lines = [f"the Central Portal says {state}"]
+    for what, reasons in sorted(errors.items()):
+        lines += [f"  {what}: {reason}" for reason in reasons]
+    return True, False, lines
+
+
+def await_deployment(deployment, state_of=deployment_state, tries=40, pause=time.sleep):
+    for _ in range(tries):
+        done, ok, lines = verdict(*state_of(deployment))
+        if done:
+            for line in lines:
+                print(f"release: deployment {deployment}: {line}")
+            return 0 if ok else 1
+        pause(15)
+    print(f"release: deployment {deployment}: no verdict from the Central Portal yet; look at "
+          "https://central.sonatype.com/publishing/deployments")
+    return 1
+
+
 # ---- prepare and next (run by a person) ------------------------------------------------------
 
 def clean_master(repo_dir):
@@ -236,7 +289,7 @@ def users(library, tag, workspace):
     out = []
     for build_file in sorted(workspace.glob("*/build.gradle")):
         for artifact, version in blantz_deps(build_file.read_text()):
-            if artifact == library and numbers(version) < numbers(tag[1:]):
+            if artifact == library and older(version, tag[1:]):
                 out.append((build_file.parent.name, version))
     return out
 
@@ -305,6 +358,8 @@ def main(argv):
         return to_next(argv[1])
     if len(argv) == 3 and argv[0] == "verify":
         return verify(argv[1], argv[2])
+    if len(argv) == 2 and argv[0] == "deployment":
+        return await_deployment(argv[1])
     if argv and argv[0] == "watch" and argv[1:] in ([], ["--file"]):
         return watch(file=argv[1:] == ["--file"])
     print(__doc__.strip(), file=sys.stderr)

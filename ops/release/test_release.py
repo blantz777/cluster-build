@@ -119,6 +119,55 @@ def test_problems():
     assert len(ready(version="2.1.1-SNAPSHOT", on_master=False, ci_passed=False)) == 4
 
 
+def test_verdict():
+    assert release.verdict("PENDING", {}) == (False, False, [])
+    assert release.verdict("VALIDATING", {}) == (False, False, [])
+    for state in ("VALIDATED", "PUBLISHING", "PUBLISHED"):
+        assert release.verdict(state, {}) == (True, True, [f"the Central Portal says {state}"])
+    done, ok, lines = release.verdict("FAILED", {"pkg:b": ["no key"], "pkg:a": ["x", "y"]})
+    assert (done, ok) == (True, False)
+    assert lines == ["the Central Portal says FAILED", "  pkg:a: x", "  pkg:a: y", "  pkg:b: no key"]
+    assert release.verdict("UNKNOWN", {}) == (True, False, ["the Central Portal says UNKNOWN"])
+
+
+def test_await_deployment():
+    answers = [("PENDING", {}), ("VALIDATING", {}), ("VALIDATED", {})]
+    pauses = []
+    assert release.await_deployment("d1", lambda d: answers.pop(0), pause=pauses.append) == 0
+    assert pauses == [15, 15] and not answers
+    assert release.await_deployment("d1", lambda d: ("FAILED", {"p": ["no key"]}), pause=pauses.append) == 1
+    asked = []
+    assert release.await_deployment("d1", lambda d: asked.append(d) or ("PENDING", {}), tries=3,
+                                    pause=pauses.append) == 1
+    assert asked == ["d1"] * 3
+
+
+def test_deployment_state():
+    import tempfile as tf
+    with tf.TemporaryDirectory() as tmp:
+        old, release.SECRETS = release.SECRETS, Path(tmp)
+        (Path(tmp) / "central.username").write_text("user\n")
+        (Path(tmp) / "central.password").write_text("pass\n")
+        seen = []
+
+        class Body(Answer):
+            def read(self):
+                return b'{"deploymentState": "FAILED", "errors": {"p": ["no key"]}}'
+
+        def opener(req, timeout):
+            seen.append((req.full_url, req.get_method(), req.get_header("Authorization")))
+            return Body(200)
+        def gone(req, timeout):
+            raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+        try:
+            assert release.deployment_state("abc", opener) == ("FAILED", {"p": ["no key"]})
+            assert release.deployment_state("abc", gone) == ("HTTP 404", {})
+            assert release.verdict("HTTP 404", {}) == (True, False, ["the Central Portal says HTTP 404"])
+        finally:
+            release.SECRETS = old
+        assert seen == [(release.PORTAL + "/status?id=abc", "POST", "Bearer dXNlcjpwYXNz")]
+
+
 def test_due():
     assert release.due("mcp-api", None, 0, 0, True, []) == ["Never released to Maven Central."]
     assert release.due("mcp-api", "v1.0.1", 0, 0, True, []) == []
@@ -136,7 +185,10 @@ def test_users():
         for repo, dep in (("a", "1.0.0"), ("b", "1.0.1"), ("c", "1.0.1-SNAPSHOT"), ("d", "1.0.0-SNAPSHOT")):
             (ws / repo).mkdir()
             (ws / repo / "build.gradle").write_text(f"api 'net.blantz:mcp-api:{dep}'\n")
-        assert release.users("mcp-api", "v1.0.1", ws) == [("a", "1.0.0"), ("d", "1.0.0-SNAPSHOT")]
+        assert release.users("mcp-api", "v1.0.1", ws) == [
+            ("a", "1.0.0"), ("c", "1.0.1-SNAPSHOT"), ("d", "1.0.0-SNAPSHOT")]
+        assert release.older("1.0.1-SNAPSHOT", "1.0.1") and not release.older("1.0.1", "1.0.1")
+        assert not release.older("1.0.2-SNAPSHOT", "1.0.1") and release.older("0.9.9", "1.0.1")
         assert release.users("mcp-api", None, ws) == []
         assert release.users("mcpserver", "v9.0.0", ws) == []
 
