@@ -96,4 +96,5 @@ when something is due and closed when nothing is:
 - The other libraries (`mcpclient`, `cloud-chat`, `frontend-protocols`): their builds have no
   Central publishing; add it as in `mcp-api`, add them to `LIBRARIES` in `release.py`, and copy
   `release.yml`.
-- The libraries are built for Java 27, so only Java 27 projects can use them.
+- The first releases (mcp-api 1.0.1, mcpserver 2.1.1) are Java 27 bytecode. From the next ones on
+  the libraries are compiled with `--release 17` and run on Java 17 and newer.
