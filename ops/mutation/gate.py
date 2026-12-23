@@ -42,7 +42,7 @@ import progress  # noqa: E402
 import report  # noqa: E402
 
 RUNS = Path(os.environ.get("MUTATION_RUNS", "~/ai-env/mutation/runs")).expanduser()
-LIMIT = int(os.environ.get("MUTATION_GATE_LIMIT", "2700"))  # seconds for the CI gate's PIT run
+LIMIT = int(os.environ.get("MUTATION_GATE_LIMIT", "4500"))  # seconds for the CI gate's PIT run
 STALE_DAYS = 21
 SHOWN = 40  # survivors listed in a failure
 
@@ -157,11 +157,54 @@ def gradle_args():
     return shlex.split(os.environ.get("MUTATION_GRADLE_ARGS", ""))
 
 
+def pairs(name_status):
+    """(old path, new path) per line of git diff --name-status -M; old is None for an added file
+    and the same path for a modified one."""
+    out = []
+    for line in name_status.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2:
+            out.append((None if parts[0] == "A" else parts[1], parts[-1]))
+    return out
+
+
+def code(text):
+    """A Java file's lines without its package line, imports, blank lines and whole-line comments
+    (a comment is no code to mutate; a line inside a text block is always kept)."""
+    out, in_comment, in_text = [], False, False
+    for line in (raw.strip() for raw in text.splitlines()):
+        if in_comment:
+            in_comment = "*/" not in line
+        elif in_text:
+            out.append(line)
+            in_text = '"""' not in line
+        elif line.startswith("/*"):
+            in_comment = "*/" not in line
+        elif line and not line.startswith(("package ", "import ", "//")):
+            out.append(line)
+            in_text = line.count('"""') % 2 == 1
+    return out
+
+
+def same_code(old, new):
+    """True when two versions of a file differ only in where the file is and what is said about
+    it: its package, its imports (a class it uses moved), comments and blank lines. Such a file
+    has no new behaviour to mutate, so a rename of every package (cluster-build#87) doesn't send
+    every class through PIT."""
+    return code(old) == code(new)
+
+
 def changed(repo, repo_dir, base, commit):
     repo_dir = Path(repo_dir)
     base = git(repo_dir, "rev-parse", "--verify", "--end-of-options", base).strip()
-    files = git(repo_dir, "diff", "--name-only", "--diff-filter=AMR", base, commit,
-                "--", "*src/main/java/*.java").split()
+    listed = pairs(git(repo_dir, "diff", "--name-status", "-M", "--diff-filter=AMR", base, commit,
+                       "--", "*src/main/java/*.java"))
+    files = [new for old, new in listed
+             if old is None or not same_code(git(repo_dir, "show", f"{base}:{old}"),
+                                             git(repo_dir, "show", f"{commit}:{new}"))]
+    if len(files) < len(listed):
+        print(f"mutation gate {repo}: {len(listed) - len(files)} file(s) left out, only moved or "
+              "with other imports")
     classes = classes_of(files)
     if not classes:
         print(f"mutation gate {repo}: pass, no main Java classes changed")

@@ -46,6 +46,36 @@ def test_classes_of():
     assert gate.classes_of(files) == ["com.x.A", "com.x.y.B"]
 
 
+def test_pairs():
+    out = "A\tsrc/main/java/a/New.java\nM\tsrc/main/java/a/Same.java\n" \
+          "R087\tsrc/main/java/a/Old.java\tsrc/main/java/b/Old.java\n\n"
+    assert gate.pairs(out) == [(None, "src/main/java/a/New.java"),
+                               ("src/main/java/a/Same.java", "src/main/java/a/Same.java"),
+                               ("src/main/java/a/Old.java", "src/main/java/b/Old.java")]
+
+
+def test_same_code():
+    old = "package com.x;\n\nimport com.x.y.B;\nimport java.util.List;\n\nclass A {\n  B b;\n}\n"
+    moved = "package net.x;\n\nimport java.util.List;\nimport net.x.y.B;\n\n\nclass A {\n  B b;\n}\n"
+    assert gate.same_code(old, moved)
+    assert not gate.same_code(old, moved.replace("B b;", "B c;"))
+    assert not gate.same_code(old, moved.replace("class A {", 'class A {\n  String p = "net.x";'))
+    # a line that only mentions a package or an import is still code
+    assert not gate.same_code(old, old.replace("B b;", "B b; // package"))
+    assert not gate.same_code(old, old + "String importer;\n")
+
+
+def test_same_code_ignores_comments_but_not_text_blocks():
+    old = ("package a;\n/**\n * See {@link a.B}.\n */\nclass A {\n  // a.B\n  /* a */\n"
+           '  String s = """\n    // a.B\n    * a\n    """;\n  int i; // a\n}\n')
+    assert gate.same_code(old, old.replace(" * See {@link a.B}.", " * See {@link b.B}.\n * More."))
+    assert gate.same_code(old, old.replace("  // a.B\n  /* a */", "  // b.B\n  /* b */"))
+    assert not gate.same_code(old, old.replace("    // a.B", "    // b.B"))
+    assert not gate.same_code(old, old.replace("    * a", "    * b"))
+    assert not gate.same_code(old, old.replace("int i; // a", "int j; // a"))
+    assert gate.code("/* x */\nint a;\n/* y\n z */ int lost;\nint b;") == ["int a;", "int b;"]
+
+
 def test_of_classes():
     ms = [m("KILLED", "com.x.A"), m("KILLED", "com.x.A$Inner"), m("KILLED", "com.x.AB")]
     assert len(gate.of_classes(ms, ["com.x.A"])) == 2

@@ -56,7 +56,10 @@ the code were wrong. PIT changes the code one small way at a time (a flipped con
     test set still runs). Their score must reach the repo's target, or be no lower than those
     classes scored in the latest full run, so a class already below the target can be changed
     without getting worse. New classes must reach the target. A failure fails the check and lists
-    the survivors. In a VM check (`../ci/ci-vm.sh`) the targets are handed in as
+    the survivors. A file that was only moved, or differs only in its package line, imports,
+    comments and blank lines, is left out: it has no new code to mutate (a rename of every
+    package, cluster-build#87, had sent every class through PIT). The PIT run is stopped
+    after `MUTATION_GATE_LIMIT` seconds (default 4500; CI's job ends at 90 minutes). In a VM check (`../ci/ci-vm.sh`) the targets are handed in as
     `MUTATION_TARGETS`, the JSON `gate.py targets` prints on defiant.
   - **Deploy** (`gate.py deploy`, from `../activate.sh` before anything changes): the repo's score
     in its latest full run must reach its target. `SKIP_MUTATION=1` deploys anyway; with no full
