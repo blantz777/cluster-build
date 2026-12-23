@@ -4,7 +4,7 @@
 
 """The art server: pictures for Music Maker's covers and slideshows, made by mflux (MLX).
 
-launchd runs it (com.lantz.art) with the mflux venv's Python. It holds one model at a time:
+launchd runs it (net.blantz.art) with the mflux venv's Python. It holds one model at a time:
 
   slide  Z-Image Turbo, 8-bit   about 21 GB while painting, 9 steps, under a minute for 1280x720
   cover  Qwen-Image 2512, 4-bit about 29 GB and up to 49 GB at its end, 20 steps, five to six

@@ -51,7 +51,7 @@ Run on defiant; it works over ssh, as `ops/music/install.sh` does.
 
 ```bash
 cd ~/git/ai/cluster-build/ops/art
-./install.sh                 # venv, the three models, login agent com.lantz.art, waits for /health
+./install.sh                 # venv, the three models, login agent net.blantz.art, waits for /health
 ./install.sh --remove        # stop it on the Studio (venv and models stay)
 ./install.sh --remove-local  # stop the agent that ran on defiant until 2026-12-13
 ```

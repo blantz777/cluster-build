@@ -4,7 +4,7 @@
 
 # Works through the .ua refresh queue, outside the CI runner, so checks and deploys never wait for
 # Claude. The queue is a directory, $QUEUE: ci-check.sh creates (touches) a file named after the repo
-# after a green push to master. launchd (com.lantz.ua-worker, QueueDirectories) starts this while the
+# after a green push to master. launchd (net.blantz.ua-worker, QueueDirectories) starts this while the
 # directory isn't empty, and every 5 minutes as a fallback.
 #
 # No request is lost: the worker removes a repo's file *before* refreshing it, so a push during the

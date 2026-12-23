@@ -2,11 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Renovate (cluster-build#22): a login agent on defiant that runs ops/renovate/run.sh on
      Saturdays at 10:05, 11:05, 12:05 and 13:05 (2 new PRs an hour, 3 open at most). Install or
-     update: ops/renovate/install.sh. Run now: launchctl kickstart gui/$(id -u)/com.lantz.renovate-weekly -->
+     update: ops/renovate/install.sh. Run now: launchctl kickstart gui/$(id -u)/net.blantz.renovate-weekly -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.renovate-weekly</string>
+  <string>net.blantz.renovate-weekly</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>

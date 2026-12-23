@@ -8,7 +8,7 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.alloy</string>
+  <string>net.blantz.alloy</string>
   <key>ProgramArguments</key>
   <array>
     <string>__BREW__/bin/alloy</string>

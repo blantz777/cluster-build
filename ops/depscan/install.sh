@@ -3,10 +3,10 @@
 # Copyright (C) 2026 Brian Lantz
 
 # Installs (or updates) the nightly dependency scan's login agent on defiant:
-# com.lantz.depscan-nightly.plist into ~/Library/LaunchAgents. It runs nightly.sh at 04:30.
+# net.blantz.depscan-nightly.plist into ~/Library/LaunchAgents. It runs nightly.sh at 04:30.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-LABEL=com.lantz.depscan-nightly
+LABEL=net.blantz.depscan-nightly
 DEST=$HOME/Library/LaunchAgents/$LABEL.plist
 mkdir -p "$HOME/ai-env/depscan" "$HOME/Library/LaunchAgents"
 sed "s|__HOME__|$HOME|g" "$HERE/$LABEL.plist" > "$DEST"

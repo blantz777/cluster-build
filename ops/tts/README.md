@@ -24,12 +24,12 @@ cd ~/git/ai/cluster-build/ops/tts
 ./install.sh --remove   # stop it and remove the agent
 ```
 
-It's a login agent (`~/Library/LaunchAgents/com.lantz.tts.plist`) running
+It's a login agent (`~/Library/LaunchAgents/net.blantz.tts.plist`) running
 `mlx_audio.server --host 127.0.0.1 --port 8095` with `HF_HUB_OFFLINE=1` (install.sh downloads the
 model). Logs: `~/ai-env/tts/logs/server.log`. About 4.5 GB of unified memory once loaded.
 
 ```bash
-launchctl kickstart -k gui/$(id -u)/com.lantz.tts      # restart (the first request then loads the model, ~10 s)
+launchctl kickstart -k gui/$(id -u)/net.blantz.tts      # restart (the first request then loads the model, ~10 s)
 /usr/bin/curl -s http://127.0.0.1:8095/v1/models       # the dashboard's probe
 ```
 

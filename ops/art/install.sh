@@ -4,7 +4,7 @@
 
 # Installs the art server (mflux on MLX: Z-Image Turbo for slides, Qwen-Image 2512 for covers,
 # FLUX.2 klein 4B for posters painted from a photo) as
-# the login agent com.lantz.art on the 64 GB Studio. Run it on defiant: it works over ssh. The
+# the login agent net.blantz.art on the 64 GB Studio. Run it on defiant: it works over ssh. The
 # router's /v1/images/art is the server's one caller. See README.md.
 #
 #   ./install.sh                 # venv, saved models, agent
@@ -16,7 +16,7 @@
 # they are made on the host from the Hugging Face weights (33 GB and 58 GB, downloaded once).
 set -euo pipefail
 
-LABEL=com.lantz.art
+LABEL=net.blantz.art
 HOST=${ART_HOST:-10.0.1.246}
 PORT=${ART_PORT:-8097}
 # The mflux release this was set up and tested with (2026-12-11).

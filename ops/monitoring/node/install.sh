@@ -3,8 +3,8 @@
 # Copyright (C) 2026 Brian Lantz
 
 # Installs the node exporter on a Mac of the cluster (Ai-router#1 phase B): node_exporter from
-# Homebrew, run by the login agent com.lantz.node-exporter on :9100, and textfile.sh every 30 s
-# (com.lantz.node-textfile) for memory pressure and, with --fm-url, fm serve's health.
+# Homebrew, run by the login agent net.blantz.node-exporter on :9100, and textfile.sh every 30 s
+# (net.blantz.node-textfile) for memory pressure and, with --fm-url, fm serve's health.
 # Runs from this folder on any host (no checkout needed): copy the folder over and run it.
 #   ./install.sh                                  # ultra64, m2max
 #   ./install.sh --fm-url http://127.0.0.1:1976   # defiant (fm serve on loopback)
@@ -27,7 +27,7 @@ mkdir -p "$DIR/textfile" "$HOME/Library/LaunchAgents"
 cp "$HERE/textfile.sh" "$DIR/textfile.sh"
 chmod +x "$DIR/textfile.sh"
 if [ -n "$FM_URL" ]; then echo "$FM_URL" > "$DIR/fm-url"; else rm -f "$DIR/fm-url"; fi
-for label in com.lantz.node-textfile com.lantz.node-exporter; do
+for label in net.blantz.node-textfile net.blantz.node-exporter; do
   dest=$HOME/Library/LaunchAgents/$label.plist
   sed -e "s|__HOME__|$HOME|g" -e "s|__BREW__|$PREFIX|g" "$HERE/$label.plist" > "$dest"
   plutil -lint "$dest" >/dev/null

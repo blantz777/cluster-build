@@ -151,7 +151,7 @@ html { scroll-behavior: smooth; }
       <p>Around it sit a few satellite services: a chat web app (Spock), a recipe importer for Mealie (Recipe Helper), an autonomous coding agent (git-agent), a cross-encoder reranker, and a document-ingestion pipeline that fills the Qdrant knowledge base.</p>
       <div class="two">
         <div class="card"><h3>Libraries are reusable on their own</h3><p>mcp-api, mcpclient, mcpserver, rag-common, cloud-chat and frontend-protocols each build, test and publish from a lone clone, with their own build file and PMD ruleset.</p></div>
-        <div class="card"><h3>Apps share conventions</h3><p>The six Spring Boot apps apply the <code>lantz.app-conventions</code> plugin from build-logic and are built together through the cluster-build composite.</p></div>
+        <div class="card"><h3>Apps share conventions</h3><p>The six Spring Boot apps apply the <code>net.blantz.app-conventions</code> plugin from build-logic and are built together through the cluster-build composite.</p></div>
       </div>
     </section>
 
@@ -266,7 +266,7 @@ flowchart LR
             <tr><td class="mono">ingest-watcher</td><td><span class="tag app">app :8081</span></td><td>Watches staging folders on mini3; parses, chunks, embeds and upserts into Qdrant</td></tr>
             <tr><td class="mono">mcpsample</td><td><span class="tag app">stdio app</span></td><td>Reference MCP server with <code>get_weather_forecast</code> (Open-Meteo); its jar ships inside the router</td></tr>
             <tr><td class="mono">reranker</td><td><span class="tag">Python</span></td><td>FastAPI cross-encoder (<code>bge-reranker-v2-m3</code> on MPS), TEI-compatible <code>/rerank</code>; also <code>/embed</code> (<code>Qwen3-Embedding-0.6B</code>) for the router's code search (<code>code_v3</code>)</td></tr>
-            <tr><td class="mono">build-logic</td><td><span class="tag">Gradle plugin</span></td><td><code>lantz.app-conventions</code>: Java 21, Spotless, PMD, JaCoCo 95% gate</td></tr>
+            <tr><td class="mono">build-logic</td><td><span class="tag">Gradle plugin</span></td><td><code>net.blantz.app-conventions</code>: Java 21, Spotless, PMD, JaCoCo 95% gate</td></tr>
             <tr><td class="mono">cluster-build</td><td><span class="tag">Gradle composite</span></td><td>Builds everything together; <code>check-all.sh</code>, pre-push hook, canonical <code>cluster.properties</code>, <code>restart-service.sh</code></td></tr>
           </tbody>
         </table>
@@ -474,7 +474,7 @@ flowchart LR
   cc["cloud-chat"]:::lib --> router
   cc --> mh["mealie-helper"]:::app
   sp["spock"]:::app
-  bl["build-logic<br/>lantz.app-conventions"]:::tool -.-> router
+  bl["build-logic<br/>net.blantz.app-conventions"]:::tool -.-> router
   bl -.-> ga
   bl -.-> sample
   bl -.-> iw
@@ -565,14 +565,14 @@ flowchart TD
         <table>
           <thead><tr><th>Service</th><th>Host</th><th>launchd label</th><th>Health</th><th>Runs from</th></tr></thead>
           <tbody>
-            <tr><td>Ai-router</td><td>defiant</td><td class="mono">com.lantz.ai-router</td><td class="mono">:8080/api/status</td><td class="mono">~/ai-env/router</td></tr>
-            <tr><td>git-agent</td><td>defiant</td><td class="mono">com.lantz.git-agent</td><td class="mono">:8082/actuator/health</td><td class="mono">~/git/ai/git-agent</td></tr>
-            <tr><td>Spock</td><td>defiant</td><td class="mono">com.lantz.spock</td><td class="mono">:8083/actuator/health</td><td class="mono">~/ai-env/spock</td></tr>
+            <tr><td>Ai-router</td><td>defiant</td><td class="mono">net.blantz.ai-router</td><td class="mono">:8080/api/status</td><td class="mono">~/ai-env/router</td></tr>
+            <tr><td>git-agent</td><td>defiant</td><td class="mono">net.blantz.git-agent</td><td class="mono">:8082/actuator/health</td><td class="mono">~/git/ai/git-agent</td></tr>
+            <tr><td>Spock</td><td>defiant</td><td class="mono">net.blantz.spock</td><td class="mono">:8083/actuator/health</td><td class="mono">~/ai-env/spock</td></tr>
             <tr><td>mealie-helper</td><td>mini2</td><td class="mono">container (<code>ops/containers/mini2/mealie-helper</code>)</td><td class="mono">:8084/actuator/health</td><td class="mono">image <code>ai/mealie-helper</code>, deployed by <code>container-deploy.sh</code></td></tr>
             <tr><td>bible</td><td>mini2</td><td class="mono">container (<code>ops/containers/mini2/bible</code>)</td><td class="mono">:8093/actuator/health</td><td class="mono">image <code>ai/bible</code>, deployed by <code>container-deploy.sh</code></td></tr>
-            <tr><td>reranker</td><td>defiant</td><td class="mono">com.lantz.reranker (login agent)</td><td class="mono">:8090/health</td><td class="mono">~/git/ai/reranker</td></tr>
-            <tr><td>image Ollama</td><td>defiant</td><td class="mono">com.lantz.ollama-image (login agent)</td><td class="mono">:11435/api/tags</td><td class="mono">~/ollama-image</td></tr>
-            <tr><td>ingest-watcher</td><td>mini3</td><td class="mono">com.lantz.ingest-watcher (login agent)</td><td class="mono">:8081/ingest/status</td><td class="mono">~/ingest</td></tr>
+            <tr><td>reranker</td><td>defiant</td><td class="mono">net.blantz.reranker (login agent)</td><td class="mono">:8090/health</td><td class="mono">~/git/ai/reranker</td></tr>
+            <tr><td>image Ollama</td><td>defiant</td><td class="mono">net.blantz.ollama-image (login agent)</td><td class="mono">:11435/api/tags</td><td class="mono">~/ollama-image</td></tr>
+            <tr><td>ingest-watcher</td><td>mini3</td><td class="mono">net.blantz.ingest-watcher (login agent)</td><td class="mono">:8081/ingest/status</td><td class="mono">~/ingest</td></tr>
           </tbody>
         </table>
       </div>

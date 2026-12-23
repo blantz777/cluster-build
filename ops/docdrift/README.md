@@ -1,6 +1,6 @@
 # Weekly doc drift check (cluster-build#15)
 
-Every Monday at 06:00 the login agent `com.lantz.docdrift-weekly` runs `weekly.sh`:
+Every Monday at 06:00 the login agent `net.blantz.docdrift-weekly` runs `weekly.sh`:
 
 1. Clones of the ai repos are brought up to `origin/master` in `~/ai-env/docdrift/src` (never
    `~/git/ai`, so uncommitted work isn't checked).
@@ -42,7 +42,7 @@ newest 8), one line each in `~/ai-env/docdrift/results.log`.
 
 ```bash
 ~/git/ai/cluster-build/ops/docdrift/install.sh                    # install or update the agent
-launchctl kickstart gui/$(id -u)/com.lantz.docdrift-weekly        # run it now
+launchctl kickstart gui/$(id -u)/net.blantz.docdrift-weekly        # run it now
 python3 ~/git/ai/cluster-build/ops/docdrift/check.py ~/git/ai --text   # check the working tree
 python3 ops/docdrift/test_docdrift.py                             # tests (throwaway repos, fake Forgejo)
 ```

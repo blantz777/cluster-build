@@ -2,11 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Monthly restore test of Qdrant's backups (cluster-build#45): a login agent that runs
      restore-test.sh on the 1st at 05:00, after the night's backup. Install or update: install.sh. Run now:
-     launchctl kickstart gui/$(id -u)/com.lantz.qdrant-restore-test -->
+     launchctl kickstart gui/$(id -u)/net.blantz.qdrant-restore-test -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.qdrant-restore-test</string>
+  <string>net.blantz.qdrant-restore-test</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>

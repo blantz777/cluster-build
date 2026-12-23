@@ -33,7 +33,7 @@ the plugin is never committed to a build.
 ## Steps
 
 1. **Know where you are and where to.** Current versions: `build-logic`'s
-   `lantz.app-conventions` for the apps, each library's own `build.gradle`, the JDK in
+   `net.blantz.app-conventions` for the apps, each library's own `build.gradle`, the JDK in
    `~/.sdkman/candidates/java/current`. Read the target's release notes and migration guide
    before anything else, and list what applies here.
 

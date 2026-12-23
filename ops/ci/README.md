@@ -19,13 +19,13 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
 | `ci-deploy.sh` | What a deploy runs: refuses to restart the router or git-agent while git-agent has a tool run in flight (unless **force**), updates the CI copy, runs `<repo>/deploy.sh` (or `--rollback` / `--list`) |
 | `ua-update.sh` | Refreshes one repo's understand-anything graph (`.ua`, not in git) with Claude Code headless and copies it to `~/git/ai/<repo>/.ua` |
 | `understand-anything.version`, `install-ua-plugin.sh` | The plugin version CI uses (Renovate bumps it), and its installer and build |
-| `ua-worker.sh`, `com.lantz.ua-worker.plist` | The `.ua` worker: takes the repos `ci-check.sh` queued and runs `ua-update.sh` for each, outside the runner |
+| `ua-worker.sh`, `net.blantz.ua-worker.plist` | The `.ua` worker: takes the repos `ci-check.sh` queued and runs `ua-update.sh` for each, outside the runner |
 | `ci-scope.sh` | Decides what a check builds, from the files changed since the last commit CI passed for the repo |
 | `ci-env.sh` | Sourced by both: JDK, Node, no Gradle daemon, and the CI copy synced to the commit |
 | `ci-check.sh` | What the job runs: updates the CI copy of the cluster, puts the repo at the pushed commit, runs `check-all.sh`, publishes a library snapshot |
 | `ci-vm.sh`, `ci-vm-guest.sh` | A check of a commit that isn't on `master`: the part that runs its code, in a throwaway VM ("Checks in a VM" below) |
 | `runner-config.yaml` | forgejo-runner config: label `defiant:host`, one job at a time, Forgejo over plain HTTP on :3000 |
-| `com.lantz.forgejo-runner.plist` | launchd system daemon running the runner as brian |
+| `net.blantz.forgejo-runner.plist` | launchd system daemon running the runner as brian |
 | `install-runner.sh` | Writes the config and token, installs and starts the daemon |
 
 ## How a check runs
@@ -44,7 +44,7 @@ This is a check of a commit on `master`. For any other commit the parts that run
    runs `check-all.sh <repo>`. A push to `build-logic` or `cluster-build` checks everything.
 4. It sets its own environment, since launchd gives the runner almost none: SDKMAN's `current`
    JDK and no Gradle daemon (Node comes from the builds themselves: build-logic's
-   `lantz.frontend-conventions` downloads a pinned Node) (a daemon started from the job's environment must not
+   `net.blantz.frontend-conventions` downloads a pinned Node) (a daemon started from the job's environment must not
    serve your own builds; the npm pushes failed that way once). reranker's tests use the live
    `reranker/.venv` through a symlink.
 5. **Secrets and lint** (since 2026-12-03), for every push, before the build: `../secrets/scan.sh`
@@ -128,7 +128,7 @@ fails until both are pushed; push the depended-on repo first.
 **Knowledge graphs.** `.ua` (the understand-anything graph that code search and Claude read) is not
 in git since 2026-11-15. After a green push to `master`, `ci-check.sh` queues the repo
 (a file in `~/ai-env/ci/ua-queue.d`, a `.ua queued` line in `results.log`) and the job ends; the **`.ua` worker**
-(`ua-worker.sh`, launchd login agent `com.lantz.ua-worker`, started while the queue directory isn't empty
+(`ua-worker.sh`, launchd login agent `net.blantz.ua-worker`, started while the queue directory isn't empty
 and every 5 minutes) refreshes it outside the runner, so checks and deploys never wait for Claude. For
 each queued repo (once per pass, however often queued; its file is removed before the refresh, so a push
 during it queues it again, and no request is lost), in its own copy `~/ai-env/ci/ua/<repo>` at
@@ -160,8 +160,8 @@ Install the worker once (a login agent, no sudo):
 
 ```bash
 mkdir -p ~/ai-env/ci/ua-queue.d
-cp ~/git/ai/cluster-build/ops/ci/com.lantz.ua-worker.plist ~/Library/LaunchAgents/
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.lantz.ua-worker.plist
+cp ~/git/ai/cluster-build/ops/ci/net.blantz.ua-worker.plist ~/Library/LaunchAgents/
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/net.blantz.ua-worker.plist
 ```
 
 **What a check builds** (`ci-scope.sh`, since 2026-11-15). The push is compared with the last
@@ -170,7 +170,7 @@ commit CI passed for that repo (in `results.log`):
 | The push changes | Checked |
 |---|---|
 | only docs and notes (`*.md`, `docs/`, `documentation/`, `.forgejo/`, `.gitignore`, `.ua/`, `.DS_Store`), a service's `deploy.sh` / `restart.sh` / `run.sh`, `deploy/`, `scripts/`; in cluster-build also `ops/`, `hooks/`, `config/`, `install-hooks.sh`, `deploy-all.sh` | nothing: `pass (no build change)` at once, no publish, no `.ua` refresh |
-| build-logic's `lantz.frontend-conventions` only | Spock, mealie-helper and music-maker |
+| build-logic's `net.blantz.frontend-conventions` only | Spock, mealie-helper and music-maker |
 | anything else in build-logic | the seven apps (not the libraries or reranker, which don't use it) |
 | anything else in cluster-build (`settings.gradle`, `build.gradle`, `check-all.sh`, the wrapper) | the whole cluster |
 | anything else in another repo | that repo and the repos depending on it (`check-all.sh <repo>`) |
@@ -187,7 +187,7 @@ already passed that commit (`SKIP_CHECKS=1`); otherwise it checks first, as befo
    binaries, Homebrew builds the macOS one).
 3. `~/git/ai/cluster-build/ops/ci/install-runner.sh <UUID>`, then paste the token when asked. It
    writes `~/ai-env/forgejo-runner/config.yaml` and `token` (mode 600) and bootstraps
-   `com.lantz.forgejo-runner` (sudo).
+   `net.blantz.forgejo-runner` (sudo).
 4. The runner shows as **Idle** in the Runners list. Log: `~/ai-env/forgejo-runner/runner.log`.
 5. Commit and push each repo's `.forgejo/workflows/check.yml`. Each push is its first check.
 
@@ -196,8 +196,8 @@ incremental.
 
 ## Operating
 
-- Restart: `sudo launchctl kickstart -k system/com.lantz.forgejo-runner`. Stop:
-  `sudo launchctl bootout system/com.lantz.forgejo-runner`.
+- Restart: `sudo launchctl kickstart -k system/net.blantz.forgejo-runner`. Stop:
+  `sudo launchctl bootout system/net.blantz.forgejo-runner`.
 - A stuck or broken CI copy: delete `~/ai-env/ci/ai` (or one repo in it); the next check
   re-clones.
 - Run a check by hand, as the job does:

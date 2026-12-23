@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Brian Lantz
 
-# Installs the text-to-speech server (mlx-audio) as the login agent com.lantz.tts on defiant, on
+# Installs the text-to-speech server (mlx-audio) as the login agent net.blantz.tts on defiant, on
 # loopback: the router, on the same host, is its only caller (cluster-build#19). See README.md.
 #
 #   ./install.sh            # venv, model, voices, agent; then one warm-up request
 #   ./install.sh --remove   # stop it and remove the agent (the venv and model stay)
 set -euo pipefail
 
-LABEL=com.lantz.tts
+LABEL=net.blantz.tts
 PORT=${TTS_PORT:-8095}
 MODEL=mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16
 HERE="$(cd "$(dirname "$0")" && pwd)"

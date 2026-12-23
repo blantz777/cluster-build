@@ -6,7 +6,7 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.art</string>
+  <string>net.blantz.art</string>
 
   <key>ProgramArguments</key>
   <array>

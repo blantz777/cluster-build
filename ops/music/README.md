@@ -31,7 +31,7 @@ cd ~/git/ai/cluster-build/ops/music
 ./install.sh --remove   # stop it and remove the agent
 ```
 
-It's a login agent on the Studio (`~/Library/LaunchAgents/com.lantz.music.plist`) running
+It's a login agent on the Studio (`~/Library/LaunchAgents/net.blantz.music.plist`) running
 `music-server.py --host 0.0.0.0 --port 8096` with the checkout's Python, from
 `~/ai-env/music/ACE-Step-1.5`, with `HF_HUB_OFFLINE=1`. Needs `uv` in the Studio's `~/.local/bin`
 (it has no Homebrew). Models are in the checkout's `checkpoints/` (about 10 GB for the set in use;
@@ -41,7 +41,7 @@ comes from the `imageio-ffmpeg` package (`~/ai-env/music/bin/ffmpeg`). Logs:
 
 ```bash
 /usr/bin/curl -s http://10.0.1.246:8096/health     # models_initialized says whether they are loaded
-ssh 10.0.1.246 'launchctl kickstart -k gui/$(id -u)/com.lantz.music'    # restart now
+ssh 10.0.1.246 'launchctl kickstart -k gui/$(id -u)/net.blantz.music'    # restart now
 ```
 
 ## Memory and speed (measured 2026-12-04 on the Studio, a 60 s song)

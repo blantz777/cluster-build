@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Brian Lantz
 
 # Installs Grafana Alloy on a host of the cluster (Ai-router#1 phase G): alloy from Homebrew, run by
-# the login agent com.lantz.alloy, shipping the host's service logs to Loki on the Synology.
+# the login agent net.blantz.alloy, shipping the host's service logs to Loki on the Synology.
 # Runs from this folder on any host (no checkout needed): copy the folder over and run it.
 #   ./install.sh defiant
 #   ./install.sh mini3
@@ -14,7 +14,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 HOST=${1:?usage: install.sh <host> (a <host>.alloy beside this script)}
 [ -f "$HERE/$HOST.alloy" ] || { echo "no $HERE/$HOST.alloy" >&2; exit 1; }
 DIR=$HOME/ai-env/alloy
-LABEL=com.lantz.alloy
+LABEL=net.blantz.alloy
 BREW=$(command -v brew || true)
 # A plain `ssh host cmd` has no Homebrew on PATH.
 for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do

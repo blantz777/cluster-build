@@ -168,7 +168,7 @@ if [[ $rc -eq 0 ]] && grep -qw -- "$repo" <<<"$IMAGES" &&
 fi
 
 # After a green push to master, queue the repo's understand-anything knowledge graph refresh for the
-# .ua worker (ua-worker.sh, launchd com.lantz.ua-worker), which runs Claude Code headless outside the
+# .ua worker (ua-worker.sh, launchd net.blantz.ua-worker), which runs Claude Code headless outside the
 # runner, so later checks and deploys don't wait for it. Its result is a later .ua line here.
 if [[ $rc -eq 0 ]] &&
   [[ $(git -C "$CI_ROOT/$repo" rev-parse HEAD) == $(git -C "$CI_ROOT/$repo" rev-parse origin/master) ]]; then

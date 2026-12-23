@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Brian Lantz
 
 # The nightly dependency scan (cluster-build#8, step 2): launchd starts it at 04:30
-# (com.lantz.depscan-nightly.plist; install with install.sh). Not a Forgejo scheduled workflow:
+# (net.blantz.depscan-nightly.plist; install with install.sh). Not a Forgejo scheduled workflow:
 # the runner runs one job at a time (a scan would hold up CI) and CI's environment has no NVD key.
 #
 # It brings clones of the ai repos up to origin/master in ~/ai-env/depscan/src (never ~/git/ai, so

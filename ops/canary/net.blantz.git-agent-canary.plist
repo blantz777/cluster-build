@@ -2,11 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- The weekly canary for git-agent's pull-request flow (git-agent#36): a login agent on defiant
      that runs ops/canary/canary.py on Sundays at 05:00. Install or update: ops/canary/install.sh.
-     Run now: launchctl kickstart gui/$(id -u)/com.lantz.git-agent-canary -->
+     Run now: launchctl kickstart gui/$(id -u)/net.blantz.git-agent-canary -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.git-agent-canary</string>
+  <string>net.blantz.git-agent-canary</string>
   <key>ProgramArguments</key>
   <array>
     <string>/usr/bin/python3</string>

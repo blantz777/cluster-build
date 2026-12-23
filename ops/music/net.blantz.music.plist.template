@@ -5,7 +5,7 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.music</string>
+  <string>net.blantz.music</string>
 
   <key>ProgramArguments</key>
   <array>

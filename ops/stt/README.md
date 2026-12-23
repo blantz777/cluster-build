@@ -25,12 +25,12 @@ cd ~/git/ai/cluster-build/ops/stt
 ./install.sh --remove   # stop it and remove the agent
 ```
 
-It's a login agent (`~/Library/LaunchAgents/com.lantz.stt.plist`) running `~/ai-env/stt/stt-serve
+It's a login agent (`~/Library/LaunchAgents/net.blantz.stt.plist`) running `~/ai-env/stt/stt-serve
 1977` with `STT_LOCALE` (en-US; `STT_LOCALE=… ./install.sh` for another language). Logs:
 `~/ai-env/stt/logs/stt.log`, one line per dictation (seconds of audio, wall time).
 
 ```bash
-launchctl kickstart -k gui/$(id -u)/com.lantz.stt      # restart
+launchctl kickstart -k gui/$(id -u)/net.blantz.stt      # restart
 /usr/bin/curl -s http://defiant.blantz.net:8083/api/stt/health   # through Spock: {"enabled","up"}
 ```
 

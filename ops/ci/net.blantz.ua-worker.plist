@@ -7,17 +7,17 @@
 
   Install once:
     mkdir -p ~/ai-env/ci/ua-queue.d
-    cp ~/git/ai/cluster-build/ops/ci/com.lantz.ua-worker.plist ~/Library/LaunchAgents/
-    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.lantz.ua-worker.plist
-  After changing this file: launchctl bootout gui/$(id -u)/com.lantz.ua-worker, then the cp and
+    cp ~/git/ai/cluster-build/ops/ci/net.blantz.ua-worker.plist ~/Library/LaunchAgents/
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/net.blantz.ua-worker.plist
+  After changing this file: launchctl bootout gui/$(id -u)/net.blantz.ua-worker, then the cp and
   bootstrap above.
   Remove:
-    launchctl bootout gui/$(id -u)/com.lantz.ua-worker
+    launchctl bootout gui/$(id -u)/net.blantz.ua-worker
 -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.ua-worker</string>
+  <string>net.blantz.ua-worker</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>

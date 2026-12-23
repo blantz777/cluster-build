@@ -5,8 +5,8 @@ the code were wrong. PIT changes the code one small way at a time (a flipped con
 `return null`, a removed call) and reruns the tests. A mutant no test detects is a *survivor*.
 
 - `weekly.sh [repo ...]`: launchd runs it on Saturdays at 22:00
-  (`com.lantz.mutation-weekly`; install or update with `install.sh`; run now with
-  `launchctl kickstart gui/$(id -u)/com.lantz.mutation-weekly`). It covers the 12 JVM repos, one
+  (`net.blantz.mutation-weekly`; install or update with `install.sh`; run now with
+  `launchctl kickstart gui/$(id -u)/net.blantz.mutation-weekly`). It covers the 12 JVM repos, one
   at a time, small ones first. A whole pass is about 2 h, mostly git-agent (~1 h) and Ai-router
   (~20 min).
 - PIT runs only in this job's clones, `~/ai-env/mutation/src/<repo>` on `origin/master`, never in
@@ -46,7 +46,7 @@ the code were wrong. PIT changes the code one small way at a time (a flipped con
   fails the gate with its line number. `python3 ops/mutation/equivalent.py <repo> <mutations.xml>`
   prints what a ledger matches and what is stale. Add a row only after reading the survivor: the
   reason is what a reviewer checks.
-- How PIT is set up: the apps use build-logic's `lantz.app-conventions` (`./gradlew pitest`,
+- How PIT is set up: the apps use build-logic's `net.blantz.app-conventions` (`./gradlew pitest`,
   `appConventions { mutationExcludes, ... }`); the libraries have a `pitest` block in their own
   `build.gradle`. It is never part of `check`. Every run is a full one: PIT 1.30 moved
   incremental history to the commercial ArcMutate.

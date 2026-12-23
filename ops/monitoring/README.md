@@ -18,14 +18,14 @@ Spring app, through build-logic), both beside Grafana on the Synology; see "Logs
 | `grafana/install.sh` | Data source + every `grafana/*-dashboard.json` into Grafana through its API (token in `~/.config/grafana/token`), then `alerts.py --install` |
 | `grafana/gen-dashboards.py` | Writes dashboards 2–6 (Chat, Nodes, RAG, git-agent, CI / deploys / cloud) as `<uid>-dashboard.json`; edit the panels there and rerun (`--check`: the files are current) |
 | `grafana/alerts.py` | Alert rules (folder Private AI, group `cluster`), contact points `email` (the router mailer's `to`) and `diagnose` (git-agent's `/api/alerts`, token `~/ai-env/git-agent/alerts-token`, made when missing; cluster-build#13, `docs/Alert_Diagnosis_Plan.md`) and the policy sending every alert to both: service down 2 min, scrape down 5 min, Ollama node down 2 min, a service restarted more than once in an hour without a deploy or planned restart (`ops/restart-service.sh` records those), critical memory pressure 5 min, data volume > 90% for 15 min, a deploy rolled back or failed, a repo's `.ua` graph whose latest update needed a full rebuild or failed for an hour (`ua_update_*` from `ops/ci/ua-update.sh`), a Qdrant collection whose newest good backup is over 36 h old, a failed (or 40 days missing) restore test (`qdrant_backup_*`, `qdrant_restore_test_*` from `ops/qdrant-backup`; cluster-build#45), the cloud budget spent, a creation reported on a public app (`creations_reported_total{app}`, cluster-build#51; mail only, git-agent is not asked). Notifications are grouped by host (one mail and one webhook batch per host). `--print` shows them |
-| `node/install.sh` | On a Mac of the cluster: `node_exporter` from Homebrew as login agent `com.lantz.node-exporter` on :9100, and `node/textfile.sh` every 30 s (`com.lantz.node-textfile`); `--fm-url` adds `fm_serve_up` |
+| `node/install.sh` | On a Mac of the cluster: `node_exporter` from Homebrew as login agent `net.blantz.node-exporter` on :9100, and `node/textfile.sh` every 30 s (`net.blantz.node-textfile`); `--fm-url` adds `fm_serve_up` |
 | `node/textfile.sh` | `macos_memory_pressure_level` (1 normal, 2 warning, 4 critical), `macos_memory_free_percent`, `fm_serve_up`, `macos_timemachine_running` and `macos_timemachine_copied_bytes` (a large Time Machine backup from defiant stalls the NAS, and Grafana there fails its health check: cluster-build#41) |
 | `textfile_event.py` | One CI check or deploy into defiant's textfile directory (phase E): `<metric>_last_timestamp_seconds{label,outcome}`, `<metric>_total{label,outcome}`, `<metric>_duration_seconds{label}`. `ops/ci/ci-check.sh` writes `ci_check_*{repo}` (pass / fail / skipped), `ops/activate.sh` `deploy_*{service}` (ok / rolled-back / rollback / failed). Never fails its caller. Tests: `python3 -m pytest ops/monitoring` |
 | `grafana/datasources.py` | The Loki and Tempo data sources (uids `loki`, `tempo`), linked both ways: a log line's `trace_id` opens its trace, a span opens its service's log lines with its trace id; `grafana/install.sh` runs it |
 | `loki/loki.yaml`, `tempo/tempo.yaml` | Loki 3.7 (30 days of logs) and Tempo 3.1 (14 days of traces, OTLP on :4317/:4318), one process each, files on the NAS |
 | `loki-tempo.compose.yml` | The `loki` and `tempo` services, as pasted into the Dockhand stack synology-dashboard |
 | `loki-tempo-install.sh` | Copies the two configs to `/volume1/docker/grafana/{loki,tempo}` and makes their data folders |
-| `alloy/` | Grafana Alloy per host: `common.alloy` (Spring and plain pipelines, Loki), `defiant.alloy` / `mini3.alloy` (which files, which `service`), login agent `com.lantz.alloy`, `install.sh <host>` |
+| `alloy/` | Grafana Alloy per host: `common.alloy` (Spring and plain pipelines, Loki), `defiant.alloy` / `mini3.alloy` (which files, which `service`), login agent `net.blantz.alloy`, `install.sh <host>` |
 | `grafana/cluster-dashboard.json` | Cluster: up now, 24 h availability and check time per service; scrapes; host memory, swap, disk |
 
 ## Planned downtime
@@ -89,7 +89,7 @@ ops/monitoring/install.sh
   synology-dashboard, next to Grafana, which reads them on `grafana-net` (`http://loki:3100`,
   `http://tempo:3200`). Config and data: `/volume1/docker/grafana/{loki,tempo}/`. After a config
   change: `ops/monitoring/loki-tempo-install.sh`, then restart the container in Dockhand.
-- **Logs:** Grafana Alloy (Homebrew `grafana-alloy`, login agent `com.lantz.alloy`, UI on
+- **Logs:** Grafana Alloy (Homebrew `grafana-alloy`, login agent `net.blantz.alloy`, UI on
   `127.0.0.1:12345`) tails each host's service logs and pushes them to Loki: on defiant the router
   (`router.log`, `launchd.log`), git-agent, Spock, mealie-helper, the reranker and both Ollamas
   (their health-check and poll lines dropped); on mini3 ingest-watcher. Labels: `host`, `service`
@@ -111,7 +111,7 @@ ops/monitoring/install.sh
 
   In Grafana: Explore → Loki, e.g. `{service="ai-router", level="error"}` or
   `{host="defiant"} |= "NodeBusyException"`.
-- **Traces:** every Spring app (build-logic's `lantz.app-conventions`) records spans with Micrometer
+- **Traces:** every Spring app (build-logic's `net.blantz.app-conventions`) records spans with Micrometer
   Tracing on OpenTelemetry and sends them to Tempo, because `config/cluster.properties` sets
   `management.opentelemetry.tracing.export.otlp.endpoint` (and samples every request). Requests to
   `/actuator` (scrapes, health checks) aren't exported. The router adds its own spans under each

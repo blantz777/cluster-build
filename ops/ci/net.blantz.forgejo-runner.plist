@@ -7,13 +7,13 @@
   own JDK, Node and PATH.
 
   Install / reinstall: ~/git/ai/cluster-build/ops/ci/install-runner.sh
-  Restart: sudo launchctl kickstart -k system/com.lantz.forgejo-runner
-  Stop / uninstall: sudo launchctl bootout system/com.lantz.forgejo-runner
+  Restart: sudo launchctl kickstart -k system/net.blantz.forgejo-runner
+  Stop / uninstall: sudo launchctl bootout system/net.blantz.forgejo-runner
 -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.forgejo-runner</string>
+  <string>net.blantz.forgejo-runner</string>
 
   <key>UserName</key>
   <string>brian</string>

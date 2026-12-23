@@ -2,11 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Nightly backup of Qdrant's collections to defiant (cluster-build#7): a login agent that runs
      backup.sh at 03:30, after the 02:00 evals. Install or update: install.sh. Run now:
-     launchctl kickstart gui/$(id -u)/com.lantz.qdrant-backup -->
+     launchctl kickstart gui/$(id -u)/net.blantz.qdrant-backup -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.qdrant-backup</string>
+  <string>net.blantz.qdrant-backup</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>

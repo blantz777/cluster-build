@@ -3,10 +3,10 @@
 # Copyright (C) 2026 Brian Lantz
 
 # Installs (or updates) the weekly mutation test run (cluster-build#29)'s login agent on defiant:
-# com.lantz.mutation-weekly.plist into ~/Library/LaunchAgents. It runs weekly.sh on Saturdays at 22:00.
+# net.blantz.mutation-weekly.plist into ~/Library/LaunchAgents. It runs weekly.sh on Saturdays at 22:00.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-LABEL=com.lantz.mutation-weekly
+LABEL=net.blantz.mutation-weekly
 DEST=$HOME/Library/LaunchAgents/$LABEL.plist
 mkdir -p "$HOME/ai-env/mutation" "$HOME/Library/LaunchAgents"
 sed "s|__HOME__|$HOME|g" "$HERE/$LABEL.plist" > "$DEST"

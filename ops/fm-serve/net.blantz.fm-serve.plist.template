@@ -9,7 +9,7 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.fm-serve</string>
+  <string>net.blantz.fm-serve</string>
 
   <key>ProgramArguments</key>
   <array>

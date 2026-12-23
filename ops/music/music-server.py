@@ -6,7 +6,7 @@
 
 ACE-Step loads its models for the first song and has no way to unload them (about 23 GB while a
 song is made), so the only way to give the memory back is to end the process. This wrapper is what
-launchd runs (com.lantz.music): it starts acestep-api, looks at /health and /v1/stats every few
+launchd runs (net.blantz.music): it starts acestep-api, looks at /health and /v1/stats every few
 seconds, and when the models are loaded and no job has been queued or running for MUSIC_IDLE_SECONDS
 (120) it stops the server and starts a fresh one, which comes up empty in about a minute. The
 router waits for /health to report no models (or not answer) before it loads the chat model it

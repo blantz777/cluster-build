@@ -3,13 +3,13 @@
 # Copyright (C) 2026 Brian Lantz
 
 # Installs (or updates) Renovate for the ai org (cluster-build#22): renovate@44.224.2 into
-# ~/ai-env/renovate, and the login agent com.lantz.renovate-weekly into ~/Library/LaunchAgents.
+# ~/ai-env/renovate, and the login agent net.blantz.renovate-weekly into ~/Library/LaunchAgents.
 # Pass --no-agent to install Renovate only (for a dry run before the agent goes live).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 VERSION=44.224.2
 ENV=$HOME/ai-env/renovate
-LABEL=com.lantz.renovate-weekly
+LABEL=net.blantz.renovate-weekly
 NODE_DIR=$(ls -d "$HOME"/.gradle/nodejs/node-v26.* 2>/dev/null | sort -V | tail -1)
 [ -n "$NODE_DIR" ] || { echo "no Node 26 in ~/.gradle/nodejs" >&2; exit 1; }
 export PATH="$NODE_DIR/bin:$PATH"

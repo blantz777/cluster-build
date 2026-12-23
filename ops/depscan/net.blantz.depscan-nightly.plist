@@ -2,11 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- The nightly dependency scan (cluster-build#8, step 2): a login agent on defiant that runs
      ops/depscan/nightly.sh at 04:30. Install or update: ops/depscan/install.sh. Run now:
-     launchctl kickstart gui/$(id -u)/com.lantz.depscan-nightly -->
+     launchctl kickstart gui/$(id -u)/net.blantz.depscan-nightly -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.depscan-nightly</string>
+  <string>net.blantz.depscan-nightly</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>

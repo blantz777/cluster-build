@@ -5,7 +5,7 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.node-exporter</string>
+  <string>net.blantz.node-exporter</string>
   <key>ProgramArguments</key>
   <array>
     <string>__BREW__/bin/node_exporter</string>

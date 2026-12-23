@@ -3,7 +3,7 @@
 
 // Renovate's whole configuration for the ai org (cluster-build#22): one global file here, no
 // renovate.json in the repos (requireConfig optional, no onboarding PRs). run.sh runs it on
-// Saturdays (launchd agent com.lantz.renovate-weekly); the Forgejo account is `renovate`.
+// Saturdays (launchd agent net.blantz.renovate-weekly); the Forgejo account is `renovate`.
 module.exports = {
   platform: 'forgejo',
   endpoint: 'http://synology.blantz.net:3000/api/v1',

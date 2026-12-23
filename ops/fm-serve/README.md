@@ -24,11 +24,11 @@ cd ~/git/ai/cluster-build/ops/fm-serve
 ./install.sh lan           # on shuttle
 ```
 
-It's a login agent (`~/Library/LaunchAgents/com.lantz.fm-serve.plist`), not a daemon: the
+It's a login agent (`~/Library/LaunchAgents/net.blantz.fm-serve.plist`), not a daemon: the
 on-device model needs the user's session. Logs: `~/fm-serve/logs/server.log`.
 
 ```bash
-launchctl kickstart -k gui/$(id -u)/com.lantz.fm-serve   # restart
+launchctl kickstart -k gui/$(id -u)/net.blantz.fm-serve   # restart
 ./install.sh --remove                                     # stop and remove
 /usr/bin/curl -s http://127.0.0.1:1976/health             # {"models":[{"name":"system","available":true},…]}
 ```

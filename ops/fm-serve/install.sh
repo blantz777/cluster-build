@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Brian Lantz
 
-# Installs `fm serve` as the login agent com.lantz.fm-serve on this Mac (run it on the Mac itself,
+# Installs `fm serve` as the login agent net.blantz.fm-serve on this Mac (run it on the Mac itself,
 # in a login session, as the user who will run it). See README.md.
 #
 #   ./install.sh loopback   # defiant: 127.0.0.1 only (the router runs there)
@@ -10,7 +10,7 @@
 #   ./install.sh --remove   # stop it and remove the agent
 set -euo pipefail
 
-LABEL=com.lantz.fm-serve
+LABEL=net.blantz.fm-serve
 PORT=${FM_SERVE_PORT:-1976}
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 DOMAIN="gui/$(id -u)"

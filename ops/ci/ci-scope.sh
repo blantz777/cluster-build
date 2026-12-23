@@ -67,7 +67,7 @@ fi
 case $repo in
   cluster-build) echo all ;;
   build-logic)
-    if ! grep -qv '^src/main/groovy/lantz\.frontend-conventions\.gradle$' <<<"$code"; then
+    if ! grep -qv '^src/main/groovy/net\.blantz\.frontend-conventions\.gradle$' <<<"$code"; then
       echo "$FRONTENDS"
     else
       echo "$APPS"

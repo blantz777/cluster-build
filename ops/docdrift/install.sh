@@ -3,10 +3,10 @@
 # Copyright (C) 2026 Brian Lantz
 
 # Installs (or updates) the weekly doc drift check's login agent on defiant:
-# com.lantz.docdrift-weekly.plist into ~/Library/LaunchAgents. It runs weekly.sh on Mondays at 06:00.
+# net.blantz.docdrift-weekly.plist into ~/Library/LaunchAgents. It runs weekly.sh on Mondays at 06:00.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-LABEL=com.lantz.docdrift-weekly
+LABEL=net.blantz.docdrift-weekly
 DEST=$HOME/Library/LaunchAgents/$LABEL.plist
 mkdir -p "$HOME/ai-env/docdrift" "$HOME/Library/LaunchAgents"
 sed "s|__HOME__|$HOME|g" "$HERE/$LABEL.plist" > "$DEST"

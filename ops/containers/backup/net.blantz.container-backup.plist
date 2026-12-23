@@ -3,11 +3,11 @@
 <!-- The nightly backup of the container hosts' /srv/ai (cluster-build#56, phase 5): a login agent
      on defiant that runs ops/containers/backup/backup.sh at 03:10. Install or update:
      ops/containers/backup/install.sh. Run now:
-     launchctl kickstart gui/$(id -u)/com.lantz.container-backup -->
+     launchctl kickstart gui/$(id -u)/net.blantz.container-backup -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.container-backup</string>
+  <string>net.blantz.container-backup</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>

@@ -5,7 +5,7 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.node-textfile</string>
+  <string>net.blantz.node-textfile</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>

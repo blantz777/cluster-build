@@ -2,11 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- The weekly doc drift check (cluster-build#15): a login agent on defiant that runs
      ops/docdrift/weekly.sh on Mondays at 06:00. Install or update: ops/docdrift/install.sh. Run now:
-     launchctl kickstart gui/$(id -u)/com.lantz.docdrift-weekly -->
+     launchctl kickstart gui/$(id -u)/net.blantz.docdrift-weekly -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.docdrift-weekly</string>
+  <string>net.blantz.docdrift-weekly</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>

@@ -2,11 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- The weekly mutation test run (cluster-build#29): a login agent on defiant that runs
      ops/mutation/weekly.sh on Saturdays at 22:00. Install or update: ops/mutation/install.sh. Run now:
-     launchctl kickstart gui/$(id -u)/com.lantz.mutation-weekly -->
+     launchctl kickstart gui/$(id -u)/net.blantz.mutation-weekly -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lantz.mutation-weekly</string>
+  <string>net.blantz.mutation-weekly</string>
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>

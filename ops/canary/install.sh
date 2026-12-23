@@ -3,10 +3,10 @@
 # Copyright (C) 2026 Brian Lantz
 
 # Installs (or updates) the weekly git-agent canary's login agent on defiant:
-# com.lantz.git-agent-canary.plist into ~/Library/LaunchAgents. It runs canary.py on Sundays at 05:00.
+# net.blantz.git-agent-canary.plist into ~/Library/LaunchAgents. It runs canary.py on Sundays at 05:00.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-LABEL=com.lantz.git-agent-canary
+LABEL=net.blantz.git-agent-canary
 DEST=$HOME/Library/LaunchAgents/$LABEL.plist
 mkdir -p "$HOME/ai-env/git-agent-canary" "$HOME/Library/LaunchAgents"
 sed "s|__HOME__|$HOME|g" "$HERE/$LABEL.plist" > "$DEST"

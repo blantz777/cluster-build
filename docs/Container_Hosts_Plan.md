@@ -653,7 +653,7 @@ As planned:
 
 **Done 2026-12-17.** What was built, and where it differs from the list below:
 
-- `lantz.app-conventions` applies Jib 3.5.6 (build-logic's README, "Container image"): base image
+- `net.blantz.app-conventions` applies Jib 3.5.6 (build-logic's README, "Container image"): base image
   `eclipse-temurin:27-jre-resolute` by digest, both platforms, uid 1001, the `appInfo` files in the
   image, login with the Maven token. An app's heap ceiling is `containerJvmFlags` in its
   `build.gradle`, the same as in its `run.sh`.
@@ -678,7 +678,7 @@ As planned:
   there but plain. Java asks for a font by its exact family name, so installing lookalikes in the
   image changes nothing without a change in the apps. See "Fonts" in phase 6.
 
-- **Jib in build-logic.** `lantz.app-conventions` applies `com.google.cloud.tools.jib`, so every
+- **Jib in build-logic.** `net.blantz.app-conventions` applies `com.google.cloud.tools.jib`, so every
   app gets `./gradlew jib` with no Dockerfile and no Docker on defiant:
   - base image: a Java 27 runtime (Temurin or Corretto), pinned by digest;
   - platforms `linux/amd64` and `linux/arm64`;
@@ -779,7 +779,7 @@ NAS, small files only, and the backup-coverage issue (cluster-build#45) lists it
   socket means SELinux confinement is off for that one container; it listens on nothing.
   git-agent's diagnosis prompt names the hosts (in effect from git-agent's next deploy).
 - Backing up: the NAS mount is gone from the Minis (phase 2), so defiant pulls instead:
-  `ops/containers/backup/` (login agent `com.lantz.container-backup`, 03:10) mirrors each host's
+  `ops/containers/backup/` (login agent `net.blantz.container-backup`, 03:10) mirrors each host's
   `/srv/ai`, without the secrets, to `~/ai-env/container-backup/<host>/`, which Time Machine keeps.
   Grafana's "Container host backup old" rule fires when a host's newest good copy is over 36
   hours old (`container_backup_last_timestamp_seconds{host,outcome}`; `ops/monitoring/grafana/alerts.py`).
@@ -834,7 +834,7 @@ For one app, or all six in one sitting:
    `ops/monitoring/gen-prometheus.py` and `ops/monitoring/install.sh`. The router's dashboard
    follows on the router's next deploy.
 4. (spot-the-difference's daily painting was a step here; done.)
-5. Stop the original: `sudo launchctl bootout system/com.lantz.<app>`. From here
+5. Stop the original: `sudo launchctl bootout system/net.blantz.<app>`. From here
    `sync-data.sh` refuses that app, and its deploy is `ops/container-deploy.sh <app>`, not
    `<app>/deploy.sh`.
 6. A week later: the plist, `~/ai-env/<app>`, the app's lines in `defiant.alloy`, `activate.sh`
@@ -885,7 +885,7 @@ defiant means opening that, on purpose and narrowly. mealie-helper doesn't call 
 moves in the same phase because both are `mini2`'s first apps.
 
 **Done 2026-12-18**, all ten steps: the key, the LAN listener, the `pf` rule and its boot daemon
-(`ops/pf/`; it is an `/etc/pf.lantz.conf` loaded by `com.lantz.pf`, not an anchor), bible's key,
+(`ops/pf/`; it is an `/etc/pf.blantz.conf` loaded by `net.blantz.pf`, not an anchor), bible's key,
 the `mini2` secrets and Alloy, the `ai/java-ytdlp` image, both apps deployed with
 `container-deploy.sh`, Apache pointed at `10.0.1.253:8093`, the originals stopped, the router
 redeployed (its `/mealie` redirect follows `cluster.mealie-helper.url`) and Prometheus and Alloy
@@ -904,7 +904,7 @@ without the key; only loopback is exempt, so the test now expects 401 without an
    `python3 -c 'import secrets; print(secrets.token_urlsafe(32))'` into
    `~/.config/ai-secrets/reranker.api-key` (mode 600) on defiant.
 2. **Listen on the LAN (done in the plist).** `--host 0.0.0.0` and `--api-key-file` in
-   `com.lantz.reranker.plist`; `reranker/deploy.sh`'s smoke test expects the LAN address to
+   `net.blantz.reranker.plist`; `reranker/deploy.sh`'s smoke test expects the LAN address to
    answer. **Deploy order matters: the key file before the deploy, and the `pf` rule (step 3)
    straight after.** Between the two the port is open to every machine on the LAN, with only the
    key in the way.

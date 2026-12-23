@@ -3,14 +3,14 @@
 # Copyright (C) 2026 Brian Lantz
 
 # Builds stt-serve (Apple's on-device speech to text over a WebSocket) and installs it as the
-# login agent com.lantz.stt on defiant, on loopback: Spock's server, on the same host, relays the
+# login agent net.blantz.stt on defiant, on loopback: Spock's server, on the same host, relays the
 # browser's dictation to it (spock#13). See README.md.
 #
 #   ./install.sh            # build, copy to ~/ai-env/stt, agent; then check it answers
 #   ./install.sh --remove   # stop it and remove the agent
 set -euo pipefail
 
-LABEL=com.lantz.stt
+LABEL=net.blantz.stt
 PORT=${STT_PORT:-1977}
 LOCALE=${STT_LOCALE:-en-US}
 HERE="$(cd "$(dirname "$0")" && pwd)"

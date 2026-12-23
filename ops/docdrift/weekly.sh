@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Brian Lantz
 
 # The weekly doc drift check (cluster-build#15): launchd starts it on Mondays at 06:00
-# (com.lantz.docdrift-weekly.plist; install with install.sh).
+# (net.blantz.docdrift-weekly.plist; install with install.sh).
 #
 # Brings clones of the ai repos up to origin/master in ~/ai-env/docdrift/src (never ~/git/ai, so
 # uncommitted work isn't checked), runs check.py over them, keeps findings.json and findings.txt

@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Brian Lantz
 
 # Runs Renovate over the ai org (cluster-build#22) with config.js. launchd runs it hourly 10:05-13:05
-# on Saturdays (com.lantz.renovate-weekly); by hand: run.sh [--dry-run] [ai/<repo> ...].
+# on Saturdays (net.blantz.renovate-weekly); by hand: run.sh [--dry-run] [ai/<repo> ...].
 # Renovate 44.224.2 lives in ~/ai-env/renovate (install.sh), on the Node build-logic downloads.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)

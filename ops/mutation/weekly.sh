@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Brian Lantz
 
 # The weekly mutation test run (cluster-build#29): launchd starts it on Saturdays at 22:00
-# (com.lantz.mutation-weekly.plist; install with install.sh). Usage: weekly.sh [repo ...]
+# (net.blantz.mutation-weekly.plist; install with install.sh). Usage: weekly.sh [repo ...]
 # (default: every JVM repo below).
 #
 # PIT runs only in this job's own clones, ~/ai-env/mutation/src/<repo> on origin/master, never in

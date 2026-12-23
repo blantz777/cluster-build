@@ -6,7 +6,7 @@ in the `apps` org are left out.
 
 - **Config:** `config.js`, the whole configuration (no `renovate.json` in the repos, no onboarding
   PRs). Account: `renovate` on Forgejo, token in `~/.config/renovate/token` (mode 600).
-- **When:** Saturdays at 10:05, 11:05, 12:05 and 13:05 (login agent `com.lantz.renovate-weekly`),
+- **When:** Saturdays at 10:05, 11:05, 12:05 and 13:05 (login agent `net.blantz.renovate-weekly`),
   away from the night jobs and deploy windows, since every PR starts a check-all on CI's one
   runner. At most 3 Renovate PRs open across the org and 2 new an hour; a release waits 3 days.
 - **Grouping:** one PR per family (Spring Boot, LangChain4j, test libraries, Gradle wrapper);
@@ -31,6 +31,6 @@ mealie-helper and cluster-build's docs, the Gradle 9.9.2 wrapper everywhere, dep
 ~/git/ai/cluster-build/ops/renovate/install.sh               # install Renovate + the agent
 ~/git/ai/cluster-build/ops/renovate/install.sh --no-agent    # Renovate only
 ~/git/ai/cluster-build/ops/renovate/run.sh --dry-run ai/mcp-api   # what it would do, no writes
-launchctl kickstart gui/$(id -u)/com.lantz.renovate-weekly   # run now
+launchctl kickstart gui/$(id -u)/net.blantz.renovate-weekly   # run now
 tail ~/ai-env/renovate/results.log                           # one line per run; logs/ has each run
 ```

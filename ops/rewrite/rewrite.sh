@@ -32,7 +32,7 @@ cd "$dir"
 skip=(-x compileJava -x compileTestJava)
 # A library with test fixtures (app-commons) has a third compile task the recipe JDK can't run.
 [[ ! -d src/testFixtures ]] || skip+=(-x compileTestFixturesJava)
-if grep -q "lantz.frontend-conventions" build.gradle 2>/dev/null; then
+if grep -q "net.blantz.frontend-conventions" build.gradle 2>/dev/null; then
     skip+=(-x npmSetup -x npmInstall -x npmBuild)
 fi
 echo "rewrite: compiling $(basename "$PWD")"

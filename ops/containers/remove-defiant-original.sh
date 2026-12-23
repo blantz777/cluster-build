@@ -20,7 +20,7 @@ if [[ $# -eq 0 ]]; then
 fi
 
 for app in "$@"; do
-  label="com.lantz.${app}"
+  label="net.blantz.${app}"
   plist="/Library/LaunchDaemons/${label}.plist"
   if launchctl print "system/${label}" >/dev/null 2>&1; then
     launchctl bootout "system/${label}"

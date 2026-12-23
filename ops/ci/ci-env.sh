@@ -8,7 +8,7 @@
 # shellcheck disable=SC2154 # repo and commit come from the script that sources this one
 
 # The runner's launchd environment has no SDKMAN JDK; set it here. Node needs no setup: Spock's,
-# mealie-helper's and music-maker's builds download a pinned Node (build-logic's lantz.frontend-conventions).
+# mealie-helper's and music-maker's builds download a pinned Node (build-logic's net.blantz.frontend-conventions).
 export JAVA_HOME=$HOME/.sdkman/candidates/java/current
 export PATH=$JAVA_HOME/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
 # No Gradle daemon: a daemon started from this environment must not serve the user's own builds.

@@ -3,10 +3,10 @@
 # Copyright (C) 2026 Brian Lantz
 
 # Installs (or updates) the container hosts' nightly backup on defiant as a login agent:
-# com.lantz.container-backup.plist into ~/Library/LaunchAgents. It runs backup.sh at 03:10.
+# net.blantz.container-backup.plist into ~/Library/LaunchAgents. It runs backup.sh at 03:10.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-LABEL=com.lantz.container-backup
+LABEL=net.blantz.container-backup
 DEST=$HOME/Library/LaunchAgents/$LABEL.plist
 mkdir -p "$HOME/ai-env/container-backup" "$HOME/Library/LaunchAgents"
 sed "s|__HOME__|$HOME|g" "$HERE/$LABEL.plist" > "$DEST"

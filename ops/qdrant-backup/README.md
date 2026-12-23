@@ -1,7 +1,7 @@
 # Qdrant backup (cluster-build#7)
 
 Qdrant runs on the NAS (10.0.0.254), so a snapshot left on the NAS is no backup. Every night at
-03:30 `com.lantz.qdrant-backup`, a login agent on defiant, runs `backup.sh`:
+03:30 `net.blantz.qdrant-backup`, a login agent on defiant, runs `backup.sh`:
 
 1. asks Qdrant for a snapshot of each collection (`documents_v4` is about 760K chunks);
 2. downloads it to `~/ai-env/qdrant-backups/<collection>/` and checks its SHA-256 against Qdrant's;
@@ -21,7 +21,7 @@ copies it.
 
 ## Checking it
 
-- **Restore test, monthly** (`restore-test.sh`, login agent `com.lantz.qdrant-restore-test`, the
+- **Restore test, monthly** (`restore-test.sh`, login agent `net.blantz.qdrant-restore-test`, the
   1st at 05:00): uploads one collection's newest snapshot into a scratch collection on the NAS
   (`restoretest_<collection>`, never the live one; one collection a month, in turn), checks its
   point count equals the `.points` file, deletes it. Log `~/ai-env/qdrant-backups/restore-test.log`.
@@ -32,7 +32,7 @@ copies it.
   36 hours), *Qdrant restore test failed*, *Qdrant restore test not run* (none passed for 40 days).
 
 - Install or update: `./install.sh` (both agents) (needs the API key in `~/.config/qdrant/api-key`, mode 600).
-- Run now: `launchctl kickstart gui/$(id -u)/com.lantz.qdrant-backup`; log
+- Run now: `launchctl kickstart gui/$(id -u)/net.blantz.qdrant-backup`; log
   `~/ai-env/qdrant-backups/backup.log`.
 - Settings (environment): `QDRANT_URL`, `COLLECTIONS` (overrides the list), `EXTRA`, `ROOT`, `KEEP`, `KEY_FILE`.
 

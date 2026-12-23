@@ -20,8 +20,8 @@ The scripts are in `scripts/` beside this file (`~/git/ai/cluster-build/skills/g
 - Measure, change one thing, measure again. Report times from the same machine, daemon warm.
 - Never fix an up-to-date problem with `outputs.upToDateWhen { true }` on a task that really
   has inputs, or by dropping a task from `check`. Declare the inputs and outputs.
-- The apps' build rules are in `build-logic` (`lantz.app-conventions`,
-  `lantz.frontend-conventions`): fix a shared cause there, once. The libraries keep their own
+- The apps' build rules are in `build-logic` (`net.blantz.app-conventions`,
+  `net.blantz.frontend-conventions`): fix a shared cause there, once. The libraries keep their own
   build files on purpose. A build-logic change rebuilds everything: check with
   `./check-all.sh build-logic` before saying it is done.
 - Not while CI or another build runs (the script refuses): the frontend apps share one Node

@@ -18,7 +18,7 @@ exporter (`git_agent_canary_last_timestamp_seconds{repo,outcome}`, `git_agent_ca
 `git_agent_canary_duration_seconds`). Grafana's "PR flow canary" alert (`ops/monitoring/grafana/
 alerts.py`) mails when no run has passed for 8 days; git-agent diagnoses it like the others.
 
-- Run now: `launchctl kickstart gui/$(id -u)/com.lantz.git-agent-canary`
+- Run now: `launchctl kickstart gui/$(id -u)/net.blantz.git-agent-canary`
   (or `python3 ops/canary/canary.py`; `--dry-run` prints the issue text only).
 - A run takes 5 to 15 minutes when all is well. It uses the Forgejo issues token
   (`~/.config/forgejo/issues-token`).
