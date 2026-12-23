@@ -19,7 +19,7 @@ Error Prone + NullAway, PMD, the 95% coverage gate, the Tomcat pin, the licence 
 Before it:
 
 - Every `net.blantz` library the app uses must have a release on Maven Central (the script refuses
-  otherwise). mcp-api and mcpserver have, since 2026-12-23.
+  otherwise). mcp-api and mcpserver have, since 2026-12-23 (built for Java 17 from 1.0.2 and 2.1.2).
 - Commit or stash the repo's other work, so `git diff` afterwards shows only this.
 
 After it:
@@ -28,7 +28,8 @@ After it:
   leftover reference to `../build-logic` would still resolve and hide the mistake.
 - `--java-release N` (default 27) sets the Java release the class files are for. It cannot be lower
   than the release the libraries were built for: Gradle refuses to resolve them, and the app would
-  not start on the older Java anyway. mcp-api 1.0.1 and mcpserver 2.1.1 are built for 27.
+  not start on the older Java anyway. mcp-api 1.0.2 and mcpserver 2.1.2 are built for 17 (1.0.1
+  and 2.1.1 were for 27), so an app whose own code allows it can go as low as 17.
 - When build-logic's conventions change (a PMD or Spotless version, an Error Prone check), the
   `TAIL` in `standalone.py` is the copy to bring in step; a repo already converted keeps what it
   got.
