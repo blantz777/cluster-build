@@ -1,12 +1,12 @@
 # app-commons: survivors judged equivalent. Read each one before adding a row.
 Uploads.pixels	removed call to javax/imageio/ImageReader::dispose	1	dispose() only frees the ImageReader after the size is read; the returned pixel count is the same without it
 Uploads.pixels	removed conditional - replaced equality check with false	1	without the hasNext() check, readers.next() throws NoSuchElementException, which the catch of RuntimeException turns into the same 0
-Uploads.pixels	replaced long return with 0 for com/lantz/appcommons/Uploads::pixels	1	the changed return is the "no reader" return, which already returns 0
+Uploads.pixels	replaced long return with 0 for net/blantz/appcommons/Uploads::pixels	1	the changed return is the "no reader" return, which already returns 0
 AddressLimiter.lambda$allow$1	removed conditional - replaced equality check with true	1	when the address is refused the count is replaced by one that still has taken >= most; only taken < most is ever read, so a count that keeps growing is refused just the same
 DailyBudget.read	removed conditional - replaced equality check with false	1	without the null-file guard, Files.readString(null) throws NullPointerException, which the catch of RuntimeException turns into the same fresh day
 GuardedFetcher.client	removed conditional - replaced equality check with true	1	setUserAgent(null) leaves the client on its default agent, exactly what skipping the call does
 GuardedFetcher.copy	changed conditional boundary	1	InputStream.read(buffer) with a non-empty buffer returns -1 or at least 1, never 0, so n >= 0 and n > 0 stop at the same place
 GuardedFetcher.internal	removed conditional - replaced equality check with true	1	isAnyLocalAddress() (0.0.0.0 and ::) is also caught by the reserved ranges that follow (first byte 0, and an IPv4 address inside), so the check adds nothing
-HomeNetwork.mine	replaced boolean return with true for com/lantz/appcommons/HomeNetwork::mine	1	the return in the catch of SocketException, which NetworkInterface.getByInetAddress throws only on an I/O error of the operating system; a test cannot make it
+HomeNetwork.mine	replaced boolean return with true for net/blantz/appcommons/HomeNetwork::mine	1	the return in the catch of SocketException, which NetworkInterface.getByInetAddress throws only on an I/O error of the operating system; a test cannot make it
 ProofOfWork.spend	changed conditional boundary	1	colon == 0 gives the empty challenge by either branch (substring(0, 0) is empty), so < 0 and <= 0 agree
 SafetyCheck.small	removed call to java/awt/Graphics2D::dispose	1	dispose() only frees the Graphics2D of an in-memory picture; the pixels are already drawn, so no test can see it gone

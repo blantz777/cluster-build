@@ -1,6 +1,6 @@
 // Umbrella composite build for local development only. Every repo still builds, tests and
 // publishes on its own; this just lets one command build them together. Inside this build Gradle
-// substitutes each com.lantz:* dependency with the sibling's source, so no publishToMavenLocal
+// substitutes each net.blantz:* dependency with the sibling's source, so no publishToMavenLocal
 // round trip, no build order, and no stale library jar.
 //
 //   ./gradlew checkAll      Spotless + PMD + tests + coverage for every repo

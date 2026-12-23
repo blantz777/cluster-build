@@ -1,5 +1,5 @@
 # spock: survivors judged equivalent. Read each one before adding a row.
-ConversationStore.list	replaced return value with Collections.emptyList for com/lantz/spock/conversations/ConversationStore::list	2	the original returns List.of(); an empty list equals Collections.emptyList(), and a test that told them apart would pin an implementation detail
-ConversationStore.rename	replaced return value with Optional.empty for com/lantz/spock/conversations/ConversationStore::rename	2	the original already returns Optional.empty() on these paths, so the replacement is the same value
-ConversationStore.delete	replaced boolean return with false for com/lantz/spock/conversations/ConversationStore::delete	1	the original returns the literal false there, so the replacement is the same code
+ConversationStore.list	replaced return value with Collections.emptyList for net/blantz/spock/conversations/ConversationStore::list	2	the original returns List.of(); an empty list equals Collections.emptyList(), and a test that told them apart would pin an implementation detail
+ConversationStore.rename	replaced return value with Optional.empty for net/blantz/spock/conversations/ConversationStore::rename	2	the original already returns Optional.empty() on these paths, so the replacement is the same value
+ConversationStore.delete	replaced boolean return with false for net/blantz/spock/conversations/ConversationStore::delete	1	the original returns the literal false there, so the replacement is the same code
 ImagePolicyFilter.origin	removed conditional - replaced equality check with false	1	a blank URL parses with no scheme and falls through to the same "" the blank check returns

@@ -26,7 +26,7 @@ own; this build just lets one command build them together.
 `settings.gradle` includes each sibling repo that exists (`../mcp-api`, `../mcpclient`,
 `../mcpserver`, `../frontend-protocols`, `../rag-common`, `../cloud-chat`, `../app-commons`, `../mcpsample`,
 `../Ai-router`, `../git-agent`, `../ingest-watcher`, `../spock`, `../mealie-helper`). Inside this
-build, Gradle substitutes every `com.lantz:*` dependency with the sibling's source. That means no
+build, Gradle substitutes every `net.blantz:*` dependency with the sibling's source. That means no
 publish round trip, no build order to get right, and no stale library jar.
 
 ```bash
@@ -35,7 +35,7 @@ publish round trip, no build order to get right, and no stale library jar.
 ./gradlew publishLibraries      # publish the six library snapshots to the Forgejo Maven registry
 ```
 
-A repo built on its own (outside this build) resolves `com.lantz:*` snapshots from the `ai` org's
+A repo built on its own (outside this build) resolves `net.blantz:*` snapshots from the `ai` org's
 Maven registry on Forgejo (`http://synology.blantz.net:3000/api/packages/ai/maven`), with
 `forgejoMavenUser` and `forgejoMavenToken` from `~/.gradle/gradle.properties`. CI publishes a
 library's snapshot after a passing push to its master; `publishLibraries` is for doing it by hand.

@@ -32,7 +32,7 @@ from pathlib import Path
 BASE = os.environ.get("FORGEJO_API", "http://synology.blantz.net:3000/api/v1")
 REPO = "mcpsample"
 OWNER = "ai"
-TARGET = "src/main/java/com/lantz/mcpsample/StdioConfig.java"
+TARGET = "src/main/java/net/blantz/mcpsample/StdioConfig.java"
 LABEL = "git-agent"
 POLL = 60
 WAIT = {"pr": 90 * 60, "check": 60 * 60, "revision": 60 * 60}

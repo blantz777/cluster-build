@@ -79,7 +79,7 @@ def read_ledger(xml_path, repo=None):
 
 
 def short(cls):
-    """com.lantz.rag.CollectionAlias → CollectionAlias (a nested class keeps its outer name)."""
+    """net.blantz.rag.CollectionAlias → CollectionAlias (a nested class keeps its outer name)."""
     return cls.rsplit(".", 1)[-1].replace("$", ".")
 
 

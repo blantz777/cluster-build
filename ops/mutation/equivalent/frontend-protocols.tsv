@@ -2,5 +2,5 @@
 AnthropicService.lambda$toolUseId$0	changed conditional boundary	1	the sweep of expired dedup entries only frees memory: a lookup already ignores an entry at or past the window, so removing one a tick earlier or later changes nothing a caller sees
 AnthropicService.lambda$toolUseId$0	removed conditional - replaced comparison check with false	1	the same sweep: skipping it only leaves expired entries in the map, which the lookup ignores
 EventWriter.keepAlive	changed conditional boundary	1	needs System.nanoTime() minus the last write to equal the idle limit to the nanosecond, which no test can arrange
-SessionIdExtractor.jsonSessionId	replaced return value with "" for com/lantz/protocol/utils/SessionIdExtractor::jsonSessionId	2	its only caller turns null and blank into the same answer (null), so returning "" instead of null changes nothing
+SessionIdExtractor.jsonSessionId	replaced return value with "" for net/blantz/protocol/utils/SessionIdExtractor::jsonSessionId	2	its only caller turns null and blank into the same answer (null), so returning "" instead of null changes nothing
 EarlyStart.earlyFailure	changed conditional boundary	1	awaitNanos(0) returns at once, the same as skipping the loop when nanos is 0

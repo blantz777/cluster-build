@@ -92,7 +92,7 @@ class Canary(unittest.TestCase):
     def test_the_issue_text_is_the_form_git_agent_reads(self):
         text = canary.body("2026-12-18")
         self.assertIn("### Tool\n\ndocument_file\n", text)
-        self.assertIn("### Ref\n\nmcpsample:master:src/main/java/com/lantz/mcpsample/StdioConfig.java\n", text)
+        self.assertIn("### Ref\n\nmcpsample:master:src/main/java/net/blantz/mcpsample/StdioConfig.java\n", text)
         self.assertIn("### Description\n\nCanary of 2026-12-18", text)
         self.assertIn("Checked by the weekly canary on 2026-12-18.", text)
 

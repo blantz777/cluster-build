@@ -17,13 +17,13 @@ it a second time when working in cluster-build. To restore: copy it back to `~/g
 
 | Project | What it is | Type |
 |---|---|---|
-| [mcp-api](mcp-api/README.md) | Framework-free tool model: `ToolDefinition`, `ToolParameter` (typed), `ToolExecutor`, `ToolErrors` | Java lib `com.lantz:mcp-api:1.0.1-SNAPSHOT` |
-| [mcpclient](mcpclient/CLAUDE.md) | MCP client library — connects to external MCP servers (stdio/HTTP), aggregates tools | Java lib `com.lantz:mcpclient:2.0.1-SNAPSHOT` |
-| [mcpserver](mcpserver/CLAUDE.md) | MCP server library — Streamable HTTP + stdio transport, JSON-RPC 2.0 | Java lib `com.lantz:mcpserver:2.1.1-SNAPSHOT` |
-| [rag-common](rag-common/README.md) | Qdrant RAG contract shared by writer and reader: payload keys, embedding model + splitter, payload decoder, searcher, collection check | Java lib `com.lantz:rag-common:1.0.1-SNAPSHOT` |
-| [cloud-chat](cloud-chat/README.md) | Framework-free chat clients: OpenAI-compatible `/chat/completions` and Anthropic Messages (`CloudChatProvider`, `CloudChatRequest`, `ChatTurn`, `CloudHttp`) | Java lib `com.lantz:cloud-chat:1.0.1-SNAPSHOT` |
-| [app-commons](app-commons/README.md) | What the small public apps share (cluster-build#49): `Makers` (a browser key, no accounts), `HomeNetwork`, `AddressLimiter`, `GuardedFetcher` (public links only, the checked address is the one connected to; the router's `fetch_page` and image sources use it too, Ai-router#42), `ArtPainter` (the router's `/v1/images/art`), `Uploads`, what opens Music Maker and Poster Maker to the outside for demonstrations only (`Retention`, `DemoMark`, `DailyBudget`, `ProofOfWork`; app-commons#1), `Library` and `ArticleTitles` (the wiki articles in Qdrant that Word Search and Trivia Quiz draw on), and test fixtures (`TestNet`, `DirectExecutorService`); a new app builds on it, not on a copy of another app | Java lib `com.lantz:app-commons:1.0.0-SNAPSHOT` |
-| [frontend-protocols](frontend-protocols/CLAUDE.md) | Wire-format protocol library — Anthropic/OpenAI/Ollama/Gemini translation | Java lib `com.lantz:frontend-protocols:3.3.2-SNAPSHOT` |
+| [mcp-api](mcp-api/README.md) | Framework-free tool model: `ToolDefinition`, `ToolParameter` (typed), `ToolExecutor`, `ToolErrors` | Java lib `net.blantz:mcp-api:1.0.1-SNAPSHOT` |
+| [mcpclient](mcpclient/CLAUDE.md) | MCP client library — connects to external MCP servers (stdio/HTTP), aggregates tools | Java lib `net.blantz:mcpclient:2.0.1-SNAPSHOT` |
+| [mcpserver](mcpserver/CLAUDE.md) | MCP server library — Streamable HTTP + stdio transport, JSON-RPC 2.0 | Java lib `net.blantz:mcpserver:2.1.1-SNAPSHOT` |
+| [rag-common](rag-common/README.md) | Qdrant RAG contract shared by writer and reader: payload keys, embedding model + splitter, payload decoder, searcher, collection check | Java lib `net.blantz:rag-common:1.0.1-SNAPSHOT` |
+| [cloud-chat](cloud-chat/README.md) | Framework-free chat clients: OpenAI-compatible `/chat/completions` and Anthropic Messages (`CloudChatProvider`, `CloudChatRequest`, `ChatTurn`, `CloudHttp`) | Java lib `net.blantz:cloud-chat:1.0.1-SNAPSHOT` |
+| [app-commons](app-commons/README.md) | What the small public apps share (cluster-build#49): `Makers` (a browser key, no accounts), `HomeNetwork`, `AddressLimiter`, `GuardedFetcher` (public links only, the checked address is the one connected to; the router's `fetch_page` and image sources use it too, Ai-router#42), `ArtPainter` (the router's `/v1/images/art`), `Uploads`, what opens Music Maker and Poster Maker to the outside for demonstrations only (`Retention`, `DemoMark`, `DailyBudget`, `ProofOfWork`; app-commons#1), `Library` and `ArticleTitles` (the wiki articles in Qdrant that Word Search and Trivia Quiz draw on), and test fixtures (`TestNet`, `DirectExecutorService`); a new app builds on it, not on a copy of another app | Java lib `net.blantz:app-commons:1.0.0-SNAPSHOT` |
+| [frontend-protocols](frontend-protocols/CLAUDE.md) | Wire-format protocol library — Anthropic/OpenAI/Ollama/Gemini translation | Java lib `net.blantz:frontend-protocols:3.3.2-SNAPSHOT` |
 | [mcpsample](mcpsample/CLAUDE.md) | Reference MCP server (weather tool); bundled into Ai-router | Java app |
 | [Ai-router](Ai-router/CLAUDE.md) | The router — routes all AI client traffic to cluster nodes, RAG, MCP tools, skills, plugins | Java app (Spring Boot) |
 | [git-agent](git-agent/CLAUDE.md) | Autonomous coding agent exposed as MCP tools | Java app (Spring Boot, port 8082) |
@@ -39,6 +39,7 @@ it a second time when working in cluster-build. To restore: copy it back to `~/g
 | [trivia-quiz](trivia-quiz/README.md) | Trivia Quiz page + API (cluster-build#54): pick a world (Star Trek, Star Wars, Marvel, the Arrowverse) and a level, and get a multiple-choice quiz to answer on the page or print; a quiz is drawn in code from a seed, so its address brings it back, and playing asks no model and no other service. The questions are written ahead of time, one file per world in the repo (`questions/<topic>.json`): each is about one of the world's biggest articles in Qdrant's `documents` and its answer is the article's name, so the wrong answers are other articles of the same kind; the brainiac model writes a question from the article's opening chunks, and it is kept only if it doesn't give its answer away, its supporting sentence is in the text word for word, and the fast model, given the text and the question, answers with the article's name (`WriteQuestionsLiveTest`, through the router's Ollama gateway); new 2026-12-15, in Forgejo and CI, under launchd (`com.lantz.trivia-quiz`) and public at `https://www.blantz.net/trivia/` since 2026-12-16 | Java app (Spring Boot, port 8098) |
 | [java-tips](java-tips/README.md) | Java Tips page + API (cluster-build#67): one Java tip a day for LinkedIn. A morning job suggests a topic from a curated pool (82 topics in five templates, plus the topics the brainiac model proposes weekly or on request, which you accept or reject; never one already vetoed, dropped or made; "too basic" in recent veto reasons raises the level); on the app page you accept or veto it (a veto gets the next suggestion at once), the brainiac model writes a before/after poster, the code is compiled in-process on Java 27 (`--enable-preview` for a preview tip, marked on the poster; Spring code is not compiled), the fast model checks every claim, and the poster is lettered in Java2D; veto the poster to redraw or drop it, then post it yourself and mark it posted. Home network only (`HomeNetwork.direct`); models through the router's Ollama gateway; first slice 2026-12-18, local only: not yet deployed, no port in `cluster.properties` (default 8100) | Java app (Spring Boot, port 8100) |
 | [who-am-i](who-am-i/README.md) | Who Am I? page + API (cluster-build#77): pick a world (Star Trek, Star Wars, Marvel, the Arrowverse) and a level, and guess each character of a round from five clues in its own voice, the hardest first; a wrong guess or "Next clue" shows the next, and the fewer clues a right guess needs, the more points (5 down to 1). A round is drawn in code from a seed, so its address brings it back, and playing asks no model and no other service. The clues are written ahead of time, one file per world in the repo (`riddles/<topic>.json`), on Trivia Quiz's pattern: the brainiac model writes five clues from the opening chunks of one of the world's biggest articles that is about a character, and they are kept only if no clue uses a word of the name, the fact shown afterwards is in the text word for word, and the fast model, given the text and the clues, names the character (`WriteRiddlesLiveTest`, through the router's Ollama gateway); new 2026-12-21, in Forgejo and CI, a container on `mini1` and public at `https://www.blantz.net/whoami/` the same day | Java app (Spring Boot, port 8101) |
+| [forgejo-mcp](forgejo-mcp/README.md) | MCP server for Forgejo (cluster-build#86), meant for use outside the cluster too: 79 tools in 7 sets (repos, issues, pulls, actions, releases, account, projects) over stdio or Streamable HTTP, built on mcpserver; a read-only mode, deleting tools off unless asked for, every tool's effect reported as MCP annotations (`ToolEffect` in mcp-api); project boards through Forgejo 18's Project API (list, create, change, delete, add an issue, list a board's issues; no columns yet upstream), tried on the 18.0 test build; new 2026-12-22, local only: not yet on Forgejo, in CI or in cluster-build's lists | Java app (Spring Boot; stdio, or HTTP port 8105) |
 | [reranker](reranker/README.md) | Cross-encoder reranker server (MPS), TEI-compatible `/rerank` | Python (FastAPI) |
 | [build-logic](build-logic/README.md) | `lantz.app-conventions` Gradle plugin for the apps (Java 27, Spotless, PMD ruleset, JaCoCo 95% gate); `lantz.frontend-conventions` (Spock, mealie-helper: npm with a pinned, downloaded Node) | Gradle included build |
 | [evals](evals/README.md) | Coding eval suite (#8): tasks from these repos' history, run against each role's model through the router's node gates; `run.py`, results in `~/ai-env/evals/` | Python (stdlib; pytest) |
@@ -50,7 +51,8 @@ it a second time when working in cluster-build. To restore: copy it back to `~/g
 mcp-api ──► mcpclient ──────────────────────────────► Ai-router
    └──────► mcpserver ─────────────────────────────► Ai-router
                 ├───────► mcpsample (bundled jar) ──► Ai-router
-                └───────► git-agent
+                ├───────► git-agent
+                └───────► forgejo-mcp
 frontend-protocols (wire formats; ChatBackend SPI) ─► Ai-router
 rag-common ─────────────► Ai-router, ingest-watcher
 cloud-chat ─────────────► Ai-router, mealie-helper, music-maker, trivia-quiz, java-tips
@@ -65,7 +67,7 @@ reusable outside this cluster. The apps share build conventions through `build-l
 The libraries are `-SNAPSHOT` versions published to the private `ai` org's Maven registry on Forgejo
 (`http://synology.blantz.net:3000/api/packages/ai/maven`). CI publishes a library's snapshot when a
 push to its master passes the check. Inside cluster-build Gradle uses their source; a repo built on
-its own resolves `com.lantz:*` from the registry (credentials `forgejoMavenUser` /
+its own resolves `net.blantz:*` from the registry (credentials `forgejoMavenUser` /
 `forgejoMavenToken` in `~/.gradle/gradle.properties`), never `~/.m2`.
 
 ## Building
@@ -234,8 +236,12 @@ fit defiant's 4K. There is no Mac Pro node. Hardware history is in `Ai-router/do
   `java-library` (some take Spring Boot 4.2 / Spring 7.1 as `compileOnly` for auto-configuration).
 - **Logback forced to Spring Boot's version** (1.6.6 for Boot 4.2.0) in the apps that pin it, so no
   transitive dependency can pull logback-classic out of step with logback-core.
-- **Package root `com.lantz.*`** — the shared tool model is `com.lantz.mcp.api` in the `mcp-api`
-  artifact.
+- **Package root `net.blantz.*`, Maven group `net.blantz`** (renamed from `com.lantz` on 2026-12-22,
+  cluster-build#87; blantz.net is the domain we own) — the shared tool model is
+  `net.blantz.mcp.api` in the `mcp-api` artifact. Still under the old name until #87's later
+  steps: the launchd labels (`com.lantz.<service>`, their plists and logs), the pf anchor, and
+  the Gradle plugin ids (`lantz.app-conventions`, `lantz.frontend-conventions`). evals' task files
+  keep `com/lantz` paths on purpose: they name files as they were at old commits.
 - **Quality gates** (every Java repo): Spotless
   (google-java-format, auto-applied on compile), PMD 7.29.0, and JaCoCo coverage verification at
   **LINE ≥ 0.95 AND BRANCH ≥ 0.95**, wired into `./gradlew check`. `bootJar`/`build` alone skips

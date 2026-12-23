@@ -48,7 +48,7 @@ A Python runner (`evals/run.py`), standard library plus the repos' own Gradle:
    `background` priority, so a nightly run never delays a chat.
 4. **Apply:** whole-file answers written back, cleaned the way git-agent cleans them
    (`singleFile`'s rules, ported), so formatting debris doesn't count against a model.
-5. **Grade:** the task's command (e.g. `./gradlew test --tests 'com.lantz…FooTest' -q`), with a
+5. **Grade:** the task's command (e.g. `./gradlew test --tests 'net.blantz…FooTest' -q`), with a
    time limit. Review and plan tasks call the judge.
 6. **Record:** one JSON line per task: run id, task id, model, role, score, pass, seconds, prompt
    and output tokens (`prompt_eval_count`, `eval_count`), the grader's last lines, and the model's

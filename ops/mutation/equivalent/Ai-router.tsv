@@ -56,7 +56,7 @@ LocalGraph.directory	changed conditional boundary	1	at slash 0 substring(0, 0) i
 LocalGraph.baseName	removed conditional - replaced comparison check with false	1	baseName is only called with Java file paths, which always have an extension, so dot is never negative
 GatedHttpClient.model	removed conditional - replaced equality check with false	1	a blank body gets past the guard and readTree of blank text is a MissingNode: no "model", so null
 NodeGate.enter	changed conditional boundary	1	`remaining <= 0` to `< 0`: the only difference is one more awaitNanos(0), which returns at once with 0 or less (and the next pass gives up); it needs max-wait zero and the thread to be scheduled in between, no test can arrange the difference
-NodeGate.lambda$admit$1	replaced long return with 0 for com/lantz/airouter/gate/NodeGate::lambda$admit$1	1	the tie-break of the sort by arrival order: the waiters list is in arrival order (appended with an increasing seq, removed in place) and the sort is stable, so ties keep it anyway
+NodeGate.lambda$admit$1	replaced long return with 0 for net/blantz/airouter/gate/NodeGate::lambda$admit$1	1	the tie-break of the sort by arrival order: the waiters list is in arrival order (appended with an increasing seq, removed in place) and the sort is stable, so ties keep it anyway
 NodeGates.forUrl	removed conditional - replaced equality check with false	1	byAddress is a LinkedHashMap, whose get(null) is null: Optional.ofNullable gives the same empty Optional
 NodeGates.meter	removed conditional - replaced equality check with false	2	the two guards (contains, then add) both return for a model already metered: with one gone the other does it
 NodeGates.address	removed conditional - replaced equality check with false	1	a blank URL parses to a URI with no host, so null comes back just the same
@@ -71,9 +71,9 @@ FailoverStreamingChatModel.withInvocation	removed conditional - replaced equalit
 BackendHealthMonitor.probe	removed conditional - replaced equality check with true	1	a backend with a blank default model would go on to maybeRewarm, which returns first: the registry drops blank names from /api/tags, so resolve("") finds no backend
 QdrantDirectRetriever.applyReranking	changed conditional boundary	1	filtered.size() > maxSurvivors against >=: at equality subList(0, maxSurvivors) is the whole list, so the result is the same
 QdrantDirectRetriever.bothLanes	changed conditional boundary	1	filtered.size() > maxSurvivors against >=: at equality subList(0, maxSurvivors) is the whole list, so the result is the same
-QdrantDirectRetriever.retrieve	removed call to com/lantz/airouter/feedback/RequestTrace::retrieved	1	RequestTrace.retrieved(0) adds 0 to a counter that starts at 0, so removing the call changes nothing
+QdrantDirectRetriever.retrieve	removed call to net/blantz/airouter/feedback/RequestTrace::retrieved	1	RequestTrace.retrieved(0) adds 0 to a counter that starts at 0, so removing the call changes nothing
 JobScheduler.lambda$result$0	removed conditional - replaced equality check with true	1	the filter only skips blank lines before findFirst, and the first line of answer.strip() is never blank
-JobScheduler.lambda$result$0	replaced boolean return with true for com/lantz/airouter/jobs/JobScheduler::lambda$result$0	1	the filter only skips blank lines before findFirst, and the first line of answer.strip() is never blank
+JobScheduler.lambda$result$0	replaced boolean return with true for net/blantz/airouter/jobs/JobScheduler::lambda$result$0	1	the filter only skips blank lines before findFirst, and the first line of answer.strip() is never blank
 JobScheduler.result	changed conditional boundary	1	r.length() <= 120 against <: at exactly 120 characters substring(0, 120) is the same string
 CloudGate.because	removed conditional - replaced equality check with false	1	restoring a null outer reason with REASON.set(null) instead of remove(): ThreadLocal.get() answers null either way
 CloudGate.price	changed conditional boundary	1	two different map keys of equal length cannot both be prefixes of the same model name, so > and >= pick the same key
@@ -82,7 +82,7 @@ GenerateImageTool.isImageRequest	removed conditional - replaced equality check w
 DurableMemory.add	changed conditional boundary	1	t.length() > maxChars against >=: at equality substring(0, maxChars) is the same text
 DurableMemory.relevant	changed conditional boundary	1	prompt.length() > 2000 against >=: at exactly 2000 characters substring(0, 2000) is the same text
 DurableMemory.relevant	removed conditional - replaced equality check with true	1	the null and blank prompt guards are each tested; what is left is facts.isEmpty(), and with no facts the stream is empty so List.of() comes back anyway
-DurableMemory.relevant	replaced return value with Collections.emptyList for com/lantz/airouter/memory/DurableMemory::relevant	1	the original returns List.of() there, which equals an empty list
+DurableMemory.relevant	replaced return value with Collections.emptyList for net/blantz/airouter/memory/DurableMemory::relevant	1	the original returns List.of() there, which equals an empty list
 BriefingSelector.cosine	removed conditional - replaced equality check with false	1	the a.length == 0 guard: with no elements the loop leaves na == 0 and the next line returns 0 as well (mismatched lengths are tested)
 WebSearchTool.asksForTheWeb	removed conditional - replaced equality check with true	1	the "look up online" test cannot decide the answer alone: every prompt containing it also contains "look up", which is tested next
 JobFile.endsEntry	removed conditional - replaced equality check with false	1	the startsWith(indent + "-") shortcut: a line that starts so has lead == indent.length() and no extra space, so the return below gives true as well
@@ -101,7 +101,7 @@ ClassPathSkillLoader.loadSkills	changed conditional boundary	1	slash > 0 against
 ClassPathSkillLoader.parseManifest	changed conditional boundary	3	end > 0 against >= (indexOf starts at 4, so end is 4 or more or -1), colon > 0 against >= (a line starting with ':' has an empty key, matching neither name nor description) and bodyStart < 0 against <= (indexOf starts after end, so it is positive or -1)
 ClassPathSkillLoader.relativePath	changed conditional boundary	1	idx >= 0 against >: idx is 0 only for a URI that starts with the marker, but every resource URI starts with a scheme
 OutboundGuard.normal	removed conditional - replaced equality check with false	1	a URI with a scheme and an authority never has a null raw path (it is empty), so the null test never decides
-OutboundGuard.texts	replaced return value with Collections.emptyList for com/lantz/airouter/utils/OutboundGuard::texts	1	for a null conversation the original returns its still-empty list, equal to an empty list
+OutboundGuard.texts	replaced return value with Collections.emptyList for net/blantz/airouter/utils/OutboundGuard::texts	1	for a null conversation the original returns its still-empty list, equal to an empty list
 JobSpec.from	removed conditional - replaced equality check with true	1	the name.isEmpty() term: an empty name also fails the NAME pattern, which needs a character, so it throws with the same message
 Mailer.password	removed conditional - replaced equality check with false	1	the file.isEmpty() term: with no inline password and no file, Path.of("") is no regular file and the method returns "", the same as the inline value
 MusicServer.awaitReady	changed conditional boundary	1	compares two System.nanoTime() readings for >= against >; equality needs the same nanosecond, which no test can arrange
@@ -116,9 +116,9 @@ FeedItems.title	removed conditional - replaced equality check with true	1	the st
 FeedbackController.feedback	changed conditional boundary	1	note.length() > MAX_NOTE against >=: at equality substring(0, MAX_NOTE) is the same text
 ThinkEffortHttpClient.withEffort	removed conditional - replaced equality check with false	1	the body.isBlank() term: a blank body parses to no object node, so the request is returned unchanged by the instanceof test below
 ThisHost.literal	removed conditional - replaced equality check with true	1	the address.isBlank() term: a blank string fails the IP-literal pattern, which needs a character, so null comes back as well
-TomcatDirectoriesConfig.deleteTree	replaced boolean return with true for com/lantz/airouter/config/TomcatDirectoriesConfig::deleteTree	1	the mutated return is the success path's, which already returns true
+TomcatDirectoriesConfig.deleteTree	replaced boolean return with true for net/blantz/airouter/config/TomcatDirectoriesConfig::deleteTree	1	the mutated return is the success path's, which already returns true
 ToolConfig.filterTools	removed conditional - replaced equality check with false	1	TOOL_MODE_MAP has no entries (its only mapping is commented out), so overrideMode is always null and the override branch is dead code
 ChatMemoryConfig.SimpleTokenizer.estimateTokenCountInMessage	removed conditional - replaced equality check with true	1	for an AI message with no tool calls, toolExecutionRequests() is empty and its joined text is "", the same as the else branch
 RequestLoggingFilter.doFilterInternal	removed conditional - replaced equality check with false	1	for an empty buffer new String(buf, 0, 0) is "", the same as the empty-body shortcut
-ThisHost.isOwn	replaced boolean return with true for com/lantz/airouter/config/ThisHost::isOwn	1	the mutated return is in the catch of SocketException, which NetworkInterface.getByInetAddress throws only on an I/O error looking up an interface; no test can make it
+ThisHost.isOwn	replaced boolean return with true for net/blantz/airouter/config/ThisHost::isOwn	1	the mutated return is in the catch of SocketException, which NetworkInterface.getByInetAddress throws only on an I/O error looking up an interface; no test can make it
 ListToolsRunner.exit	removed call to java/lang/System::exit	1	exit() ends the JVM; a test that ran it would stop the test run, which is why the tests override exit()
