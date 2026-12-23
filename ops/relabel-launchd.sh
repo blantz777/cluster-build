@@ -6,7 +6,7 @@
 # net.blantz.<name>. Each installed plist is copied under its new name with the label (and the
 # two paths that carry it: /tmp/com.lantz.*.log, /etc/pf.lantz.conf) rewritten, the old job is
 # stopped and removed, and the new one is loaded. Nothing else in a plist changes, so what an
-# install script once filled in (paths, ports, keys) is kept.
+# install script once filled in (paths, ports, keys) is kept. A job that wasn't loaded stays so.
 #
 #   relabel-launchd.sh --dry-run    what it would do, changing nothing
 #   relabel-launchd.sh              the login agents (~/Library/LaunchAgents); no sudo
@@ -52,7 +52,11 @@ for old in "$dir"/com.lantz.*.plist; do
     run install -m 644 -o root -g wheel /etc/pf.lantz.conf /etc/pf.blantz.conf
     run rm /etc/pf.lantz.conf
   fi
-  run launchctl bootout "$domain/com.lantz.$name" || true
+  # A job that is installed but not loaded (an app whose original was stopped when it moved to a
+  # container host) keeps that state: its plist is renamed and nothing is started.
+  loaded=false
+  launchctl print "$domain/com.lantz.$name" >/dev/null 2>&1 && loaded=true
+  if $loaded; then run launchctl bootout "$domain/com.lantz.$name" || true; fi
   # The old process must be gone before the new job takes its port.
   if ! $dry; then
     for _ in $(seq 1 60); do
@@ -62,7 +66,11 @@ for old in "$dir"/com.lantz.*.plist; do
   fi
   run install -m 644 "$tmp" "$new"
   run rm "$old"
-  run launchctl bootstrap "$domain" "$new"
+  if $loaded; then
+    run launchctl bootstrap "$domain" "$new"
+  else
+    echo "  was not loaded; left stopped"
+  fi
   rm -f "$tmp"
   moved=$((moved + 1))
 done
