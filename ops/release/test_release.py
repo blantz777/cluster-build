@@ -179,6 +179,124 @@ def test_due():
         "git-agent builds against 1.0.0, older than v1.0.1."]
 
 
+def test_due_vulnerabilities_and_dependencies():
+    fixed = release.due("mcpserver", "v2.1.2", 0, 0, True, [], fixed=["CVE-1", "CVE-2"])
+    assert fixed == ["v2.1.2 has CVE-1, CVE-2, fixed on master since: a patch release is due now."]
+    still = release.due("mcpserver", "v2.1.2", 0, 0, True, [], still=["CVE-3"])
+    assert len(still) == 1 and "not fixed on master yet" in still[0] and "CVE-3" in still[0]
+    assert release.due("mcpserver", None, 0, 0, True, [], fixed=["CVE-1"]) == [
+        "Never released to Maven Central."]
+    # a dependency change alone waits like any other work, and isn't said twice
+    assert release.due("x", "v1.0.0", 0, release.STALE_DAYS - 1, True, [], dependencies_changed=True) == []
+    late = release.due("x", "v1.0.0", 0, release.STALE_DAYS, True, [], dependencies_changed=True)
+    assert late == ["Its dependencies changed since v1.0.0, 28 days ago: a release is due."]
+    both = release.due("x", "v1.0.0", 2, 40, True, [], dependencies_changed=True)
+    assert len(both) == 1 and "2 commit(s)" in both[0]
+    assert len(release.due("x", "v1.0.0", 0, 40, True, [], fixed=["CVE-1"], dependencies_changed=True)) == 1
+
+
+def test_scan_history_and_vulnerable():
+    with tempfile.TemporaryDirectory() as tmp:
+        scans = Path(tmp)
+        runs = {"20261201-043005": {"mcpserver": {"found": [{"id": "CVE-0"}]}},
+                "20261224-043005": {"mcpserver": {"found": [{"id": "CVE-2"}, {"id": "CVE-1"}, {"id": "CVE-1"}]}},
+                "20261225-043005": {"mcpserver": {"found": [{"id": "CVE-2"}]}, "mcp-api": {"found": []}},
+                "not-a-run": {"mcpserver": {"found": [{"id": "CVE-9"}]}}}
+        for name, summary in runs.items():
+            (scans / name).mkdir()
+            (scans / name / "summary.json").write_text(release.json.dumps(summary))
+        (scans / "20261226-043005").mkdir()  # a run that wrote no summary
+        since = release.time.mktime(release.time.strptime("20261223-120000", "%Y%m%d-%H%M%S"))
+        history = release.scan_history("mcpserver", since, scans)
+        assert history == [("20261224-043005", ["CVE-1", "CVE-2"]), ("20261225-043005", ["CVE-2"])]
+        assert release.vulnerable(history) == (["CVE-2"], ["CVE-1"])
+        assert release.scan_history("mcp-api", since, scans) == [
+            ("20261224-043005", []), ("20261225-043005", [])]
+        assert release.scan_history("mcpserver", since, scans / "none") == []
+    assert release.vulnerable([]) == ([], [])
+    assert release.vulnerable([("a", ["CVE-1"])]) == (["CVE-1"], [])
+    assert release.vulnerable([("a", ["CVE-1"]), ("b", [])]) == ([], ["CVE-1"])
+    assert release.vulnerable([("a", []), ("b", [])]) == ([], [])
+
+
+def test_dependency_lines_and_cluster_repos():
+    build = BUILD + "ext {\n    jacksonVersion = '2.21.8'\n}\n// api 'a:b:1'\n"
+    assert release.dependency_lines(build) == sorted([
+        "api 'net.blantz:mcp-api:1.0.1-SNAPSHOT'", 'implementation "net.blantz:cloud-chat:1.0.0"',
+        'api "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"',
+        "jacksonVersion = '2.21.8'"])
+    assert release.dependency_lines(build) == release.dependency_lines(
+        build.replace("version = '2.1.1-SNAPSHOT'", "version = '2.1.2'"))
+    assert release.dependency_lines(build) != release.dependency_lines(build.replace("2.21.8", "2.21.9"))
+    settings = "rootProject.name = 'x'\n['mcp-api', 'Ai-router',\n 'forgejo-mcp'].each { dir ->\n}\n"
+    assert release.cluster_repos(settings) == ["mcp-api", "Ai-router", "forgejo-mcp"]
+    assert release.cluster_repos("nothing here") == []
+
+
+def test_users_keeps_to_the_cluster():
+    with tempfile.TemporaryDirectory() as tmp:
+        ws = Path(tmp)
+        for repo in ("a", "stray"):
+            (ws / repo).mkdir()
+            (ws / repo / "build.gradle").write_text("api 'net.blantz:mcp-api:1.0.0'\n")
+        (ws / "cluster-build").mkdir()
+        (ws / "cluster-build" / "settings.gradle").write_text("['a', 'mcp-api'].each { dir ->\n}\n")
+        assert release.users("mcp-api", "v1.0.1", ws) == [("a", "1.0.0")]
+
+
+def test_bumped():
+    text = ("api 'net.blantz:mcp-api:1.0.1-SNAPSHOT'\napi 'net.blantz:mcp-api:1.0.0'\n"
+            "api 'net.blantz:mcp-api:1.0.3-SNAPSHOT'\napi 'net.blantz:mcp-api:1.0.2'\n"
+            "api 'net.blantz:mcpserver:1.0.0'\napi 'net.blantz:mcp-api-extra:1.0.0'\n")
+    assert release.bumped(text, "mcp-api", "1.0.2") == (
+        "api 'net.blantz:mcp-api:1.0.2'\napi 'net.blantz:mcp-api:1.0.2'\n"
+        "api 'net.blantz:mcp-api:1.0.3-SNAPSHOT'\napi 'net.blantz:mcp-api:1.0.2'\n"
+        "api 'net.blantz:mcpserver:1.0.0'\napi 'net.blantz:mcp-api-extra:1.0.0'\n")
+
+
+def test_notes_text():
+    text = release.notes_text("mcpserver", "v2.1.2", "v2.1.1", [
+        "Compile for Java 17, against mcp-api 1.0.2 (cluster-build#88)", "Fix a thing (#12, mcpserver#3)",
+        "Release mcpserver 2.1.2", "Back to snapshots: 2.1.2-SNAPSHOT", "Releases are fine (really)"], "17")
+    assert text.startswith("`net.blantz:mcpserver:2.1.2` on Maven Central, for Java 17 and newer.\n")
+    assert "implementation 'net.blantz:mcpserver:2.1.2'" in text
+    assert text.endswith("Changes since v2.1.1:\n- Compile for Java 17, against mcp-api 1.0.2\n"
+                         "- Fix a thing\n- Releases are fine (really)\n")
+    first = release.notes_text("mcp-api", "v1.0.1", None, [], None)
+    assert first.startswith("`net.blantz:mcp-api:1.0.1` on Maven Central.\n") and first.endswith("First release.\n")
+    assert release.notes_text("x", "v1.0.1", "v1.0.0", ["Release x 1.0.1"], "17").endswith(
+        "Changes since v1.0.0:\n- none in the code\n")
+
+
+def test_announce_one():
+    def mirror(has_tag, has_release):
+        calls = []
+
+        def call(method, path, data=None):
+            calls.append((method, path, data))
+            if path.endswith("/git/ref/tags/v1.0.2"):
+                return (200 if has_tag else 404), None
+            if path.endswith("/releases/tags/v1.0.2"):
+                return (200 if has_release else 404), None
+            return 201, None
+        return call, calls
+
+    call, calls = mirror(True, False)
+    assert release.announce_one("mcp-api", "v1.0.2", "notes", False, call) == "not on Maven Central yet"
+    assert calls == []
+    assert release.announce_one("mcp-api", "v1.0.2", "notes", True, call, dry_run=True) == "would post"
+    assert all(c[0] == "GET" for c in calls)
+    assert release.announce_one("mcp-api", "v1.0.2", "notes", True, call) == "posted"
+    assert calls[-1] == ("POST", "/mcp-api/releases",
+                         {"tag_name": "v1.0.2", "name": "mcp-api 1.0.2", "body": "notes"})
+    call, calls = mirror(False, False)
+    assert release.announce_one("mcp-api", "v1.0.2", "notes", True, call) == "the mirror doesn't have the tag yet"
+    assert len(calls) == 1
+    call, calls = mirror(True, True)
+    assert release.announce_one("mcp-api", "v1.0.2", "notes", True, call) == "already there"
+    assert all(c[0] == "GET" for c in calls)
+
+
 def test_users():
     with tempfile.TemporaryDirectory() as tmp:
         ws = Path(tmp)

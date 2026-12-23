@@ -7,7 +7,7 @@ releases only. A version on Central can never be changed or removed.
 
 | File | What it does |
 |---|---|
-| `release.py` | `prepare`, `next`, `verify`, `watch` (below) |
+| `release.py` | `prepare`, `next`, `verify`, `deployment`, `bump`, `notes`, `announce`, `watch` (below) |
 | `ci-release.sh` | The release job: verify, API check, `./gradlew check publishToMavenCentral` |
 | `release.yml` | The Forgejo Actions workflow a `v*` tag starts; a copy is in each releasable library as `.forgejo/workflows/release.yml` |
 | `weekly.sh`, `net.blantz.release-weekly.plist`, `install.sh` | The weekly watch (Mondays 06:30), as a login agent on defiant |
@@ -68,8 +68,17 @@ snapshot, before it can be released).
    step is by hand on purpose, since it can't be undone; `CENTRAL_AUTO=1 ops/release/ci-release.sh
    <library> <tag>` publishes without it.
 5. `ops/release/release.py next <library>`, then `git pushall`: back to the next `-SNAPSHOT`.
-6. The repos here that name the library move to the released version when convenient; the weekly
-   watch lists the ones behind.
+6. Once Central serves the version: `ops/release/release.py announce` puts the release notes on
+   the GitHub mirror as a GitHub release (`release.py notes <library>` shows them first). The notes
+   say how to depend on the version, which Java it needs, and list the commit subjects since the
+   last release, without the routine ones and without our issue numbers. It posts nothing for a
+   version that isn't on Central, for a tag the mirror doesn't have yet, or twice; the weekly
+   watch runs it too, so a forgotten one is caught up. Token: `~/.config/ai-secrets/github.mirror-token`.
+7. `ops/release/release.py bump <library>` names the new release in `build.gradle` and the docs of
+   every repo in cluster-build's `settings.gradle` that uses the library (older versions and
+   snapshots of them only), committing nothing: check (`./check-all.sh <library>`), then commit
+   and push each. Renovate proposes the same on Saturdays for a repo that was missed (its rule
+   `our libraries`).
 
 A failed release job changes nothing on Central: fix what it names and push the tag's job again
 (Actions → release → rerun), or run `ci-release.sh` by hand.
@@ -79,22 +88,26 @@ A failed release job changes nothing on Central: fix what it names and push the 
 `release.py watch --file` (Mondays 06:30) keeps one issue titled "Release due" per library, opened
 when something is due and closed when nothing is:
 
-- commits to the library's main code since its last tag, the oldest at least 28 days old;
-- a tag whose version is not on Maven Central (a release that was uploaded and never published);
-- a repo here that builds against a version older than the last release.
+- **A vulnerability fixed since the last release.** The nightly dependency scan's reports
+  (`~/ai-env/depscan/reports`) made since the tag are read: a finding an earlier one had and the
+  newest doesn't was fixed on master, but the version on Central still has it, so a patch release
+  is due now, with no 28 days to wait. A finding the newest scan still has is named too (fix it
+  first; the scan's own issue has the details).
+- Commits to the library's main code since its last tag, the oldest at least 28 days old; the same
+  for a change to its dependencies alone.
+- A tag whose version is not on Maven Central (a release that was uploaded and never published).
+- A repo of the cluster (cluster-build's `settings.gradle`) that builds against a version older
+  than the last release; a folder that only sits in the workspace is not counted.
 
-`release.py watch` alone prints the same and files nothing.
+`release.py watch` alone prints the same and files nothing. The weekly run also posts release
+notes that are still missing (`release.py announce`).
 
 ## Not built yet
 
-- A vulnerability in a released version asking for a patch release (the nightly scan reports the
-  finding; it doesn't know which versions are on Central).
-- Bumping the repos here after a release (by hand, or Renovate once it reads Central for
-  `net.blantz`).
-- Release notes on the GitHub mirror. Whether the mirror carries tags is to be checked at the first
-  release.
 - The other libraries (`mcpclient`, `cloud-chat`, `frontend-protocols`): their builds have no
   Central publishing; add it as in `mcp-api`, add them to `LIBRARIES` in `release.py`, and copy
   `release.yml`.
-- The first releases (mcp-api 1.0.1, mcpserver 2.1.1) are Java 27 bytecode. From the next ones on
-  the libraries are compiled with `--release 17` and run on Java 17 and newer.
+- forgejo-mcp is not in Renovate's list (its account works in the `ai` organization); `bump`
+  covers it.
+- The first releases (mcp-api 1.0.1, mcpserver 2.1.1) are Java 27 bytecode. From 1.0.2 and 2.1.2
+  on the libraries are compiled with `--release 17` and run on Java 17 and newer.

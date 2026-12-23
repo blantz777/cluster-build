@@ -14,6 +14,7 @@
 #      version.
 #   3. ./gradlew check publishToMavenCentral, the library on its own, signed.
 #   4. Waits for the Central Portal's verdict on the upload; a failed validation fails the job.
+#   5. release.py announce: the release notes on the GitHub mirror, once the version is on Central.
 # The upload stops in the Central Portal as a deployment to look at and publish by hand
 # (https://central.sonatype.com/publishing/deployments); CENTRAL_AUTO=1 publishes it at once.
 # Nothing on Central can be changed or removed afterwards.
@@ -100,7 +101,10 @@ release() {
     echo "ci-release: the build named no deployment id"
     return 1
   fi
-  python3 "$here/release.py" deployment "$id"
+  python3 "$here/release.py" deployment "$id" || return 1
+  # The notes go on the GitHub mirror once the version is on Central: at once with CENTRAL_AUTO=1,
+  # otherwise after Publish is pressed, by `release.py announce` (by hand, or the weekly watch).
+  python3 "$here/release.py" announce || true
 }
 
 start=$(date +%s)

@@ -78,6 +78,15 @@ module.exports = {
       groupSlug: 'python-minor-patch',
     },
 
+    // Our own libraries on Maven Central (cluster-build#88): their own PR, and no waiting, since we
+    // publish them ourselves. `ops/release/release.py bump <library>` does the same by hand.
+    {
+      matchPackageNames: ['/^net\\.blantz[:.]/'],
+      groupName: 'our libraries',
+      groupSlug: 'net-blantz',
+      minimumReleaseAge: '0 days',
+    },
+
     // Kept by hand (cluster-build#22):
     // - Jackson 2: the libraries' jacksonVersion follows Boot's jackson-2-bom (see the Boot note).
     { matchPackageNames: ['/^com\\.fasterxml\\.jackson[:.]/'], enabled: false },

@@ -12,4 +12,6 @@ mkdir -p "$HOME/ai-env/release"
 {
   echo "== $(date '+%F %T')"
   python3 "$here/release.py" watch --file
+  # Release notes that are still missing on the GitHub mirror (a release published by hand).
+  python3 "$here/release.py" announce
 } >> "$HOME/ai-env/release/watch.log" 2>&1

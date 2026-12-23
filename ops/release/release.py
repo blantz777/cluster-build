@@ -8,12 +8,18 @@
     release.py next <library>                set the next -SNAPSHOT version and commit it
     release.py verify <repo dir> <tag>       what stands in the way of publishing this tag (CI)
     release.py deployment <id>               wait for the Central Portal's verdict on an upload (CI)
-    release.py watch [--file]                what is due: unreleased work, a release missing on
-                                             Central, repos here behind the newest release
+    release.py watch [--file]                what is due: unreleased work, a vulnerability fixed
+                                             since the last release, a release missing on Central,
+                                             repos here behind the newest release
+    release.py bump <library>                name the newest release in every repo here that uses it
+    release.py notes <library> [<tag>]       the release notes of a tag (the newest by default)
+    release.py announce [--dry-run]          put the notes of each newest release that is on
+                                             Central on the GitHub mirror, as a GitHub release
 
 prepare and next change the library's live checkout (~/git/ai/<library>) and commit there; they
-never push. verify and watch change nothing (watch --file opens or updates one issue per library
-that has something due, and closes it when nothing is).
+never push. bump edits build.gradle and the docs of the repos in cluster-build's settings.gradle and
+commits nothing. verify, notes and watch change nothing here (watch --file opens or updates one
+issue per library that has something due, and closes it when nothing is).
 """
 
 import json
@@ -35,6 +41,9 @@ API = os.environ.get("RELEASE_FORGEJO_API", "http://synology.blantz.net:3000/api
 TOKEN_FILE = Path(os.environ.get("RELEASE_TOKEN_FILE", "~/.config/forgejo/issues-token")).expanduser()
 PORTAL = os.environ.get("RELEASE_PORTAL", "https://central.sonatype.com/api/v1/publisher")
 SECRETS = Path(os.environ.get("RELEASE_SECRETS", "~/.config/ai-secrets")).expanduser()
+SCANS = Path(os.environ.get("RELEASE_SCANS", "~/ai-env/depscan/reports")).expanduser()
+GITHUB = os.environ.get("RELEASE_GITHUB_API", "https://api.github.com/repos/blantz777")
+GITHUB_TOKEN = SECRETS / "github.mirror-token"
 STALE_DAYS = 28
 TITLE = "Release due"
 
@@ -266,7 +275,48 @@ def to_next(library):
 
 # ---- watch (weekly) --------------------------------------------------------------------------
 
-def due(library, tag, unreleased, oldest_days, central, behind):
+COORDINATE = re.compile(r"""['"][A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+:[^'"]+['"]|^\s*\w+Version\s*=""")
+
+
+def dependency_lines(build):
+    """The lines of a build.gradle that name a dependency or a dependency's version."""
+    return sorted(line.strip() for line in build.splitlines()
+                  if COORDINATE.search(line) and not line.strip().startswith("//"))
+
+
+def cluster_repos(settings):
+    """The repos cluster-build's settings.gradle builds together: the ones that are ours to keep
+    in step (a folder that only happens to sit in the workspace is not)."""
+    m = re.search(r"\[(.*?)\]\.each", settings, re.S)
+    return re.findall(r"'([^']+)'", m.group(1)) if m else []
+
+
+def scan_history(library, since, scans):
+    """[(run, ids found for the library)] of the nightly scans made after a time, oldest first."""
+    out = []
+    for run in sorted(p for p in scans.glob("*") if (p / "summary.json").is_file()):
+        try:
+            made = time.mktime(time.strptime(run.name, "%Y%m%d-%H%M%S"))
+            found = json.loads((run / "summary.json").read_text()).get(library, {}).get("found", [])
+        except (ValueError, OSError):
+            continue
+        if made > since:
+            out.append((run.name, sorted({f["id"] for f in found})))
+    return out
+
+
+def vulnerable(history):
+    """(still found, fixed since): ids the newest scan still finds, and ids an earlier scan since
+    the release found that the newest doesn't, so the fix is on master and not in the release."""
+    if not history:
+        return [], []
+    latest = set(history[-1][1])
+    earlier = set().union(*(ids for _, ids in history[:-1])) if len(history) > 1 else set()
+    return sorted(latest), sorted(earlier - latest)
+
+
+def due(library, tag, unreleased, oldest_days, central, behind, still=(), fixed=(),
+        dependencies_changed=False):
     """What is due for one library, as lines; empty when nothing is."""
     out = []
     if tag is None:
@@ -274,20 +324,34 @@ def due(library, tag, unreleased, oldest_days, central, behind):
     else:
         if not central:
             out.append(f"{tag} is tagged but net.blantz:{library}:{tag[1:]} is not on Maven Central.")
+        if fixed:
+            out.append(f"{tag} has {', '.join(fixed)}, fixed on master since: a patch release is "
+                       "due now.")
+        if still:
+            out.append(f"{tag} has {', '.join(still)}, not fixed on master yet (the nightly scan's "
+                       "issue has it); release once it is.")
         if unreleased and oldest_days >= STALE_DAYS:
             out.append(f"{unreleased} commit(s) to its main code since {tag}, the oldest "
                        f"{oldest_days} days ago: a release is due.")
+        elif dependencies_changed and not fixed and oldest_days >= STALE_DAYS:
+            out.append(f"Its dependencies changed since {tag}, {oldest_days} days ago: a release "
+                       "is due.")
     for repo, version in behind:
         out.append(f"{repo} builds against {version}, older than {tag}.")
     return out
 
 
 def users(library, tag, workspace):
-    """(repo, version) of the repos that name an older version of the library than its last tag."""
+    """(repo, version) of the cluster's repos that name an older version of the library than its
+    last tag."""
     if tag is None:
         return []
+    settings = workspace / "cluster-build" / "settings.gradle"
+    repos = cluster_repos(settings.read_text()) if settings.is_file() else None
     out = []
     for build_file in sorted(workspace.glob("*/build.gradle")):
+        if repos is not None and build_file.parent.name not in repos:
+            continue
         for artifact, version in blantz_deps(build_file.read_text()):
             if artifact == library and older(version, tag[1:]):
                 out.append((build_file.parent.name, version))
@@ -298,15 +362,20 @@ def look(library, now=None, opener=urllib.request.urlopen):
     repo_dir = WORKSPACE / library
     git(repo_dir, "fetch", "-q", "--tags", "origin")
     tag = last_tag(repo_dir, "origin/master")
-    unreleased, oldest_days, central = 0, 0, True
-    if tag:
-        stamps = git(repo_dir, "log", "--format=%ct", f"{tag}..origin/master", "--",
-                     "src/main").split()
-        unreleased = len(stamps)
-        if stamps:
-            oldest_days = int(((now or time.time()) - int(stamps[-1])) // 86400)
-        central = on_central(library, tag[1:], opener)
-    return due(library, tag, unreleased, oldest_days, central, users(library, tag, WORKSPACE))
+    if not tag:
+        return due(library, None, 0, 0, True, [])
+    now = now or time.time()
+    stamps = git(repo_dir, "log", "--format=%ct", f"{tag}..origin/master", "--", "src/main").split()
+    tagged = int(git(repo_dir, "log", "-1", "--format=%ct", tag))
+    oldest_days = int((now - int(stamps[-1])) // 86400) if stamps else 0
+    changed = dependency_lines(git(repo_dir, "show", f"{tag}:build.gradle")) != dependency_lines(
+        git(repo_dir, "show", "origin/master:build.gradle"))
+    if changed and not stamps:
+        when = git(repo_dir, "log", "--format=%ct", f"{tag}..origin/master", "--", "build.gradle").split()
+        oldest_days = int((now - int(when[-1])) // 86400) if when else 0
+    still, fixed = vulnerable(scan_history(library, tagged, SCANS))
+    return due(library, tag, len(stamps), oldest_days, on_central(library, tag[1:], opener),
+               users(library, tag, WORKSPACE), still, fixed, changed)
 
 
 def forgejo(method, path, data=None, opener=urllib.request.urlopen):
@@ -351,6 +420,119 @@ def watch(file=False):
     return 0
 
 
+# ---- bump (after a release, run by a person) -------------------------------------------------
+
+def bumped(text, library, version):
+    """A build file's or a document's text with every older net.blantz:<library> version replaced
+    by a release; a newer one (a snapshot ahead of it) is left alone."""
+    def swap(m):
+        return m.group(1) + (version if older(m.group(2), version) else m.group(2))
+    return re.sub(rf"(net\.blantz:{re.escape(library)}:)(\d+\.\d+\.\d+(?:-SNAPSHOT)?)", swap, text)
+
+
+def bump(library):
+    tag = last_tag(WORKSPACE / library, "origin/master")
+    if not tag or not on_central(library, tag[1:]):
+        print(f"release {library}: no release on Maven Central to move to", file=sys.stderr)
+        return 1
+    repos = cluster_repos((WORKSPACE / "cluster-build" / "settings.gradle").read_text())
+    for repo in repos:
+        if repo == library:
+            continue
+        files = git(WORKSPACE / repo, "ls-files", "build.gradle", "*.md").split("\n")
+        changed = []
+        for name in filter(None, files):
+            path = WORKSPACE / repo / name
+            text = path.read_text()
+            new = bumped(text, library, tag[1:])
+            if new != text:
+                path.write_text(new)
+                changed.append(name)
+        if changed:
+            print(f"{repo}: net.blantz:{library}:{tag[1:]} in {', '.join(changed)}")
+    print(f"release {library}: nothing is committed; check (./check-all.sh {library}), then "
+          "commit and push each repo")
+    return 0
+
+
+# ---- release notes ---------------------------------------------------------------------------
+
+ROUTINE = re.compile(r"^(Release \S+ \d|Back to snapshots)")
+
+
+def notes_text(library, tag, previous, subjects, java):
+    """The notes of one release: how to depend on it, what Java it needs, what changed."""
+    version = tag[1:]
+    # Without the routine commits, and without our own issue numbers: the notes are public.
+    changes = [re.sub(r"\s*\((?:[\w-]+)?#\d+(?:, (?:[\w-]+)?#\d+)*\)$", "", s)
+               for s in subjects if not ROUTINE.match(s)]
+    lines = [f"`net.blantz:{library}:{version}` on Maven Central"
+             + (f", for Java {java} and newer." if java else "."),
+             "", "```groovy", f"implementation 'net.blantz:{library}:{version}'", "```", "",
+             f"Changes since {previous}:" if previous else "First release."]
+    if previous:
+        lines += [f"- {s}" for s in changes] or ["- none in the code"]
+    return "\n".join(lines) + "\n"
+
+
+def notes(library, tag=None):
+    repo_dir = WORKSPACE / library
+    tag = tag or last_tag(repo_dir, "origin/master")
+    if not tag:
+        return None, ""
+    previous = last_tag(repo_dir, f"{tag}^")
+    subjects = git(repo_dir, "log", "--reverse", "--format=%s", f"{previous}..{tag}").split("\n") \
+        if previous else []
+    build = git(repo_dir, "show", f"{tag}:build.gradle")
+    java = (re.search(r"options\.release\s*=\s*(\d+)", build)
+            or re.search(r"targetCompatibility\s*=\s*JavaVersion\.VERSION_(\d+)", build))
+    return tag, notes_text(library, tag, previous, [s for s in subjects if s],
+                           java.group(1) if java else None)
+
+
+def github(method, path, data=None, opener=urllib.request.urlopen):
+    """(status, answer) of one call to the GitHub mirror's API; 404 is an answer, not an error."""
+    req = urllib.request.Request(GITHUB + path, method=method,
+                                 data=json.dumps(data).encode() if data is not None else None,
+                                 headers={"Authorization": "Bearer " + GITHUB_TOKEN.read_text().strip(),
+                                          "Accept": "application/vnd.github+json"})
+    try:
+        with opener(req, timeout=30) as answer:
+            text = answer.read().decode()
+            return answer.status, json.loads(text) if text else None
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return 404, None
+        raise
+
+
+def announce_one(library, tag, body, central, call=github, dry_run=False):
+    """Puts one release's notes on the GitHub mirror; says what it did. Never before the version
+    is on Central, never for a tag the mirror doesn't have (GitHub would make the tag itself, on
+    the wrong commit), and never twice."""
+    if not central:
+        return "not on Maven Central yet"
+    if call("GET", f"/{library}/git/ref/tags/{tag}")[0] != 200:
+        return "the mirror doesn't have the tag yet"
+    if call("GET", f"/{library}/releases/tags/{tag}")[0] == 200:
+        return "already there"
+    if dry_run:
+        return "would post"
+    call("POST", f"/{library}/releases", {"tag_name": tag, "name": f"{library} {tag[1:]}", "body": body})
+    return "posted"
+
+
+def announce(dry_run=False):
+    for library in LIBRARIES:
+        tag, body = notes(library)
+        if not tag:
+            print(f"{library}: no release")
+            continue
+        print(f"{library} {tag}: "
+              + announce_one(library, tag, body, on_central(library, tag[1:]), dry_run=dry_run))
+    return 0
+
+
 def main(argv):
     if len(argv) == 3 and argv[0] == "prepare" and argv[1] in LIBRARIES:
         return prepare(argv[1], argv[2])
@@ -360,6 +542,13 @@ def main(argv):
         return verify(argv[1], argv[2])
     if len(argv) == 2 and argv[0] == "deployment":
         return await_deployment(argv[1])
+    if len(argv) == 2 and argv[0] == "bump" and argv[1] in LIBRARIES:
+        return bump(argv[1])
+    if len(argv) in (2, 3) and argv[0] == "notes" and argv[1] in LIBRARIES:
+        print(notes(argv[1], *argv[2:])[1], end="")
+        return 0
+    if argv and argv[0] == "announce" and argv[1:] in ([], ["--dry-run"]):
+        return announce(dry_run=argv[1:] == ["--dry-run"])
     if argv and argv[0] == "watch" and argv[1:] in ([], ["--file"]):
         return watch(file=argv[1:] == ["--file"])
     print(__doc__.strip(), file=sys.stderr)
