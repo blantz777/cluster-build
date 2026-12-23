@@ -22,7 +22,7 @@ mode=${4:-}
 RESULTS=${CI_RESULTS:-$(dirname "$(cd "$dir/.." && pwd)")/results.log}
 
 # The apps built with build-logic's conventions; the libraries and reranker don't use it.
-APPS="mcpsample ai-router git-agent ingest-watcher spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz java-tips resume-tailor who-am-i"
+APPS="mcpsample ai-router git-agent ingest-watcher spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz java-tips resume-tailor who-am-i forgejo-mcp"
 FRONTENDS="spock mealie-helper music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz who-am-i"
 
 usual() {

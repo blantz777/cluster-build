@@ -8,6 +8,6 @@
 rootProject.name = 'cluster-build'
 
 ['mcp-api', 'mcpclient', 'mcpserver', 'frontend-protocols', 'rag-common', 'cloud-chat', 'app-commons',
- 'mcpsample', 'Ai-router', 'git-agent', 'ingest-watcher', 'spock', 'mealie-helper', 'music-maker', 'poster-maker', 'word-search', 'maze-maker', 'bible', 'spot-the-difference', 'trivia-quiz', 'java-tips', 'resume-tailor', 'who-am-i'].each { dir ->
+ 'mcpsample', 'Ai-router', 'git-agent', 'ingest-watcher', 'spock', 'mealie-helper', 'music-maker', 'poster-maker', 'word-search', 'maze-maker', 'bible', 'spot-the-difference', 'trivia-quiz', 'java-tips', 'resume-tailor', 'who-am-i', 'forgejo-mcp'].each { dir ->
     if (file("../$dir/settings.gradle").exists()) includeBuild "../$dir"
 }

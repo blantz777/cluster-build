@@ -42,6 +42,7 @@ This is a check of a commit on `master`. For any other commit the parts that run
    puts every repo on `origin/master` and the pushed repo on the pushed commit, removes untracked
    files (keeping ignored `build/`, `node_modules/`, `.gradle/` so builds stay incremental), and
    runs `check-all.sh <repo>`. A push to `build-logic` or `cluster-build` checks everything.
+   forgejo-mcp is cloned from the `blantz` organization, every other repo from `ai` (`ci-env.sh`).
 4. It sets its own environment, since launchd gives the runner almost none: SDKMAN's `current`
    JDK and no Gradle daemon (Node comes from the builds themselves: build-logic's
    `net.blantz.frontend-conventions` downloads a pinned Node) (a daemon started from the job's environment must not
@@ -65,7 +66,8 @@ This is a check of a commit on `master`. For any other commit the parts that run
    `publishAllPublicationsToForgejoRepository`, which publishes its `-SNAPSHOT` to
    `http://synology.blantz.net:3000/api/packages/ai/maven` with the credentials in
    `~/.gradle/gradle.properties`. A failed publish fails the job. Pull requests and other branches
-   are never published.
+   are never published. A release commit (a version without `-SNAPSHOT`) isn't published here either:
+   it goes to Maven Central when its tag is pushed (`../release/README.md`).
 
 8. If the check passed, the repo is an app that runs as a container (`IMAGES` in `ci-check.sh`:
    mealie-helper, music-maker, poster-maker, word-search, maze-maker, bible, spot-the-difference,

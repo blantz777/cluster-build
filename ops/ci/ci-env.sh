@@ -19,7 +19,10 @@ echo "$(basename "$0" .sh): $repo @ $commit (java $(java -version 2>&1 | head -1
 mkdir -p "$CI_ROOT"
 for r in $REPOS; do
   d=$CI_ROOT/$r
-  [[ -d $d/.git ]] || git clone -q "$SERVER/$r.git" "$d"
+  # forgejo-mcp is in the blantz organization (meant for use outside the cluster), not in ai.
+  server=$SERVER
+  [[ $r == forgejo-mcp ]] && server=${SERVER%/ai}/blantz
+  [[ -d $d/.git ]] || git clone -q "$server/$r.git" "$d"
   git -C "$d" fetch -q --prune origin '+refs/heads/*:refs/remotes/origin/*' \
     '+refs/pull/*/head:refs/remotes/origin/pull/*'
   if [[ $r == "$repo" ]]; then

@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
+"""Releases of the libraries to Maven Central (cluster-build#88); README.md here has the whole flow.
+
+    release.py prepare <library> <version>   set the version, commit "Release ...", tag v<version>
+    release.py next <library>                set the next -SNAPSHOT version and commit it
+    release.py verify <repo dir> <tag>       what stands in the way of publishing this tag (CI)
+    release.py watch [--file]                what is due: unreleased work, a release missing on
+                                             Central, repos here behind the newest release
+
+prepare and next change the library's live checkout (~/git/ai/<library>) and commit there; they
+never push. verify and watch change nothing (watch --file opens or updates one issue per library
+that has something due, and closes it when nothing is).
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+WORKSPACE = Path(os.environ.get("AI_WORKSPACE", HERE.parents[2]))
+LIBRARIES = ("mcp-api", "mcpserver")  # the ones with Central publishing in their build
+CENTRAL = os.environ.get("RELEASE_CENTRAL", "https://repo1.maven.org/maven2")
+RESULTS = Path(os.environ.get("CI_RESULTS", "~/ai-env/ci/results.log")).expanduser()
+API = os.environ.get("RELEASE_FORGEJO_API", "http://synology.blantz.net:3000/api/v1")
+TOKEN_FILE = Path(os.environ.get("RELEASE_TOKEN_FILE", "~/.config/forgejo/issues-token")).expanduser()
+STALE_DAYS = 28
+TITLE = "Release due"
+
+VERSION = re.compile(r"^version[ \t]*=[ \t]*'([^']+)'[ \t]*$", re.M)
+RELEASE = re.compile(r"^\d+\.\d+\.\d+$")
+DEP = re.compile(r"['\"]net\.blantz:([a-z0-9-]+):([^'\"${}]+)['\"]")
+
+
+# ---- versions and build files ----------------------------------------------------------------
+
+def version_of(build):
+    """The version a build.gradle sets, or None."""
+    m = VERSION.search(build)
+    return m.group(1) if m else None
+
+
+def set_version(build, version):
+    """The build.gradle text with its one version line changed."""
+    if len(VERSION.findall(build)) != 1:
+        raise ValueError("build.gradle must set the version exactly once, as: version = '1.2.3'")
+    return VERSION.sub(f"version = '{version}'", build)
+
+
+def is_release(version):
+    return bool(RELEASE.match(version or ""))
+
+
+def next_snapshot(version):
+    """1.2.3 (or 1.2.3-SNAPSHOT) -> 1.2.4-SNAPSHOT."""
+    major, minor, patch = (int(n) for n in version.removesuffix("-SNAPSHOT").split("."))
+    return f"{major}.{minor}.{patch + 1}-SNAPSHOT"
+
+
+def numbers(version):
+    return tuple(int(n) for n in version.removesuffix("-SNAPSHOT").split("."))
+
+
+def blantz_deps(build):
+    """(artifact, version) of every net.blantz dependency a build.gradle names."""
+    return sorted(set(DEP.findall(build)))
+
+
+def on_central(artifact, version, opener=urllib.request.urlopen):
+    """True when net.blantz:<artifact>:<version> can be fetched from Maven Central."""
+    url = f"{CENTRAL}/net/blantz/{artifact}/{version}/{artifact}-{version}.pom"
+    try:
+        with opener(urllib.request.Request(url, method="HEAD"), timeout=20) as answer:
+            return answer.status == 200
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return False
+        raise
+
+
+def passed(repo, commit, results):
+    """True when CI's results log has a pass for this repo and commit."""
+    short = commit[:7]
+    for line in results.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 4 and parts[1] == repo and parts[2] == short and parts[3].startswith("pass"):
+            return True
+    return False
+
+
+# ---- git -------------------------------------------------------------------------------------
+
+def git(repo_dir, *args, check=True):
+    done = subprocess.run(["git", "-C", str(repo_dir), *args], capture_output=True, text=True,
+                          check=check)
+    return done.stdout.strip()
+
+
+def last_tag(repo_dir, ref):
+    """The newest v<release> tag that is an ancestor of ref, or None."""
+    tag = git(repo_dir, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", ref, check=False)
+    return tag or None
+
+
+# ---- verify (run by ci-release.sh) -----------------------------------------------------------
+
+def problems(repo, version, tag, on_master, ci_passed, deps, central, previous):
+    """Why a tag must not be published; empty when nothing stands in the way."""
+    out = []
+    if tag != f"v{version}":
+        out.append(f"the tag {tag} doesn't match the build's version {version}")
+    if not is_release(version):
+        out.append(f"the version {version} is not a release (x.y.z, no -SNAPSHOT)")
+    if not on_master:
+        out.append("the tagged commit is not on origin/master")
+    if not ci_passed:
+        out.append("CI has no passing check for the tagged commit")
+    for artifact, dep in deps:
+        if dep.endswith("-SNAPSHOT"):
+            out.append(f"depends on the snapshot net.blantz:{artifact}:{dep}")
+        elif not central(artifact, dep):
+            out.append(f"net.blantz:{artifact}:{dep} is not on Maven Central")
+    if is_release(version) and previous and numbers(version) <= numbers(previous.removeprefix("v")):
+        out.append(f"the version {version} is not above the last release {previous}")
+    if is_release(version) and central(repo, version):
+        out.append(f"net.blantz:{repo}:{version} is on Maven Central already; it can't be replaced")
+    return out
+
+
+def verify(repo_dir, tag, opener=urllib.request.urlopen):
+    repo_dir = Path(repo_dir)
+    repo = repo_dir.name
+    build = (repo_dir / "build.gradle").read_text()
+    commit = git(repo_dir, "rev-parse", f"{tag}^{{commit}}")
+    on_master = subprocess.run(["git", "-C", str(repo_dir), "merge-base", "--is-ancestor", commit,
+                                "origin/master"], check=False).returncode == 0
+    results = RESULTS.read_text() if RESULTS.is_file() else ""
+    previous = last_tag(repo_dir, f"{commit}^")
+    found = problems(repo, version_of(build) or "", tag, on_master, passed(repo, commit, results),
+                     blantz_deps(build), lambda a, v: on_central(a, v, opener), previous)
+    for line in found:
+        print(f"release {repo} {tag}: {line}")
+    if not found:
+        print(f"release {repo} {tag}: ready (last release: {previous or 'none'})")
+    return 1 if found else 0
+
+
+# ---- prepare and next (run by a person) ------------------------------------------------------
+
+def clean_master(repo_dir):
+    """Why the checkout can't take a release commit, or None."""
+    if git(repo_dir, "status", "--porcelain"):
+        return "the work tree has uncommitted changes"
+    if git(repo_dir, "rev-parse", "--abbrev-ref", "HEAD") != "master":
+        return "not on master"
+    git(repo_dir, "fetch", "-q", "origin")
+    if git(repo_dir, "rev-parse", "HEAD") != git(repo_dir, "rev-parse", "origin/master"):
+        return "master and origin/master differ (push or pull first)"
+    return None
+
+
+def prepare(library, version):
+    repo_dir = WORKSPACE / library
+    why = None if is_release(version) else f"{version} is not a release version (x.y.z)"
+    why = why or clean_master(repo_dir)
+    build_file = repo_dir / "build.gradle"
+    build = build_file.read_text()
+    snapshots = [f"net.blantz:{a}:{v}" for a, v in blantz_deps(build) if v.endswith("-SNAPSHOT")]
+    if not why and snapshots:
+        why = ("it depends on " + ", ".join(snapshots) + ": release that first, then name its "
+               "released version here")
+    if not why and git(repo_dir, "tag", "--list", f"v{version}"):
+        why = f"the tag v{version} exists already"
+    if why:
+        print(f"release {library}: {why}", file=sys.stderr)
+        return 1
+    build_file.write_text(set_version(build, version))
+    git(repo_dir, "commit", "-q", "-am", f"Release {library} {version}")
+    git(repo_dir, "tag", "-a", f"v{version}", "-m", f"{library} {version}")
+    print(f"release {library}: committed and tagged v{version}; nothing is pushed.\n"
+          f"  1. git -C {repo_dir} pushall            (CI checks the commit)\n"
+          f"  2. when that check is green: git -C {repo_dir} push origin v{version}\n"
+          f"     (the tag starts the release job, which uploads to the Central Portal)\n"
+          f"  3. afterwards: {Path(__file__).name} next {library}")
+    return 0
+
+
+def to_next(library):
+    repo_dir = WORKSPACE / library
+    build_file = repo_dir / "build.gradle"
+    build = build_file.read_text()
+    version = version_of(build) or ""
+    why = clean_master(repo_dir)
+    if not why and not is_release(version):
+        why = f"the version is {version}, not a release"
+    if why:
+        print(f"release {library}: {why}", file=sys.stderr)
+        return 1
+    snapshot = next_snapshot(version)
+    build_file.write_text(set_version(build, snapshot))
+    git(repo_dir, "commit", "-q", "-am", f"Back to snapshots: {snapshot}")
+    print(f"release {library}: version is {snapshot}; committed, not pushed")
+    return 0
+
+
+# ---- watch (weekly) --------------------------------------------------------------------------
+
+def due(library, tag, unreleased, oldest_days, central, behind):
+    """What is due for one library, as lines; empty when nothing is."""
+    out = []
+    if tag is None:
+        out.append("Never released to Maven Central.")
+    else:
+        if not central:
+            out.append(f"{tag} is tagged but net.blantz:{library}:{tag[1:]} is not on Maven Central.")
+        if unreleased and oldest_days >= STALE_DAYS:
+            out.append(f"{unreleased} commit(s) to its main code since {tag}, the oldest "
+                       f"{oldest_days} days ago: a release is due.")
+    for repo, version in behind:
+        out.append(f"{repo} builds against {version}, older than {tag}.")
+    return out
+
+
+def users(library, tag, workspace):
+    """(repo, version) of the repos that name an older version of the library than its last tag."""
+    if tag is None:
+        return []
+    out = []
+    for build_file in sorted(workspace.glob("*/build.gradle")):
+        for artifact, version in blantz_deps(build_file.read_text()):
+            if artifact == library and numbers(version) < numbers(tag[1:]):
+                out.append((build_file.parent.name, version))
+    return out
+
+
+def look(library, now=None, opener=urllib.request.urlopen):
+    repo_dir = WORKSPACE / library
+    git(repo_dir, "fetch", "-q", "--tags", "origin")
+    tag = last_tag(repo_dir, "origin/master")
+    unreleased, oldest_days, central = 0, 0, True
+    if tag:
+        stamps = git(repo_dir, "log", "--format=%ct", f"{tag}..origin/master", "--",
+                     "src/main").split()
+        unreleased = len(stamps)
+        if stamps:
+            oldest_days = int(((now or time.time()) - int(stamps[-1])) // 86400)
+        central = on_central(library, tag[1:], opener)
+    return due(library, tag, unreleased, oldest_days, central, users(library, tag, WORKSPACE))
+
+
+def forgejo(method, path, data=None, opener=urllib.request.urlopen):
+    token = TOKEN_FILE.read_text().strip()
+    req = urllib.request.Request(API + path, method=method,
+                                 data=json.dumps(data).encode() if data is not None else None,
+                                 headers={"Authorization": "token " + token,
+                                          "Content-Type": "application/json"})
+    with opener(req, timeout=20) as answer:
+        text = answer.read().decode()
+    return json.loads(text) if text else None
+
+
+def file_issue(library, lines, call=forgejo):
+    """Opens, updates or closes the library's one "Release due" issue; says what it did."""
+    repo = f"/repos/ai/{library}"
+    found = [i for i in call("GET", f"{repo}/issues?state=open&type=issues&q={TITLE.replace(' ', '+')}")
+             if i["title"] == TITLE]
+    body = "\n".join(f"- {line}" for line in lines) + (
+        "\n\nFrom the weekly release watch (`cluster-build/ops/release/release.py watch`); "
+        "how to release is in `cluster-build/ops/release/README.md`.")
+    if not lines:
+        for issue in found:
+            call("POST", f"{repo}/issues/{issue['number']}/comments", {"body": "Nothing is due any more."})
+            call("PATCH", f"{repo}/issues/{issue['number']}", {"state": "closed"})
+        return "closed" if found else "nothing due"
+    if not found:
+        call("POST", f"{repo}/issues", {"title": TITLE, "body": body})
+        return "opened"
+    if found[0]["body"] != body:
+        call("PATCH", f"{repo}/issues/{found[0]['number']}", {"body": body})
+        return "updated"
+    return "unchanged"
+
+
+def watch(file=False):
+    for library in LIBRARIES:
+        lines = look(library)
+        print(f"{library}: " + ("; ".join(lines) if lines else "nothing due"))
+        if file:
+            print(f"{library}: issue {file_issue(library, lines)}")
+    return 0
+
+
+def main(argv):
+    if len(argv) == 3 and argv[0] == "prepare" and argv[1] in LIBRARIES:
+        return prepare(argv[1], argv[2])
+    if len(argv) == 2 and argv[0] == "next" and argv[1] in LIBRARIES:
+        return to_next(argv[1])
+    if len(argv) == 3 and argv[0] == "verify":
+        return verify(argv[1], argv[2])
+    if argv and argv[0] == "watch" and argv[1:] in ([], ["--file"]):
+        return watch(file=argv[1:] == ["--file"])
+    print(__doc__.strip(), file=sys.stderr)
+    print(f"\nLibraries: {', '.join(LIBRARIES)}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

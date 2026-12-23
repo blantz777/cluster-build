@@ -11,15 +11,15 @@ cd "$(dirname "$0")"
 
 dependents() {
   case "$1" in
-    mcp-api)            echo mcp-api mcpclient mcpserver mcpsample ai-router git-agent ;;
+    mcp-api)            echo mcp-api mcpclient mcpserver mcpsample ai-router git-agent forgejo-mcp ;;
     mcpclient)          echo mcpclient ai-router ;;
-    mcpserver)          echo mcpserver mcpsample ai-router git-agent ;;
+    mcpserver)          echo mcpserver mcpsample ai-router git-agent forgejo-mcp ;;
     frontend-protocols) echo frontend-protocols ai-router ;;
     rag-common)         echo rag-common ingest-watcher ai-router ;;
     cloud-chat)         echo cloud-chat mealie-helper music-maker trivia-quiz java-tips resume-tailor who-am-i ai-router ;;
     app-commons)        echo app-commons ai-router music-maker poster-maker word-search maze-maker bible spot-the-difference trivia-quiz java-tips resume-tailor who-am-i spock git-agent ;;
     Ai-router|ai-router) echo ai-router ;;
-    mcpsample|git-agent|ingest-watcher|spock|mealie-helper|music-maker|poster-maker|word-search|maze-maker|bible|spot-the-difference|trivia-quiz|java-tips|resume-tailor|who-am-i) echo "$1" ;;
+    mcpsample|git-agent|ingest-watcher|spock|mealie-helper|music-maker|poster-maker|word-search|maze-maker|bible|spot-the-difference|trivia-quiz|java-tips|resume-tailor|who-am-i|forgejo-mcp) echo "$1" ;;
     reranker)           echo reranker ;;
     evals)              echo evals ;;
     *) echo "check-all.sh: unknown build '$1'" >&2; return 1 ;;
