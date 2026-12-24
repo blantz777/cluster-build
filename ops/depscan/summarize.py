@@ -12,7 +12,8 @@ summary.md there, plus one line to results.log:
 
 "High+" is CVSS 7 or more for dependency-check (its failBuildOnCVSS), severity high or critical
 for npm, and every known vulnerability for pip-audit (its JSON carries no score). Suppressed
-dependency-check findings are listed apart and not counted.
+findings (dependency-check's own, and pip-audit's by the repo's depscan-suppressions.tsv) are
+listed apart and not counted.
 
     python3 summarize.py <run folder> <results.log>
 """
@@ -56,14 +57,39 @@ def npm_audit(path):
     return found, []
 
 
+def pip_suppressions(path):
+    """The (package, advisory id) pairs a repo's depscan-suppressions.tsv allows, lower case.
+
+    nightly.sh copies that file beside the pip-audit report as pip-<repo>.suppressions. One line
+    per advisory: package, id (the GHSA or PYSEC id pip-audit reports, or one of its aliases such
+    as the CVE), and why and when, separated by tabs; blank lines and # comments are skipped. A
+    line without a reason allows nothing.
+    """
+    file = path.with_suffix(".suppressions")
+    allowed = set()
+    if file.is_file():
+        for line in file.read_text().splitlines():
+            parts = [p.strip() for p in line.split("\t")]
+            if line.lstrip().startswith("#") or len(parts) < 3 or not all(parts[:3]):
+                continue
+            allowed.add((parts[0].lower(), parts[1].lower()))
+    return allowed
+
+
 def pip_audit(path):
     report = json.loads(path.read_text() or "{}")
-    found = []
+    allowed = pip_suppressions(path)
+    found, suppressed = [], []
     for dep in report.get("dependencies", []):
         for v in dep.get("vulns", []):
-            found.append({"package": f"{dep.get('name')} {dep.get('version')}", "id": v.get("id", "?"),
-                          "score": "fix: " + (", ".join(v.get("fix_versions", [])) or "none")})
-    return found, []
+            package = f"{dep.get('name')} {dep.get('version')}"
+            ids = [v.get("id", "?"), *v.get("aliases", [])]
+            if any((str(dep.get("name")).lower(), i.lower()) in allowed for i in ids):
+                suppressed.append({"package": package, "id": v.get("id", "?")})
+            else:
+                found.append({"package": package, "id": v.get("id", "?"),
+                              "score": "fix: " + (", ".join(v.get("fix_versions", [])) or "none")})
+    return found, suppressed
 
 
 READERS = {"dc-": dependency_check, "npm-": npm_audit, "pip-": pip_audit}

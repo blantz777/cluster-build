@@ -36,7 +36,11 @@ protobuf matched CVE-2026-0994, but neither ships.
 
 False positives go in a suppressions file with why and when: build-logic's
 `src/main/resources/dependency-check-suppressions.xml` for the apps, a library's own
-`config/dependency-check-suppressions.xml` for a library (rag-common has one).
+`config/dependency-check-suppressions.xml` for a library (rag-common has one). For a Python repo
+(pip-audit) it is `depscan-suppressions.tsv` at the top of the repo: one line per advisory, the
+package, the id (the GHSA or PYSEC id the scan reports, or its CVE) and why and when, separated
+by tabs; `#` starts a comment. A line names one advisory of one package, so it allows nothing
+else, and it needs its reason to count (reranker has one, reranker#7).
 
 First run, 2026-11-22: clean. The only finding at CVSS 7+ is CVE-2026-0994 on protobuf-java, a
 Python-only bug matched by name, suppressed in build-logic and rag-common. Spock's npm audit has

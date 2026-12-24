@@ -96,6 +96,9 @@ for spec in reranker:requirements.lock evals:requirements-dev.txt; do
   if [[ -f $file ]]; then
     "$venv/bin/pip-audit" -r "$file" --format json -o "$out/pip-$repo.json" >"$out/pip-$repo.log" 2>&1
     echo "pip-audit $repo: exit $?"
+    # Advisories the repo says don't apply to it, with why: summarize.py lists them apart.
+    [[ -f $SRC/$repo/depscan-suppressions.tsv ]] \
+      && cp "$SRC/$repo/depscan-suppressions.tsv" "$out/pip-$repo.suppressions"
   fi
 done
 
