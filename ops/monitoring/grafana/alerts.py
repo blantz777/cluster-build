@@ -61,7 +61,10 @@ _CONTAINER_BACKUP_AGE = (
     'time() - max by (host) (container_backup_last_timestamp_seconds{outcome="ok"})'
 )
 CANARY_OLD = 'time() - max(git_agent_canary_last_timestamp_seconds{outcome="pass"})'
-RESTORE_OLD = 'time() - max(qdrant_restore_test_last_timestamp_seconds{outcome="ok"})'
+# "or vector(0)": with no passing test on record at all (never run, or the metric file lost) the
+# age is the whole of time, so the rule fires instead of seeing no data, which counts as fine.
+RESTORE_OLD = ('time() - (max(qdrant_restore_test_last_timestamp_seconds{outcome="ok"})'
+               ' or vector(0))')
 
 # (uid, title, expr returning the firing series' value, threshold: fires when value > it,
 #  for, summary). The expressions keep the labels the summary names.
