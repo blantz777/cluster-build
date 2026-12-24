@@ -1,0 +1,32 @@
+# job-finder on mini1 (cluster-build#78): one stack, one service.
+# Keeps its list of boards, the postings, the profile (a résumé), the vectors, the grades and the
+# judgments in /srv/ai/job-finder.
+# Asks the router's Ollama gateway (cluster.ollama.ultra128.gateway-url in the settings) for the
+# grading, and the reranker's /embed on defiant, over the LAN with its key, for the vectors.
+# Secret, in /srv/ai/secrets/job-finder (mode 600, owner ai): reranker.api-key (the same line as
+# defiant's ~/.config/ai-secrets file). Without it, or without defiant's firewall letting mini1 reach
+# port 8090 (ops/pf), the postings are ranked by shared words alone and the page says so.
+# Home network only: Apache on www.blantz.net passes nothing on to it, and the app answers 403 to
+# a request that came through a proxy (X-Forwarded-For).
+# On the host: /srv/ai/stacks/job-finder/compose.yml, beside a .env holding TAG, both written by
+# ops/container-deploy.sh job-finder. Not edited on the host or in Dockhand: change it here.
+name: job-finder
+services:
+  job-finder:
+    extends:
+      file: ../base.yml
+      service: app
+    container_name: job-finder
+    image: synology.blantz.net:3443/ai/job-finder:${TAG:?the deploy writes TAG into .env}
+    # A ceiling, not a measurement: 512 MB of heap (every posting's text is held in memory), plus
+    # what Java uses outside it.
+    mem_limit: 896m
+    volumes:
+      - /srv/ai/job-finder:/data:Z
+      - /srv/ai/secrets/job-finder:/secrets:ro,Z
+    # Settings that differ from defiant's, as command line arguments (they win over every file).
+    # The reranker is on another machine here: its LAN address from cluster.properties (the $$ is
+    # Compose's escape; Spring reads the placeholder).
+    command:
+      - --job-finder.data-dir=/data
+      - --job-finder.embed-url=$${cluster.reranker.lan-url}/embed

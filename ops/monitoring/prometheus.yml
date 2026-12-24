@@ -111,6 +111,12 @@ scrape_configs:
       - targets: ["10.0.1.252:8101"]
         labels: {application: "who-am-i", host: "mini1"}
 
+  - job_name: "job-finder"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["10.0.1.252:8102"]
+        labels: {application: "job-finder", host: "mini1"}
+
   - job_name: "qdrant"
     metrics_path: "/metrics"
     authorization:
@@ -178,6 +184,8 @@ scrape_configs:
         labels: {service: "java-tips", host: "mini1"}
       - targets: ["http://10.0.1.252:8101/actuator/health"]
         labels: {service: "who-am-i", host: "mini1"}
+      - targets: ["http://10.0.1.252:8102/actuator/health"]
+        labels: {service: "job-finder", host: "mini1"}
       - targets: ["http://10.0.1.248:8081/actuator/health"]
         labels: {service: "ingest-watcher", host: "mini3"}
       # reranker: http://localhost:8090/health not probed (loopback only; mini3 can't reach it)
