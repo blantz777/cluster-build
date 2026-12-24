@@ -9,6 +9,11 @@ not judged before, what a person checked by hand on 2026-11-21 (cluster-build#8)
   package's own major line, and the newest overall). npm audit and pip-audit name their own fix.
 - **Is the vulnerable part used?** The router's code search (`/api/code/search`, from defiant:
   Ai-router#24) for the advisory's subject in that repo, best five matches.
+- **Is it being exploited?** Whether the CVE is on CISA's Known Exploited Vulnerabilities list and
+  since when, and FIRST's EPSS probability (exploited.py, cluster-build#79): the two facts as they
+  are, not a score. A finding on the list comes first in the comment and its issue is labelled
+  `needs-you`; one judged on an earlier night that is put on the list later gets a comment then.
+  The model below is not shown them: its verdict is about whether our code reaches the flaw.
 - **A verdict** from gpt-oss (brainiac), through the router's node gate at background priority:
   LIKELY USED, LIKELY NOT USED or CAN'T TELL, and why in a few sentences. The advisory, the
   package and the matches are data in its prompt; it holds no tool.
@@ -39,6 +44,11 @@ NUM_CTX = int(os.environ.get("DEPSCAN_TRIAGE_NUM_CTX", "32768"))
 _SPEC = importlib.util.spec_from_file_location("depscan_file_issues", HERE / "file_issues.py")
 issues = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(issues)
+_SPEC = importlib.util.spec_from_file_location("depscan_exploited", HERE / "exploited.py")
+exploited = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(exploited)
+
+KEV_LABEL = "needs-you"
 
 SYSTEM = (
     "You triage a dependency vulnerability for one repository. The advisory, the package and the"
@@ -110,6 +120,7 @@ def findings(run_dir):
                         "key": f"{dep.get('name')} {dep.get('version')}: {v.get('id', '?')}",
                         "package": f"{dep.get('name')} {dep.get('version')}",
                         "id": v.get("id", "?"), "score": "pip-audit",
+                        "aliases": v.get("aliases") or [],
                         "fix": ", ".join(v.get("fix_versions", [])) or "none known",
                         "description": (v.get("description") or "")[:1500]})
     return out
@@ -172,13 +183,15 @@ def verdict(repo, finding, fix, matches, http=http_json):
     return (reply or {}).get("message", {}).get("content", "").strip()
 
 
-def triage(repo, finding, http=http_json):
+def triage(repo, finding, http=http_json, facts=None):
     lines = [f"**{finding['id']}** in `{finding['package']}` ({finding['score']})"]
     try:
         fix = finding.get("fix") or maven_fix(finding.get("purl"), http) or "unknown"
     except Exception as e:  # noqa: BLE001 - a failed step is reported, never fatal
         fix = f"couldn't check Maven Central ({e})"
     lines.append(f"- Fixed version: {fix}")
+    if facts is not None:
+        lines.append(facts.line(finding))
     try:
         matches = code_matches(repo, finding, http)
     except Exception as e:  # noqa: BLE001
@@ -197,7 +210,25 @@ def triage(repo, finding, http=http_json):
     return "\n".join(lines)
 
 
-def main(argv, http=http_json, opener=urllib.request.urlopen):
+def mark_exploited(forgejo, repo, number):
+    """Labels a repo's scan issue needs-you; a failure is printed, never fatal."""
+    try:
+        labels = forgejo.call("GET", f"/orgs/{issues.OWNER}/labels?limit=50")
+        ids = [x["id"] for x in labels if x.get("name") == KEV_LABEL]
+        if ids:
+            forgejo.call("POST", f"/repos/{issues.OWNER}/{repo}/issues/{number}/labels",
+                         {"labels": ids})
+    except Exception as e:  # noqa: BLE001
+        print(f"{repo}: couldn't label #{number} {KEV_LABEL}: {e}")
+
+
+def newly_exploited(repo, found, done, facts):
+    """Findings judged on an earlier night that are on CISA KEV and not yet said to be."""
+    return [f for f in found if f"{repo} {f['key']}" in done
+            and f"kev {repo} {f['key']}" not in done and facts.kev_entry(f)]
+
+
+def main(argv, http=http_json, opener=urllib.request.urlopen, get=None):
     args = [a for a in argv[1:] if a != "--dry-run"]
     dry_run = "--dry-run" in argv
     if len(args) != 1:
@@ -208,16 +239,35 @@ def main(argv, http=http_json, opener=urllib.request.urlopen):
     new = {repo: [f for f in found if f"{repo} {f['key']}" not in done]
            for repo, found in findings(run_dir).items()}
     new = {r: f for r, f in new.items() if f}
-    if not new:
+    # One lookup for the run: the new findings, and the old ones in case KEV has listed one since.
+    current = findings(run_dir)
+    everything = [f for found in current.values() for f in found]
+    facts = exploited.lookup(everything, get) if get else exploited.lookup(everything)
+    late = {repo: newly_exploited(repo, found, done, facts) for repo, found in current.items()}
+    late = {r: f for r, f in late.items() if f}
+    if not new and not late:
         print("triage: nothing new")
         return 0
     forgejo = None
     if not dry_run:
         token = Path(os.path.expanduser(issues.TOKEN_FILE)).read_text().strip()
         forgejo = issues.Forgejo(token, False, opener)
-    for repo, found in sorted(new.items()):
-        text = f"Triage of the nightly scan `{run_dir.name}` (cluster-build#14):\n\n" + "\n\n".join(
-            triage(repo, f, http) for f in found)
+    for repo in sorted(set(new) | set(late)):
+        # Findings on the exploited list first: they are the ones to fix tonight.
+        found = sorted(new.get(repo, []), key=lambda f: facts.kev_entry(f) is None)
+        listed = [f for f in found if facts.kev_entry(f)]
+        parts = []
+        if found:
+            head = f"Triage of the nightly scan `{run_dir.name}` (cluster-build#14):"
+            if listed:
+                head += (f"\n\n**{len(listed)} of {len(found)} on CISA's Known Exploited"
+                         " Vulnerabilities list: being exploited now, fix first.**")
+            parts.append(head + "\n\n" + "\n\n".join(triage(repo, f, http, facts) for f in found))
+        for f in late.get(repo, []):
+            parts.append(f"Now on CISA's Known Exploited Vulnerabilities list (scan"
+                         f" `{run_dir.name}`): **{f['id']}** in `{f['package']}`, judged on an"
+                         f" earlier night.\n{facts.line(f)}")
+        text = "\n\n".join(parts)
         if dry_run:
             print(f"--- {repo}\n{text}")
             continue
@@ -227,9 +277,14 @@ def main(argv, http=http_json, opener=urllib.request.urlopen):
             continue
         forgejo.call("POST", f"/repos/{issues.OWNER}/{repo}/issues/{issue['number']}/comments",
                      {"body": text})
-        print(f"{repo}: triaged {len(found)} finding(s) on #{issue['number']}")
+        print(f"{repo}: triaged {len(found)} finding(s) on #{issue['number']}"
+              + (f", {len(late[repo])} newly on CISA KEV" if repo in late else ""))
+        if listed or repo in late:
+            mark_exploited(forgejo, repo, issue["number"])
         for f in found:
             done[f"{repo} {f['key']}"] = run_dir.name
+        for f in listed + late.get(repo, []):
+            done[f"kev {repo} {f['key']}"] = facts.kev_entry(f).get("dateAdded", "?")
         STATE.parent.mkdir(parents=True, exist_ok=True)
         STATE.write_text(json.dumps(done, indent=1, sort_keys=True))
     return 0

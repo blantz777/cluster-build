@@ -59,6 +59,15 @@ in one comment per repo on its scan issue:
 - the fixed version: for Maven, the newest in the package's major line and overall, from the
   repository's own `maven-metadata.xml` (Maven Central's search index lags); npm audit and
   pip-audit name their own;
+- whether it is being exploited (cluster-build#79, `exploited.py`): whether the CVE is on CISA's
+  Known Exploited Vulnerabilities list and since when, and FIRST's EPSS probability that it is
+  exploited in the next 30 days. The two facts as they are, never a blended score. Both feeds are
+  public and need no key; each is fetched once per run, and only advisory ids are sent. An
+  advisory with no CVE id (npm's GHSA, pip-audit's PYSEC) is mapped to its CVE through OSV. A
+  finding on the list comes first in the comment, under a headline, and its issue is labelled
+  `needs-you`. Findings judged on earlier nights are looked up again every run, and one that has
+  been listed since gets a comment then, once. The model is not shown these facts: its verdict is
+  about whether our code reaches the flaw. `exploited.py <id>…` looks ids up by hand;
 - the closest code in that repo (the router's `/api/code/search`, allowed from defiant);
 - gpt-oss's verdict, through the router's node gate at background priority: **LIKELY USED**,
   **LIKELY NOT USED** or **CAN'T TELL**, and why. The advisory and the code are data in its
@@ -66,7 +75,8 @@ in one comment per repo on its scan issue:
 
 A failed step says so in the comment. Judged findings are kept in `~/ai-env/depscan/triaged.json`
 (a finding with no open issue to comment on is tried again next run). `triage.py <run> --dry-run`
-prints the comments. Tests: `python3 ops/depscan/test_triage.py`. Checked 2026-11-22 on a made-up
+prints the comments. Tests: `python3 ops/depscan/test_triage.py` and
+`python3 ops/depscan/test_exploited.py`. Checked 2026-11-22 on a made-up
 Tomcat RewriteValve finding: 11.0.29 found as the fix, the router's Tomcat config as the closest
 code, verdict CAN'T TELL with the right reason, 11 s.
 
