@@ -14,6 +14,8 @@ module.exports = {
     'ai/frontend-protocols', 'ai/git-agent', 'ai/ingest-watcher', 'ai/mcp-api', 'ai/mcpclient',
     'ai/bible', 'ai/maze-maker', 'ai/mcpsample', 'ai/mcpserver', 'ai/mealie-helper', 'ai/music-maker', 'ai/poster-maker', 'ai/rag-common', 'ai/spot-the-difference', 'ai/trivia-quiz', 'ai/java-tips', 'ai/resume-tailor', 'ai/who-am-i',
     'ai/reranker', 'ai/spock', 'ai/word-search',
+    // The MCP servers with builds of their own (no build-logic, so their plugin pins are theirs).
+    'ai/forgejo-mcp', 'ai/api-compat-mcp', 'ai/pit-mcp', 'ai/apache-mcp',
   ],
   // Updating the Gradle wrapper runs the repo's own gradlew (our repos, so trusted).
   allowedUnsafeExecutions: ['gradleWrapper'],

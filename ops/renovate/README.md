@@ -1,6 +1,8 @@
 # Renovate (cluster-build#22)
 
-Version-bump pull requests for the 17 `ai` repos, gated by the existing CI check (`check.yml`).
+Version-bump pull requests for the `ai` repos named in `config.js` (31 since 2026-12-24, when the
+four MCP servers with builds of their own, forgejo-mcp, api-compat-mcp, pit-mcp and apache-mcp,
+moved to `ai` and were added), gated by each repo's CI check.
 Nothing merges itself and nothing deploys: you merge, and deploys stay by hand. The generated apps
 in the `apps` org are left out.
 
