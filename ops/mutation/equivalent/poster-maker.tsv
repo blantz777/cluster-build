@@ -27,3 +27,7 @@ PosterController.make	removed conditional - replaced equality check with true	1	
 PosterJobs.make	Replaced long subtraction with addition	1	only the seconds printed in a log line
 PosterJobs.make	Replaced long division with multiplication	1	only the seconds printed in a log line
 PosterStore.all	removed conditional - replaced equality check with false	1	a missing folder makes Files.list fail and the catch returns the same empty list
+Lettering.letter	removed call to java/awt/Graphics2D::setRenderingHint	2	the words are drawn as filled outlines, which the text hint doesn't touch, and nothing drawn here answers to the rendering-quality hint: every style's sheet comes out the same pixel for pixel without either
+ColourByNumber.sheet	removed call to java/awt/Graphics2D::setColor	1	a new sheet's drawing colour is already white, which is the paper's colour
+Montage.ages	removed call to java/awt/Graphics2D::setRenderingHint	1	at this size the font's own default already smooths the letters, so the sheet is the same pixel for pixel without the hint (rendered both ways on macOS, where the tests run)
+Montage.letter	removed call to java/awt/Graphics2D::setRenderingHint	1	at these sizes the font's own default already smooths the letters, so the sheet is the same pixel for pixel without the hint (rendered both ways on macOS, where the tests run)

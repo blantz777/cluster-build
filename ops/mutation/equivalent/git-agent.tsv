@@ -13,7 +13,7 @@ TartSandbox.awaitBoot	changed conditional boundary	1	< against <= differs only w
 TartSandbox.cleanUp	removed conditional - replaced equality check with true	1	always calling destroyForcibly() after waitFor returned true is a no-op on a process that has already ended.
 RunRecords.record	removed conditional - replaced equality check with false	1	with no outer run, ThreadLocal.set(null) and ThreadLocal.remove() both make get() return null; they differ only in whether the thread keeps an empty map entry
 RunRecords.lambda$carry$0	removed conditional - replaced equality check with false	1	same as L149, set(null) against remove() on the ThreadLocal; get() returns null either way
-RunRecords.pullEnded	replaced boolean return with false for net/blantz/gitagent/status/RunRecords::pullEnded	1	the line is already `return false`, so "replace the returned boolean with false" produces the same bytecode
+RunRecords.pullEnded	replaced boolean return with false for net/blantz/gitagent/status/RunRecords::pullEnded	2	each line is already `return false`, so "replace the returned boolean with false" produces the same bytecode
 AppGenerator.fixFileWithRepairCoder	removed conditional - replaced equality check with false	1	only the argument of a log.info call (the answer preview in the log line)
 AppGenerator.fixFileWithRepairCoder	removed conditional - replaced equality check with true	1	only the argument of a log.info call (the answer preview in the log line)
 AnswerText.withoutRepeatedMembers	changed conditional boundary	1	close == 0 gives an empty subList(0, 0), so no member is repeated and the lines come back unchanged either way
@@ -71,3 +71,5 @@ ProcessRunner.run	removed conditional - replaced equality check with true	1	dest
 AppDocs.layout	changed conditional boundary	1	a file directly under the root gives slash 0, and substring(0, 0) is the same empty folder name that slash < 0 gives, so < and <= answer the same
 GitAgentProperties.CreateApp.parseNpmAllowlist	replaced return value with Collections.emptyMap for net/blantz/gitagent/config/GitAgentProperties$CreateApp::parseNpmAllowlist	1	the null answer is an empty map either way, and its only callers (npmAllowlistMap, KNOWN_VERSIONS) read it and never add to it
 AnswerText.singleFile	removed conditional - replaced equality check with true	1	the `if (importLine)` before imports.add(line): the set is only ever asked about import lines, so adding every other line to it too changes nothing
+RunRecords.pullEnded	replaced boolean return with true for net/blantz/gitagent/status/RunRecords::pullEnded	1	the line is already `return true`, so "replace the returned boolean with true" produces the same bytecode
+RunRecords.fail	removed conditional - replaced equality check with true	1	fail is reached once per run at most (write returns early once the run has failed, and open's own call is the first), so the guard only keeps the warning from being logged twice
