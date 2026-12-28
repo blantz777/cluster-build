@@ -234,7 +234,7 @@ flowchart LR
           <thead><tr><th>Host</th><th>Address</th><th>Runs</th></tr></thead>
           <tbody>
             <tr><td>defiant &#8212; Mac Studio M1 Ultra 128 GB</td><td class="mono">10.0.0.247</td><td>Ai-router, Spock, git-agent, reranker (GPU; its port 8090 is open to mini2 only, behind a key), Ollama with brainiac <code>gpt-oss:120b</code> and fast <code>qwen3.5:4b</code>, image-only Ollama 0.32.5 with <code>x/flux2-klein:4b</code>. Dev machine.</td></tr>
-            <tr><td>Mac Studio M1 Ultra 64 GB</td><td class="mono">10.0.1.246</td><td>Ollama: plan <code>qwen3.6:35b-mlx</code>, code <code>qwen3.8:27b-mlx</code></td></tr>
+            <tr><td>Mac Studio M1 Ultra 64 GB</td><td class="mono">10.0.1.246</td><td>Ollama: plan <code>qwen3.6:35b-mlx</code>, code <code>muse-glimmer-1.5:30b</code></td></tr>
             <tr><td>Mac Studio M2 Max</td><td class="mono">10.0.1.247</td><td>Ollama: critics and vision on <code>qwen3.6:35b-mlx</code>; Whisper ASR on <code>:9000</code></td></tr>
             <tr><td>mini1 &#8212; Intel Mac Mini (Fedora, Docker)</td><td class="mono">10.0.1.252</td><td>Container host for the public apps since 2026-12-17: music-maker, poster-maker, word-search, maze-maker, spot-the-difference, trivia-quiz. Alloy ships its logs to Loki.</td></tr>
             <tr><td>mini2 &#8212; Intel Mac Mini (Fedora, Docker)</td><td class="mono">10.0.1.253</td><td>Container host for the internal apps since 2026-12-18: bible (:8093) and mealie-helper (:8084, with yt-dlp and ffmpeg). Alloy ships its logs to Loki.</td></tr>
