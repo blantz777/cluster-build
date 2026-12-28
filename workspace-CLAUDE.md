@@ -207,10 +207,15 @@ and the values at the time of writing — check that file before relying on a mo
 | Intel Mac Minis (`mini1`, `mini2`; Fedora 44, Docker, SELinux enforcing) | Container hosts (`cluster-build/docs/Container_Hosts_Plan.md`) | `10.0.1.252` (`mini1`, the public apps), `10.0.1.253` (`mini2`, internal apps) | `mini1`, since 2026-12-17: music-maker, poster-maker, word-search, maze-maker, spot-the-difference and trivia-quiz as containers on their usual ports (and, with no original on defiant, resume-tailor :8099, java-tips :8100 and, since 2026-12-21, who-am-i :8101), **beside** the originals on defiant, which serve the public until Apache is pointed at `mini1`; Alloy (logs to Loki); Hawser (Dockhand's view). `mini2`, since 2026-12-18: bible (:8093) and mealie-helper (:8084, with yt-dlp and ffmpeg from the `ai/java-ytdlp` image) as containers, replacing the services on defiant; bible reaches the reranker over the LAN with a key (pf on defiant lets only `mini2` reach :8090) |
 | NAS | Vector store; monitoring | `10.0.0.254:6334` (gRPC; REST/dashboard on 6333); Grafana `:3340`, Loki `:3100`, Tempo `:3200` (OTLP `:4318`) | Grafana, Loki and Tempo (Dockhand stack synology-dashboard; `cluster-build/ops/monitoring`); Qdrant: `documents_v4` (RAG, written by ingest-watcher; the router reads it through the alias `documents`, rag-common#1) (384-dim cosine, AllMiniLM-L6-v2, each chunk embedded after its document's title since 2026-11-28, cluster-build#18; every file chunked again 2026-12-15 and live since 2026-12-16, ingest-watcher#8; `documents_v3`, with the non-HTML files' chunks cut at 1,280 characters, is kept for rollback) and `code_v3` (code search over `~/git/ai`, written by Ai-router; 1024-dim cosine, Qwen3-Embedding-0.6B through the reranker's `/embed`, with summaries from the router's own local graphs, since 2026-11-28; `code_v2`, the same with Claude's `.ua` summaries, and `code_v1`, the MiniLM one, are kept for rollback) |
 
-Chat stays on the LAN: the router's `CloudGate` refuses every call to Groq, Gemini, Anthropic or
-any other off-LAN model host unless `cluster.cloud.enabled=true`, and then caps spend per day
-(`cluster.cloud.daily-budget-usd`) and logs each call to `~/ai-env/router/cloud-calls.jsonl`
-(see `Ai-router/documentation/reference/cloud.md`).
+Chat stays on the LAN: the router's `CloudGate` refuses every call to Groq, Gemini, Anthropic,
+OpenRouter or any other off-LAN model host unless `cluster.cloud.enabled=true`, and then caps
+spend per day (`cluster.cloud.daily-budget-usd`) and logs each call to
+`~/ai-env/router/cloud-calls.jsonl` (see `Ai-router/documentation/reference/cloud.md`). With the
+gate open, the check of a local brainiac answer and the second answer to a flagged one each ask a
+chain of cloud providers in order (Ai-router#54, 2026-12-27: `cluster.cloud.verify-chain`,
+`escalate-chain`): one that is busy, out of its free allowance or failing is passed over for a
+while, and the local path answers when none does. Keys: `groq.api-key` and `openrouter.api-key`
+in `~/.config/ai-secrets`.
 
 Music Maker and Poster Maker are open to the outside for demonstrations only (built 2026-12-16, music-maker#3, poster-maker#5): from outside things are made only through `/demo/music/` and `/demo/posters/` (Apache adds `X-Demo` there; `cluster-build/ops/apache/demo.conf`), a day's share for all outside visitors together, a moment of browser work before each, and an outside creation is kept a day for sure and a week at most (a gifted song 30 days); the home network is held to none of it.
 
