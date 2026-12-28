@@ -10,7 +10,8 @@ music-maker :8085 ── POST /v1/audio/music ──► router :8080
    router ── POST /release_task {prompt (style tags), lyrics, audio_duration, bpm?} ──► Studio :8096
           → poll POST /query_result {task_id_list} until status 1
           → GET /v1/audio?path=…  → MP3 → back to music-maker
-   Studio: two idle minutes later music-server.py restarts ACE-Step, which frees its memory
+   Studio: eight idle minutes later, or when the router asks (POST :8196/unload, a chat waits for
+           the coder model), music-server.py restarts ACE-Step, which frees its memory
    router: /health reports no models → load the coder model again (~3 s)
 ```
 
@@ -21,7 +22,18 @@ ACE-Step is its own server with its own loader: Ollama can't load or unload its 
 API has no unload. Ending the process is the only way to free the memory, which is what
 `music-server.py` (the program the agent runs) does: it starts `acestep-api`, watches `/health`
 and `/v1/stats`, and restarts it once the models are loaded and no job has been queued or running
-for `MUSIC_IDLE_SECONDS` (120). A fresh server answers `/health` in about a minute.
+for `MUSIC_IDLE_SECONDS` (480), or at once when asked on its own port (`MUSIC_CONTROL_PORT`, 8196:
+`POST /unload` answers `{"unloaded": true}` once the server is stopped, `{"unloaded": false}` with
+nothing loaded, 409 while a song is made or waits).
+
+Why the models are kept for eight minutes (cluster-build#92, from `server.log`, 2026-12-04 to
+12-25): a fresh server answers `/health` 4 to 8 s after it starts (28 starts; 15 s once), so a
+restart costs a song little. Loading the models for the first song costs 23 to 43 s (27 loads, 65
+and 74 s twice): the DiT about 7 s, the planner's tokenizer about 13 s. With a two-minute idle time
+every song after a short pause paid that. The router asks for the memory when a chat waits for the
+coder model, so keeping the models costs the chats a few seconds, not the idle time. Keep
+`MUSIC_IDLE_SECONDS` under the router's `music.release-after` (10 min), after which the router
+loads the coder model again whatever the music server holds.
 
 ## Install (from defiant; it works over ssh)
 
@@ -41,6 +53,7 @@ comes from the `imageio-ffmpeg` package (`~/ai-env/music/bin/ffmpeg`). Logs:
 
 ```bash
 /usr/bin/curl -s http://10.0.1.246:8096/health     # models_initialized says whether they are loaded
+/usr/bin/curl -s -X POST http://10.0.1.246:8196/unload   # give the memory back now (409 while busy)
 ssh 10.0.1.246 'launchctl kickstart -k gui/$(id -u)/net.blantz.music'    # restart now
 ```
 

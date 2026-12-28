@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- The music server (ACE-Step 1.5 REST API) on the 64 GB Studio, for the router's /v1/audio/music.
-     music-server.py restarts it when idle to free its memory. Written by install.sh. -->
+     music-server.py restarts it when idle, or when the router asks, to free its memory. Written by install.sh. -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
@@ -35,11 +35,15 @@
     <key>ACESTEP_LM_MODEL_PATH</key>
     <string>{{LM}}</string>
     <!-- Nothing is loaded until the first song; music-server.py restarts the server after this
-         many idle seconds with models loaded, so the memory comes back. -->
+         many idle seconds with models loaded, so the memory comes back. Keep it under the router's
+         music.release-after (10 min), which loads the chat model again whatever the server holds. -->
     <key>MUSIC_IDLE_SECONDS</key>
-    <string>120</string>
+    <string>480</string>
     <key>MUSIC_PORT</key>
     <string>{{PORT}}</string>
+    <!-- POST /unload: the router asks for the memory when a chat waits (cluster-build#92). -->
+    <key>MUSIC_CONTROL_PORT</key>
+    <string>{{CONTROL_PORT}}</string>
     <key>ACESTEP_NO_INIT</key>
     <string>true</string>
     <key>ACESTEP_TMPDIR</key>

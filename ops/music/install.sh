@@ -10,11 +10,13 @@
 #   ./install.sh --remove   # stop it and remove the agent (the checkout, venv and models stay)
 #
 # MUSIC_HOST (10.0.1.246) and MUSIC_PORT (8096) say where; they match cluster.music.url.
+# MUSIC_CONTROL_PORT (8196) is music-server.py's own port; it matches cluster.music.control-url.
 set -euo pipefail
 
 LABEL=net.blantz.music
 HOST=${MUSIC_HOST:-10.0.1.246}
 PORT=${MUSIC_PORT:-8096}
+CONTROL_PORT=${MUSIC_CONTROL_PORT:-8196}
 # The ACE-Step commit this was set up and tested with (2026-12-04).
 REPO=https://github.com/ace-step/ACE-Step-1.5.git
 COMMIT=ca1e85fe9430179831e6bc6be790c332190a3866
@@ -54,7 +56,7 @@ REMOTE
 
 REMOTE_HOME=$($SSH 'echo $HOME')
 rsync -a "$HERE/music-server.py" "$HOST:ai-env/music/music-server.py"
-sed -e "s|{{PORT}}|$PORT|g" -e "s|{{HOME}}|$REMOTE_HOME|g" -e "s|{{DIT}}|$DIT|" -e "s|{{LM}}|$LM|" \
+sed -e "s|{{PORT}}|$PORT|g" -e "s|{{CONTROL_PORT}}|$CONTROL_PORT|g" -e "s|{{HOME}}|$REMOTE_HOME|g" -e "s|{{DIT}}|$DIT|" -e "s|{{LM}}|$LM|" \
   "$HERE/$LABEL.plist.template" | $SSH "cat > ~/Library/LaunchAgents/$LABEL.plist"
 $SSH "launchctl bootout gui/\$(id -u)/$LABEL 2>/dev/null || true; sleep 1; launchctl bootstrap gui/\$(id -u) ~/Library/LaunchAgents/$LABEL.plist"
 
