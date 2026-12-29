@@ -64,12 +64,21 @@ The Studio's Ollama keeps two models loaded: the planner's (26 GB) and the coder
 | Music set | Ollama models loaded | First song (with model load) | Next song | Notes |
 |---|---|---|---|---|
 | 2B turbo + 1.7B planner | both | 114 s | 74 s | swap went from 0.5 to 23.5 GB |
-| 2B turbo + 1.7B planner | planner's only | 63.5 s | 60 s | free memory stayed above half; **the set-up in use** |
+| 2B turbo + 1.7B planner | planner's only | 63.5 s | 60 s | free memory stayed above half; the set-up in use until 2026-12-28 |
 | XL turbo (4B) + 4B planner | planner's only | 176 s | 99 s | the music server peaked near 71 GB; 34 GB of swap |
 
 The music server holds about 23 GB while a song is made with the 2B set, far more than the
 weights' size on disk. Unloading or loading the coder model takes 3 to 4 s. The XL set doesn't fit
 on this machine even with one chat model out.
+
+## The model in use: 2B sft (since 2026-12-28)
+
+ACE-Step's renderer comes as turbo (8 steps) and sft (50 steps, more detail). The Studio runs the
+2B sft model with the 1.7B planner; the router asks for the 50 steps (`music.inference-steps`; the
+server's own default is 8, too few for sft). Measured on defiant on 2026-12-28, three 75 s songs,
+same seed: rendering took about 27 s with sft against 4 s with turbo, so a song took 54 to 55 s
+against 36 to 46 s. XL sft took about 95 s to render and 129 to 137 s a song. To go back to turbo,
+set `DIT=acestep-v15-turbo` here and `music.inference-steps=0` in the router.
 
 ## Notes
 

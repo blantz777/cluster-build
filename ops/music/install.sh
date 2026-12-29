@@ -20,7 +20,9 @@ CONTROL_PORT=${MUSIC_CONTROL_PORT:-8196}
 # The ACE-Step commit this was set up and tested with (2026-12-04).
 REPO=https://github.com/ace-step/ACE-Step-1.5.git
 COMMIT=ca1e85fe9430179831e6bc6be790c332190a3866
-DIT=acestep-v15-turbo
+# The 2B sft model, rendered in 50 steps (the router's music.inference-steps), since 2026-12-28;
+# the 8-step turbo model (acestep-v15-turbo) before.
+DIT=acestep-v15-sft
 LM=acestep-5Hz-lm-1.7B
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SSH="ssh -o BatchMode=yes -o ConnectTimeout=10 $HOST"
@@ -32,7 +34,8 @@ if [ "${1:-}" = "--remove" ]; then
 fi
 
 # The checkout, the venv, the models (once; the agent runs with HF_HUB_OFFLINE=1: the main download
-# holds the 2B turbo model, the 1.7B planner, the text encoder and the VAE) and an ffmpeg for MP3
+# holds the 2B turbo model, the 1.7B planner, the text encoder and the VAE; the sft model is asked
+# for by name) and an ffmpeg for MP3
 # (the Studio has no Homebrew; imageio-ffmpeg ships a static binary).
 $SSH "bash -s" <<REMOTE
 set -euo pipefail
@@ -45,7 +48,8 @@ mkdir -p "\$ROOT/logs" "\$ROOT/tmp" "\$ROOT/bin" "\$HOME/Library/LaunchAgents"
 git -C "\$SRC" fetch -q origin "$COMMIT"
 git -C "\$SRC" checkout -q "$COMMIT"
 (cd "\$SRC" && uv sync -q)
-[ -d "\$SRC/checkpoints/$DIT" ] && [ -d "\$SRC/checkpoints/$LM" ] || (cd "\$SRC" && uv run --no-sync acestep-download >/dev/null)
+[ -d "\$SRC/checkpoints/vae" ] && [ -d "\$SRC/checkpoints/$LM" ] || (cd "\$SRC" && uv run --no-sync acestep-download >/dev/null)
+[ -d "\$SRC/checkpoints/$DIT" ] || (cd "\$SRC" && uv run --no-sync acestep-download --model "$DIT" >/dev/null)
 if [ ! -x "\$ROOT/bin/ffmpeg" ]; then
   uv venv -q --python "\$SRC/.venv/bin/python" "\$ROOT/ffmpeg-venv"
   uv pip install -q --python "\$ROOT/ffmpeg-venv/bin/python" imageio-ffmpeg
