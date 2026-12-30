@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The art server (mflux: Z-Image Turbo and Qwen-Image 2512) on the 64 GB Studio, for the router's
+<!-- The art server (mflux: Z-Image Turbo and Qwen-Image 2512) on the 36 GB Studio, for the router's
      /v1/images/art. It ends itself when idle to free its memory; launchd starts it again.
      Written by install.sh. -->
 <plist version="1.0">
@@ -30,9 +30,10 @@
     <key>ART_MODELS</key>
     <string>{{HOME}}/ai-env/art/models</string>
     <!-- Nothing is loaded until the first picture; after this many seconds without a request
-         the server ends and launchd starts an empty one, so the memory comes back. -->
+         the server ends and launchd starts an empty one, so the memory comes back
+         (install.sh's ART_IDLE). -->
     <key>ART_IDLE_SECONDS</key>
-    <string>300</string>
+    <string>{{IDLE}}</string>
     <key>TOKENIZERS_PARALLELISM</key>
     <string>false</string>
     <key>PATH</key>

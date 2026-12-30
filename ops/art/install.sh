@@ -4,21 +4,26 @@
 
 # Installs the art server (mflux on MLX: Z-Image Turbo for slides, Qwen-Image 2512 for covers,
 # FLUX.2 klein 4B for posters painted from a photo) as
-# the login agent net.blantz.art on the 64 GB Studio. Run it on defiant: it works over ssh. The
+# the login agent net.blantz.art on the 36 GB Studio (studio3; the 64 GB Studio until
+# cluster-build#93). Run it on defiant: it works over ssh. The
 # router's /v1/images/art is the server's one caller. See README.md.
 #
 #   ./install.sh                 # venv, saved models, agent
 #   ./install.sh --remove        # stop it and remove the agent (the venv and models stay)
 #   ./install.sh --remove-local  # the same for the agent that ran on defiant until 2026-12-13
 #
-# ART_HOST (10.0.1.246) and ART_PORT (8097) say where; they match cluster.art.url. The saved models
+# ART_HOST (10.0.1.245) and ART_PORT (8097) say where; they match cluster.art.url. ART_IDLE (86400)
+# is how many idle seconds the server keeps its model: a day on studio3, which has no chat model
+# to give the memory to (the router has it unloaded when a song begins); 300 on a machine shared
+# with chat models. The saved models
 # (10 GB and 26 GB) are copied from ~/ai-env/art/models on this machine when they are here; else
 # they are made on the host from the Hugging Face weights (33 GB and 58 GB, downloaded once).
 set -euo pipefail
 
 LABEL=net.blantz.art
-HOST=${ART_HOST:-10.0.1.246}
+HOST=${ART_HOST:-10.0.1.245}
 PORT=${ART_PORT:-8097}
+IDLE=${ART_IDLE:-86400}
 # The mflux release this was set up and tested with (2026-12-11).
 MFLUX=0.24.0
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -75,7 +80,7 @@ done
 
 REMOTE_HOME=$($SSH 'echo $HOME')
 rsync -a "$HERE/art-server.py" "$HOST:ai-env/art/art-server.py"
-sed -e "s|{{PORT}}|$PORT|g" -e "s|{{HOME}}|$REMOTE_HOME|g" "$HERE/$LABEL.plist.template" \
+sed -e "s|{{PORT}}|$PORT|g" -e "s|{{IDLE}}|$IDLE|g" -e "s|{{HOME}}|$REMOTE_HOME|g" "$HERE/$LABEL.plist.template" \
   | $SSH "cat > ~/Library/LaunchAgents/$LABEL.plist"
 $SSH "launchctl bootout gui/\$(id -u)/$LABEL 2>/dev/null || true; sleep 1; launchctl bootstrap gui/\$(id -u) ~/Library/LaunchAgents/$LABEL.plist"
 

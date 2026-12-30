@@ -3,18 +3,18 @@
 # Copyright (C) 2026 Brian Lantz
 
 # Installs the music server (ACE-Step 1.5's REST API, MLX) as the login agent net.blantz.music on
-# the 64 GB Studio. Run it on defiant: it works over ssh. The router's /v1/audio/music is the
-# server's one caller. See README.md.
+# the 36 GB Studio (studio3; the 64 GB Studio until cluster-build#93). Run it on defiant: it works
+# over ssh. The router's /v1/audio/music is the server's one caller. See README.md.
 #
 #   ./install.sh            # checkout, venv, models, ffmpeg, agent
 #   ./install.sh --remove   # stop it and remove the agent (the checkout, venv and models stay)
 #
-# MUSIC_HOST (10.0.1.246) and MUSIC_PORT (8096) say where; they match cluster.music.url.
+# MUSIC_HOST (10.0.1.245) and MUSIC_PORT (8096) say where; they match cluster.music.url.
 # MUSIC_CONTROL_PORT (8196) is music-server.py's own port; it matches cluster.music.control-url.
 set -euo pipefail
 
 LABEL=net.blantz.music
-HOST=${MUSIC_HOST:-10.0.1.246}
+HOST=${MUSIC_HOST:-10.0.1.245}
 PORT=${MUSIC_PORT:-8096}
 CONTROL_PORT=${MUSIC_CONTROL_PORT:-8196}
 # The ACE-Step commit this was set up and tested with (2026-12-04).

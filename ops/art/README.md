@@ -24,6 +24,17 @@ memory is free between uses.
 | `POST /generate` | `{"kind":"slide"\|"cover"\|"poster","prompt","width","height","seed","image"}` → PNG; `image` is a poster's photo (base64 of a JPEG or PNG, at most 20 MB; turned as its camera held it and brought down to 1536 pixels, written only to a temporary folder for the model); sizes are multiples of 16 from 256 to 1536; 400 and 500 answer `{"error"}` |
 | `POST /unload` | gives the memory back now, for the router when a chat waits for the Studio's models and no picture is wanted (Ai-router#41): `{"unloaded":true}` and the process ends, as after an idle spell; `{"unloaded":false}` with nothing loaded; 409 `{"error":"busy"}` while a picture is made or waits |
 
+## On studio3 (36 GB, since cluster-build#93)
+
+Measured 2026-12-30 on studio3 (10.0.1.245, M4 Max, 36 GB), requests sent straight to it, nothing
+else working: a slide 44 to 48 s (58 s with the load), a poster 33 to 36 s, a cover 372 s. A
+slide's model holds 21 GB with no swap; a cover's 27 to 28 GB, with about 5 GB of swap as it
+finishes. The music server's models don't fit beside these, so the router has songs and pictures
+take turns (`media.take-turns`) and unloads no chat model. There the server keeps its model for a
+day (`ART_IDLE=86400`, the installer's default), not five minutes: the machine has no chat model
+to give the memory to, and the router has it unloaded when a song begins. The sections below are
+the 64 GB Studio's; `ART_HOST=10.0.1.246 ART_IDLE=300 ./install.sh` installs there.
+
 ## Why the Studio, and what it costs there
 
 Until 2026-12-13 the server ran on defiant, where the router unloaded the strong chat model (and

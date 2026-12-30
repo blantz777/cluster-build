@@ -57,6 +57,15 @@ comes from the `imageio-ffmpeg` package (`~/ai-env/music/bin/ffmpeg`). Logs:
 ssh 10.0.1.246 'launchctl kickstart -k gui/$(id -u)/net.blantz.music'    # restart now
 ```
 
+## On studio3 (36 GB, since cluster-build#93)
+
+Measured 2026-12-30 on studio3 (10.0.1.245, M4 Max, 36 GB), requests sent straight to it, nothing
+else working: a 60 s song with the sft model takes 52 to 58 s (58 to 71 s with the model load).
+The server holds 23 to 25 GB and **38 GB for a few seconds near the end of every song**, which
+pushes 7 to 12 GB into swap each time. So nothing fits beside a song there: the router has songs
+and pictures take turns (`media.take-turns`, Ai-router `documentation/reference/media.md`) and
+unloads no chat model. The tables below are the 64 GB Studio's.
+
 ## Memory and speed (measured 2026-12-04 on the Studio, a 60 s song)
 
 The Studio's Ollama keeps two models loaded: the planner's (26 GB) and the coder's (17.8 GB).
