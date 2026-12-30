@@ -60,6 +60,17 @@ RESTORE_FAILED = f"({_RESTORE_BAD} > {_RESTORE_OK}) or ({_RESTORE_BAD} unless {_
 _CONTAINER_BACKUP_AGE = (
     'time() - max by (host) (container_backup_last_timestamp_seconds{outcome="ok"})'
 )
+# Swap in use above a quarter of the host's memory: models and services no longer fit
+# (cluster-build#47). In the two weeks to 2026-12-15 only defiant got there, four times
+# (74 GB on 12-05). Not the rate of node_memory_swapped_in_bytes_total: on macOS that counts
+# every page-in, file reads too, and sits above 5 MB/s on defiant most of the day.
+# studio3 (36 GB) swaps as a matter of course: every song peaks at 38 GB and leaves 7 to 12 GB in
+# swap, a cover 6 GB (cluster-build#93), and macOS gives swap back slowly. Its limit is half its
+# memory (18 GB), which a song or a picture alone doesn't reach; both servers' models loaded at
+# once would. The value is the ratio minus the host's limit, so the rule fires above 0.
+_SWAP = "node_memory_swap_used_bytes{%s} / node_memory_total_bytes{%s}"
+SWAP_OVER = (f"({_SWAP % (('host!=\"studio3\"',) * 2)} - 0.25)"
+             f" or ({_SWAP % (('host=\"studio3\"',) * 2)} - 0.5)")
 CANARY_OLD = 'time() - max(git_agent_canary_last_timestamp_seconds{outcome="pass"})'
 # "or vector(0)": with no passing test on record at all (never run, or the metric file lost) the
 # age is the whole of time, so the rule fires instead of seeing no data, which counts as fine.
@@ -83,14 +94,9 @@ RULES = [
      " deploy or a planned restart"),
     ("memory-critical", "Memory pressure critical", "macos_memory_pressure_level", 3, "5m",
      "{{ $labels.host }} is at critical memory pressure"),
-    # Swap in use above a quarter of the host's memory: models and services no longer fit
-    # (cluster-build#47). In the two weeks to 2026-12-15 only defiant got there, four times
-    # (74 GB on 12-05). Not the rate of node_memory_swapped_in_bytes_total: on macOS that counts
-    # every page-in, file reads too, and sits above 5 MB/s on defiant most of the day.
-    ("swap-high", "Swap in heavy use",
-     "node_memory_swap_used_bytes / node_memory_total_bytes", 0.25, "10m",
-     "{{ $labels.host }} has swap in use above a quarter of its memory: what runs there no"
-     " longer fits"),
+    ("swap-high", "Swap in heavy use", SWAP_OVER, 0, "10m",
+     "{{ $labels.host }} has more swap in use than its limit (a quarter of its memory; half on"
+     " studio3): what runs there no longer fits"),
     ("disk-low", "Disk almost full",
      '1 - node_filesystem_avail_bytes{mountpoint="/System/Volumes/Data"} / '
      'node_filesystem_size_bytes{mountpoint="/System/Volumes/Data"}', 0.9, "15m",

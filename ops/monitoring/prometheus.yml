@@ -146,6 +146,8 @@ scrape_configs:
         labels: {host: "mini3"}
       - targets: ["10.0.1.251:9100"]
         labels: {host: "shuttle"}
+      - targets: ["10.0.1.245:9100"]
+        labels: {host: "studio3"}
       - targets: ["10.0.1.246:9100"]
         labels: {host: "ultra64"}
 
