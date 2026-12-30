@@ -1,2 +1,3 @@
 # mealie-helper: survivors judged equivalent. Read each one before adding a row.
-RecipeAnthropicService.extractJson	changed conditional boundary	3	the compared indexes can never be equal: the text starts with a backtick so index 0 is never a newline, a fence and a newline are different characters, and a { and a } are never at one index
+RecipeWriterService.extractJson	changed conditional boundary	3	the compared indexes can never be equal: the text starts with a backtick so index 0 is never a newline, a fence and a newline are different characters, and a { and a } are never at one index
+RecipeText.aroundIngredients	changed conditional boundary	1	a text of exactly the limit is returned whole either way: the cut that follows then starts at 0 and takes the whole length, and String.substring returns the same string for that
