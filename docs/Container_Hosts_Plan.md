@@ -3,16 +3,15 @@
 Status: plan, written 2026-12-15. Phase 0 is decided, phase 1 is done on both hosts (2026-12-16),
 phases 2 and 3 on both (2026-12-17), phases 4 and 5 the same day. Phase 6 is half done: the six
 public apps run as containers on `mini1` beside the originals on defiant. All six are cut over:
-`www.blantz.net` reaches them on `mini1`. Left of phase 6: the week-later clean-up on defiant. Phase 7 is done (2026-12-18): the reranker
+`www.blantz.net` reaches them on `mini1`. The clean-up on defiant is done (2026-12-31): the six apps' `deploy.sh`, `restart.sh`, plists in the repos, deploy workflows, `activate.sh`/`deploy-all.sh`/`ci-deploy.sh` entries, `defiant.alloy` lines and `~/ai-env/<app>` folders are gone; only the six plists in `/Library/LaunchDaemons` wait for the owner's `sudo ops/containers/remove-defiant-original.sh <six apps>`. Phase 7 is done (2026-12-18): the reranker
 opens to `mini2` behind a key and a `pf` rule, and bible and mealie-helper run on `mini2`, with
-Apache, the router and monitoring pointing there. Left of it: the owner's removal of the two
-plists on defiant (`ops/containers/remove-defiant-original.sh`), a real yt-dlp video import, and
-the week-later clean-up.
+Apache, the router and monitoring pointing there. Left of it: a real yt-dlp video import.
 Phase 8 (2026-12-31): Prometheus stays on mini3; Grafana, Loki and Tempo run on `mini2`
 (`ops/containers/mini2/monitoring`, deployed from Dockhand) and the monitoring watchdog runs on
 defiant. Cut over the same day: addresses, Grafana's data sources, Prometheus's probes and
-every host's Alloy point at mini2. Left: the applications' traces (they send to mini2 when
-restarted), opening Tempo's 3200 to the home network, the week-later stop of the NAS stack.
+every host's Alloy point at mini2, and the router, git-agent, Spock, the eleven container apps and
+ingest-watcher were restarted for the trace address (2026-12-31). The NAS stack was cut down to Prometheus and the exporters.
+Left: the NAS data folders (`/volume1/docker/grafana/{data,loki,tempo}`), deleted after a week of mini2 running.
 
 ## What it does
 

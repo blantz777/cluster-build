@@ -1,7 +1,7 @@
-# Loki on the Synology (Ai-router#1 phase G): one process, files on the NAS, 30 days of logs.
-# Installed as /volume1/docker/grafana/loki/loki.yaml by ops/monitoring/loki-tempo-install.sh;
-# the container is `loki` in the Dockhand stack synology-dashboard (README, "Logs and traces").
-# Alloy on defiant and mini3 pushes to :3100; Grafana reads it as http://loki:3100 on grafana-net.
+# Loki on mini2 (Ai-router#1 phase G; on the Synology until 2026-12-31): one process, 30 days of logs.
+# Installed as /srv/ai/loki/loki.yaml by ops/monitoring/mini2/prepare.sh; the container is `loki` in
+# the Dockhand stack `monitoring` (README, "Logs and traces"). Every host's Alloy pushes to :3100;
+# Grafana reads it as http://127.0.0.1:3100 (host networking).
 auth_enabled: false
 
 server:

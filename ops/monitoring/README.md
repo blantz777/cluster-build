@@ -23,8 +23,6 @@ Spring app, through build-logic), both beside Grafana, on the Synology until 202
 | `textfile_event.py` | One CI check or deploy into defiant's textfile directory (phase E): `<metric>_last_timestamp_seconds{label,outcome}`, `<metric>_total{label,outcome}`, `<metric>_duration_seconds{label}`. `ops/ci/ci-check.sh` writes `ci_check_*{repo}` (pass / fail / skipped), `ops/activate.sh` `deploy_*{service}` (ok / rolled-back / rollback / failed). Never fails its caller. Tests: `python3 -m pytest ops/monitoring` |
 | `grafana/datasources.py` | The Loki and Tempo data sources (uids `loki`, `tempo`), linked both ways: a log line's `trace_id` opens its trace, a span opens its service's log lines with its trace id; `grafana/install.sh` runs it |
 | `loki/loki.yaml`, `tempo/tempo.yaml` | Loki 3.7 (30 days of logs) and Tempo 3.1 (14 days of traces, OTLP on :4317/:4318), one process each, files on mini2 (`/srv/ai/{loki,tempo}`) |
-| `loki-tempo.compose.yml` | The `loki` and `tempo` services, as pasted into the Dockhand stack synology-dashboard |
-| `loki-tempo-install.sh` | Copies the two configs to `/volume1/docker/grafana/{loki,tempo}` and makes their data folders |
 | `../containers/mini2/monitoring/compose.yml` | Grafana, Loki and Tempo as one stack for mini2 (phase 8 of `docs/Container_Hosts_Plan.md`), pasted into Dockhand; running since 2026-12-31; the copies on the Synology are stopped |
 | `mini2/prepare.sh` | Makes the data folders on mini2 and copies Loki's and Tempo's config there, checks the Grafana mail secrets; starts nothing |
 | `watchdog/` | `watchdog.py` (login agent `net.blantz.monitoring-watchdog` on defiant, every 5 minutes, installed 2026-12-31): asks Grafana, Loki, Tempo and Prometheus for their health from outside them, at the `cluster.*.url` addresses, and mails after two misses and when they answer again; the only thing that says so when the host running Grafana is down (`--print` shows the answers) |
@@ -63,19 +61,12 @@ ops/monitoring/install.sh
   secrets in `/srv/ai/secrets/grafana`). Until 2026-12-31 it ran on the Synology (stack `synology-dashboard`). Dashboards
   and alert rules are overwritten by `grafana/install.sh`: change them here, not in Grafana.
 - Alert email goes out through Grafana's own SMTP, the iCloud account Forgejo and the router's mailer
-  use. It needs these in the stack's `grafana` service, then a redeploy of the stack (the password
-  file in the data volume, owned by 1026, mode 600):
-
-  ```yaml
-      GF_SERVER_ROOT_URL: http://synology.blantz.net:3340/   # links in alert emails and issues
-      GF_SMTP_ENABLED: "true"
-      GF_SMTP_HOST: smtp.mail.me.com:587
-      GF_SMTP_USER: <username in ~/ai-env/router/smtp.properties>
-      GF_SMTP_PASSWORD__FILE: /var/lib/grafana/smtp-password
-      GF_SMTP_FROM_ADDRESS: <from in ~/ai-env/router/smtp.properties>
-      GF_SMTP_FROM_NAME: Private AI
-      GF_SMTP_STARTTLS_POLICY: MandatoryStartTLS
-  ```
+  use. The stack's `grafana` service (`ops/containers/mini2/monitoring/compose.yml`) sets the host,
+  the sender name "Private AI" and `MandatoryStartTLS`, and reads three secrets from
+  `/srv/ai/secrets/grafana/` (mode 600, owner `ai`, made by hand, each without a trailing newline):
+  `smtp-user` and `smtp-password` (from the router's `~/ai-env/router/smtp.properties` and its
+  `password-file`) and `smtp-from`, which must be a bare address: Grafana refuses `Name <address>`.
+  `GF_SERVER_ROOT_URL` (`http://mini2.blantz.net:3340/`) is the address in alert emails and issues.
 - Probes run from mini3, so a service bound to loopback (defiant's `fm serve`) can't be probed;
   defiant's node exporter reports it as `fm_serve_up`.
 - A Mac's node exporter, installed or updated (no checkout needed on the host):
@@ -88,11 +79,13 @@ ops/monitoring/install.sh
 
 ## Logs and traces (phase G)
 
-- **Loki** (`http://10.0.0.254:3100`) and **Tempo** (`http://10.0.0.254:3200`, OTLP/HTTP on
-  `:4318`, gRPC `:4317`) are the `Loki` and `Tempo` containers of the Dockhand stack
-  synology-dashboard, next to Grafana, which reads them on `grafana-net` (`http://loki:3100`,
-  `http://tempo:3200`). Config and data: `/volume1/docker/grafana/{loki,tempo}/`. After a config
-  change: `ops/monitoring/loki-tempo-install.sh`, then restart the container in Dockhand.
+- **Loki** (`http://10.0.1.253:3100`) and **Tempo** (`http://10.0.1.253:3200`, OTLP/HTTP on
+  `:4318`, gRPC `:4317`) are the `loki` and `tempo` containers of the Dockhand stack `monitoring`
+  on mini2, next to Grafana, which reads them on loopback (`http://127.0.0.1:3100`,
+  `http://127.0.0.1:3200`). Config and data: `/srv/ai/{loki,tempo}/`. After a config change:
+  `ops/monitoring/mini2/prepare.sh`, then restart the container in Dockhand. They were on the
+  Synology until 2026-12-31 (stack synology-dashboard, `/volume1/docker/grafana/{loki,tempo}/`,
+  kept a week as the way back).
 - **Logs:** Grafana Alloy (Homebrew `grafana-alloy`, login agent `net.blantz.alloy`, UI on
   `127.0.0.1:12345`) tails each host's service logs and pushes them to Loki: on defiant the router
   (`router.log`, `launchd.log`), git-agent, Spock, mealie-helper, the reranker and both Ollamas

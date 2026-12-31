@@ -1,8 +1,8 @@
-# Tempo on the Synology (Ai-router#1 phase G): one process (-target=all), blocks on the NAS,
-# Tempo's default 14-day block retention. Installed as /volume1/docker/grafana/tempo/tempo.yaml by
-# ops/monitoring/loki-tempo-install.sh; the container is `tempo` in the Dockhand stack
-# synology-dashboard. The apps send OTLP over HTTP to :4318 (cluster.properties,
-# management.opentelemetry.tracing.export.otlp.endpoint); Grafana reads http://tempo:3200.
+# Tempo on mini2 (Ai-router#1 phase G; on the Synology until 2026-12-31): one process (-target=all),
+# Tempo's default 14-day block retention. Installed as /srv/ai/tempo/tempo.yaml by
+# ops/monitoring/mini2/prepare.sh; the container is `tempo` in the Dockhand stack `monitoring`.
+# The apps send OTLP over HTTP to :4318 (cluster.properties,
+# management.opentelemetry.tracing.export.otlp.endpoint); Grafana reads http://127.0.0.1:3200.
 stream_over_http_enabled: true
 
 server:

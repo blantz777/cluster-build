@@ -128,11 +128,6 @@ step 5), so create_app and reviews wait behind chats.
 | Ai-router :8080 | defiant | `net.blantz.ai-router` system daemon (`Ai-router/deploy/`) | `Ai-router/restart.sh` | `Ai-router/deploy.sh` |
 | git-agent :8082 | defiant | `net.blantz.git-agent` system daemon (`git-agent/deploy/`) | `git-agent/restart.sh` | `git-agent/deploy.sh` |
 | Spock :8083 | defiant | `net.blantz.spock` system daemon (`spock/deploy/`) | `spock/restart.sh` | `spock/deploy.sh` |
-| poster-maker :8087 | defiant | `net.blantz.poster-maker` system daemon (`poster-maker/deploy/`) | `poster-maker/restart.sh` | `poster-maker/deploy.sh` |
-| word-search :8089 | defiant | `net.blantz.word-search` system daemon (`word-search/deploy/`) | `word-search/restart.sh` | `word-search/deploy.sh` |
-| maze-maker :8092 | defiant | `net.blantz.maze-maker` system daemon (`maze-maker/deploy/`) | `maze-maker/restart.sh` | `maze-maker/deploy.sh` |
-| spot-the-difference :8094 | defiant | `net.blantz.spot-the-difference` system daemon (`spot-the-difference/deploy/`) | `spot-the-difference/restart.sh` | `spot-the-difference/deploy.sh` |
-| trivia-quiz :8098 | defiant | `net.blantz.trivia-quiz` system daemon (`trivia-quiz/deploy/`) | `trivia-quiz/restart.sh` | `trivia-quiz/deploy.sh` |
 | reranker :8090 (loopback) | defiant | `net.blantz.reranker` login agent (`reranker/`) | `reranker/restart.sh` | `reranker/deploy.sh` (releases in `~/ai-env/reranker`, venv from `requirements.lock`) |
 | image Ollama :11435 | defiant | `net.blantz.ollama-image` login agent (`Ai-router/deploy/`) | `Ai-router/deploy/restart-ollama-image.sh` | — |
 | main Ollama's settings (4 parallel, 3 models, keep alive) | defiant | `net.blantz.ollama-env` login agent (`Ai-router/deploy/`): sets them, then restarts the Ollama app | `launchctl kickstart gui/$(id -u)/net.blantz.ollama-env` | (install steps in its header) |
@@ -165,7 +160,7 @@ release, `--list` shows them. Each Java service's repo also has a manual Forgejo
 Run workflow: deploy, rollback or list) that runs the same `deploy.sh` from CI's copy at that commit
 (`cluster-build/ops/ci/ci-deploy.sh`; it won't restart the router or git-agent during a git-agent
 tool run unless forced). `cluster-build/deploy-all.sh [services]` runs one check-all, then deploys
-git-agent → router → Spock → the makers and puzzles (music-maker … trivia-quiz) → ingest-watcher, stopping at the first failure
+git-agent → router → Spock → ingest-watcher, stopping at the first failure
 (`cluster-build/README.md`, "Deploys").
 
 Container hosts (cluster-build#56, since 2026-12-17): the small apps also build as images (Jib in
@@ -174,8 +169,7 @@ one stack per app in `cluster-build/ops/containers/<host>/<app>/compose.yml`, de
 by `cluster-build/ops/container-deploy.sh <app>` (the counterpart of `activate.sh`: checks, pull,
 start, smoke test on the host, back to the previous tag on failure; `--rollback`, `--list`). On the
 host everything is under `/srv/ai`, run by the user `ai` (`ssh ai@<host> docker logs <app>`).
-Until an app's cutover (bible and mealie-helper had theirs on 2026-12-18; their `deploy.sh`, `restart.sh`, plists and deploy workflows are gone) its `<app>/deploy.sh` still deploys the original on defiant, and the copy on
-`mini1` is refreshed from it by `ops/containers/sync-data.sh`; `/srv/ai` is pulled to defiant
+Every container app's `deploy.sh`, `restart.sh`, plist and deploy workflow are gone (bible and mealie-helper 2026-12-18, the six on `mini1` 2026-12-31; their `~/ai-env/<app>` folders on defiant are deleted), so deploy them only with `container-deploy.sh`; `/srv/ai` is pulled to defiant
 nightly (`ops/containers/backup`, `net.blantz.container-backup`).
 
 Every app's boot jar carries its commit, dirty flag and build time (build-logic's `appInfo` task),
