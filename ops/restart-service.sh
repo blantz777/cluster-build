@@ -52,9 +52,11 @@ else
 fi
 
 # A planned restart (a deploy, a rollback, restart.sh): recorded for node exporter's textfile
-# collector as restart_*{service} (the launchd label without com.lantz., e.g. ai-router), so the
-# "Service restarting" alert counts only restarts nothing explains (git-agent#25).
-python3 "$(cd "$(dirname "$0")" && pwd)/monitoring/textfile_event.py" restart "service=${label#com.lantz.}" ok || true
+# collector as restart_*{service} (the launchd label without net.blantz., e.g. ai-router: the
+# alert matches it to the service's Prometheus job), so the "Service restarting" alert counts only
+# restarts nothing explains (git-agent#25). The labels were com.lantz.* until 2026-12-23; the
+# prefix here stayed behind then, and every deploy on defiant counted as unexplained.
+python3 "$(cd "$(dirname "$0")" && pwd)/monitoring/textfile_event.py" restart "service=${label#net.blantz.}" ok || true
 
 for pid in $old_pids; do
   for _ in $(seq 1 60); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done

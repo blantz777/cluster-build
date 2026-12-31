@@ -57,7 +57,10 @@ metric() { # deploy_*{service,outcome} for node exporter's textfile collector; n
 
 # start <tag>: writes the tag into .env, pulls it and creates the container anew, also when the tag
 # and the stack are the same: the settings are read at start, and a deploy may be for them alone.
+# It is a planned restart: recorded as restart_*{service}, as ops/restart-service.sh does for the
+# launchd services, so the "Service restarting" alert leaves a deploy or a rollback out.
 start() {
+  python3 "$OPS/monitoring/textfile_event.py" restart "service=$svc" ok || true
   on_host "cd $S && printf 'TAG=%s\n' '$1' > .env && docker compose pull -q && docker compose up -d --force-recreate --quiet-pull 2>&1 | tail -3"
 }
 # healthy: the app says UP within two minutes.
