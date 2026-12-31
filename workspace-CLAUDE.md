@@ -143,7 +143,7 @@ step 5), so create_app and reviews wait behind chats.
 | weekly release watch (Mon 06:30) | defiant | `net.blantz.release-weekly` login agent (`cluster-build/ops/release/`) | `launchctl kickstart gui/$(id -u)/net.blantz.release-weekly` (runs it now) | `cluster-build/ops/release/install.sh` |
 | Forgejo runner (CI) | defiant | `net.blantz.forgejo-runner` system daemon (`cluster-build/ops/ci/`) | `sudo launchctl kickstart -k system/net.blantz.forgejo-runner` | `cluster-build/ops/ci/install-runner.sh <uuid>` |
 | monitoring watchdog (every 5 min) | defiant | `net.blantz.monitoring-watchdog` login agent (`cluster-build/ops/monitoring/watchdog/`) | `launchctl kickstart gui/$(id -u)/net.blantz.monitoring-watchdog` (runs it now) | `cluster-build/ops/monitoring/watchdog/install.sh` |
-| Alloy (logs to Loki) | defiant, mini3, studio3 | `net.blantz.alloy` login agent (`cluster-build/ops/monitoring/alloy/`) | `launchctl kickstart -k gui/$(id -u)/net.blantz.alloy` | `cluster-build/ops/monitoring/alloy/install.sh <host>` |
+| Alloy (logs to Loki) | defiant (login agent), mini3 and studio3 (system daemon since 2026-12-31: a login agent over ssh was refused LAN connections) | `net.blantz.alloy` (`cluster-build/ops/monitoring/alloy/`) | defiant `launchctl kickstart -k gui/$(id -u)/net.blantz.alloy`; mini3, studio3 `sudo launchctl kickstart -k system/net.blantz.alloy` | `alloy/install.sh defiant`; `alloy/install-daemon.sh <host>` with sudo on mini3, studio3 |
 | ingest-watcher :8081 | mini3 | `net.blantz.ingest-watcher` login agent (`ingest-watcher/scripts/`) | `ingest-watcher/restart.sh` (ssh) | `ingest-watcher/deploy.sh` |
 
 All restart scripts use `cluster-build/ops/restart-service.sh`: `launchctl kickstart -k` (sudo -n

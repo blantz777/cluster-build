@@ -8,11 +8,17 @@
 #   ./install.sh defiant
 #   ./install.sh mini3
 #   ./install.sh studio3
+#   ./install.sh <host> --config-only     only the config (what install-daemon.sh runs as you)
+# On mini3 and studio3 Alloy runs as a system daemon instead (install-daemon.sh, run once with sudo): a
+# login agent started over ssh is refused LAN connections by macOS Local Network privacy ("no route
+# to host"), as the JVM services were. Once the daemon is installed this script only renders the
+# config and says how to restart it.
 # The config is common.alloy plus <host>.alloy, put in ~/ai-env/alloy/config (Alloy runs the
 # folder as one config). Rerun after changing either; it reloads Alloy.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-HOST=${1:?usage: install.sh <host> (a <host>.alloy beside this script)}
+HOST=${1:?usage: install.sh <host> [--config-only] (a <host>.alloy beside this script)}
+CONFIG_ONLY=${2:-}
 [ -f "$HERE/$HOST.alloy" ] || { echo "no $HERE/$HOST.alloy" >&2; exit 1; }
 DIR=$HOME/ai-env/alloy
 LABEL=net.blantz.alloy
@@ -34,6 +40,12 @@ for f in common "$HOST"; do
 done
 "$PREFIX/bin/alloy" fmt "$DIR/config/common.alloy" >/dev/null
 "$PREFIX/bin/alloy" fmt "$DIR/config/$HOST.alloy" >/dev/null
+
+[ "$CONFIG_ONLY" = "--config-only" ] && { echo "config in $DIR/config"; exit 0; }
+if [ -f "/Library/LaunchDaemons/$LABEL.plist" ]; then
+  echo "config in $DIR/config; Alloy runs as a system daemon here: sudo launchctl kickstart -k system/$LABEL"
+  exit 0
+fi
 
 dest=$HOME/Library/LaunchAgents/$LABEL.plist
 sed -e "s|__HOME__|$HOME|g" -e "s|__BREW__|$PREFIX|g" "$HERE/$LABEL.plist" > "$dest"

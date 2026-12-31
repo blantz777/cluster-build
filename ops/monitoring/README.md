@@ -95,8 +95,27 @@ ops/monitoring/install.sh
 
   ```bash
   scp -r ~/git/ai/cluster-build/ops/monitoring/alloy <host>:/tmp/alloy
-  ssh <host> /tmp/alloy/install.sh <host>        # defiant, mini3 or studio3
+  ssh <host> /tmp/alloy/install.sh <host>        # defiant (a login agent)
+  ssh -t <host> sudo /tmp/alloy/install-daemon.sh <host>   # mini3, studio3: a system daemon, once
   ```
+
+  On mini3 and studio3 Alloy is a **system daemon** (`/Library/LaunchDaemons/net.blantz.alloy.plist`,
+  as brian; restart: `sudo launchctl kickstart -k system/net.blantz.alloy`). As a login agent
+  started over ssh it was refused its LAN connections (`dial tcp 10.0.1.253:3100: connect: no route
+  to host`, macOS Local Network privacy; found 2026-12-31 when the logs from both Macs didn't reach
+  Loki); a system daemon isn't subject to it, as for the JVM services. After the daemon is there,
+  `install.sh <host>` only renders the config. defiant's Alloy stays a login agent and reaches Loki.
+
+  **The permission is what let studio3 through.** macOS shows a Local Network dialog on the screen of
+  the Mac itself the first time Alloy tries to connect to the LAN, and nothing reaches Loki until
+  someone approves it there (System Settings → Privacy & Security → Local Network lists `alloy`
+  afterwards). It is asked per program, so after a Homebrew upgrade of `grafana-alloy` look at the
+  Mac's screen once more: logs stop with `no route to host` in `~/ai-env/alloy/alloy.log` and
+  `loki_write_request_duration_seconds_count{status_code="-1"}` grows. studio3 was approved
+  2026-12-31 and sent 588 lines at once. mini3 (macOS 15) showed no dialog for the unsigned program;
+  after `codesign -f -s - $(readlink -f /usr/local/bin/alloy)` (an ad-hoc signature), a restart of the
+  daemon and a first log line, the dialog came, was approved, and `{host="mini3"}` reached Loki. A
+  Homebrew upgrade replaces the binary, so sign it again, restart the daemon, and approve the dialog.
 
   On a container host (mini1, mini2) Alloy is a container of its own that reads every
   container's output from Docker, `service` being the container's name
