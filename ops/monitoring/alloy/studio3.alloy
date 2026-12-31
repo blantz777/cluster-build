@@ -17,9 +17,15 @@ loki.source.file "media" {
 }
 
 // The music server's wrapper asks ACE-Step's /health every few seconds, and each answer is a line.
+// The router's own health check adds "Unsupported upgrade request." each time (its HTTP client
+// offers HTTP/2, which the server declines): about 70 lines an hour that say nothing.
 loki.process "media" {
   stage.drop {
     expression = "\"GET /health HTTP/1\\.1\" 200"
+  }
+
+  stage.drop {
+    expression = "WARNING: +Unsupported upgrade request\\."
   }
 
   forward_to = [loki.process.plain.receiver]
