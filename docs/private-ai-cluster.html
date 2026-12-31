@@ -135,7 +135,7 @@ html { scroll-behavior: smooth; }
     <header class="lead">
       <div class="eyebrow">Architecture reference &#183; November 2026</div>
       <h1>Private AI Cluster</h1>
-      <p>A self-hosted LLM cluster on four Macs and a NAS. One router speaks the Anthropic, OpenAI, Ollama and Gemini wire formats, picks a model for each prompt, adds RAG and MCP tools, and answers every AI client on the LAN.</p>
+      <p>A self-hosted LLM cluster on seven Macs and a NAS. One router speaks the Anthropic, OpenAI, Ollama and Gemini wire formats, picks a model for each prompt, adds RAG and MCP tools, and answers every AI client on the LAN.</p>
       <div class="facts">
         <span><b>15</b> repos</span>
         <span><b>6</b> libraries</span>
@@ -157,7 +157,7 @@ html { scroll-behavior: smooth; }
 
     <section id="topology">
       <h2><span class="n">02</span>Hosts &amp; services</h2>
-      <p>defiant (the 128 GB M1 Ultra) is the hub: it runs the router, every satellite JVM service, the reranker and two Ollama instances. The other Macs are model nodes; mini3 handles ingestion and web search; the NAS holds the vector store.</p>
+      <p>defiant (the 128 GB M1 Ultra) is the hub: it runs the router, every satellite JVM service, the reranker and two Ollama instances. The other Macs are model nodes, except studio3, which makes the songs, pictures and transcripts; the two Fedora Minis run the apps as containers; mini3 handles ingestion and web search; the NAS holds the vector store.</p>
       <figure class="figure">
 <pre class="dg">
 flowchart LR
@@ -173,7 +173,6 @@ flowchart LR
   subgraph defiant["defiant &#183; M1 Ultra 128 GB &#183; 10.0.0.247"]
     router["Ai-router :8080"]
     spock["Spock :8083"]
-    mh["mealie-helper :8084"]
     ga["git-agent :8082"]
     rr["reranker :8090"]
     ol1["Ollama :11434<br/>brainiac gpt-oss:120b<br/>fast qwen3.5:4b"]
@@ -181,12 +180,25 @@ flowchart LR
   end
 
   subgraph u64["M1 Ultra 64 GB &#183; 10.0.1.246"]
-    ol2["Ollama :11434<br/>plan qwen3.6:35b<br/>code qwen3.8:27b"]
+    ol2["Ollama :11434<br/>plan qwen3.6:35b<br/>code muse-glimmer-1.5:30b"]
   end
 
   subgraph m2["M2 Max &#183; 10.0.1.247"]
     ol3["Ollama :11434<br/>critics + vision qwen3.6:35b"]
-    wh["Whisper :9000"]
+  end
+
+  subgraph s3["studio3 &#183; M4 Max 36 GB &#183; 10.0.1.245"]
+    mus["music server :8096<br/>ACE-Step 1.5"]
+    art["art server :8097<br/>slides, covers, posters"]
+    wh["Whisper :9000<br/>mlx-whisper"]
+  end
+
+  subgraph mini1["mini1 &#183; Fedora, Docker &#183; 10.0.1.252"]
+    apps["public apps<br/>music-maker :8085, poster-maker :8087,<br/>spot-the-difference :8094, ..."]
+  end
+
+  subgraph mini2["mini2 &#183; Fedora, Docker &#183; 10.0.1.253"]
+    mh["mealie-helper :8084"]
   end
 
   subgraph mini3["mini3 &#183; Intel Mini &#183; 10.0.1.248"]
@@ -214,11 +226,15 @@ flowchart LR
   router --> rr
   router --> qd
   router --> sx
+  router -- "/v1/audio/music" --> mus
+  router -- "/v1/images/art" --> art
   router -. "disabled in mcp.properties" .-> ga
 
   mh -- "brainiac + vision" --> router
   mh --> wh
   mh --> oli
+  apps -- "lyrics, songs, pictures" --> router
+  apps -- "a recording's words" --> wh
   mh --> mealie
 
   ga --> ol2
@@ -234,8 +250,9 @@ flowchart LR
           <thead><tr><th>Host</th><th>Address</th><th>Runs</th></tr></thead>
           <tbody>
             <tr><td>defiant &#8212; Mac Studio M1 Ultra 128 GB</td><td class="mono">10.0.0.247</td><td>Ai-router, Spock, git-agent, reranker (GPU; its port 8090 is open to mini2 only, behind a key), Ollama with brainiac <code>gpt-oss:120b</code> and fast <code>qwen3.5:4b</code>, image-only Ollama 0.32.5 with <code>x/flux2-klein:4b</code>. Dev machine.</td></tr>
-            <tr><td>Mac Studio M1 Ultra 64 GB</td><td class="mono">10.0.1.246</td><td>Ollama: plan <code>qwen3.6:35b-mlx</code>, code <code>muse-glimmer-1.5:30b</code></td></tr>
-            <tr><td>Mac Studio M2 Max</td><td class="mono">10.0.1.247</td><td>Ollama: critics and vision on <code>qwen3.6:35b-mlx</code>; Whisper ASR on <code>:9000</code></td></tr>
+            <tr><td>Mac Studio M1 Ultra 64 GB</td><td class="mono">10.0.1.246</td><td>Ollama: plan <code>qwen3.6:35b-mlx</code>, code <code>muse-glimmer-1.5:30b</code>. Both stay loaded through songs and pictures since those moved to studio3.</td></tr>
+            <tr><td>studio3 &#8212; Mac Studio M4 Max 36 GB</td><td class="mono">10.0.1.245</td><td>Since 2026-12-30: the music server (ACE-Step 1.5, <code>:8096</code>), the art server (mflux: Z-Image Turbo slides, Qwen-Image covers, FLUX.2 klein posters, <code>:8097</code>) and the Whisper server (mlx-whisper on the GPU, <code>:9000</code>). No chat model.</td></tr>
+            <tr><td>Mac Studio M2 Max</td><td class="mono">10.0.1.247</td><td>Ollama: critics and vision on <code>qwen3.6:35b-mlx</code></td></tr>
             <tr><td>mini1 &#8212; Intel Mac Mini (Fedora, Docker)</td><td class="mono">10.0.1.252</td><td>Container host for the public apps since 2026-12-17: music-maker, poster-maker, word-search, maze-maker, spot-the-difference, trivia-quiz. Alloy ships its logs to Loki.</td></tr>
             <tr><td>mini2 &#8212; Intel Mac Mini (Fedora, Docker)</td><td class="mono">10.0.1.253</td><td>Container host for the internal apps since 2026-12-18: bible (:8093) and mealie-helper (:8084, with yt-dlp and ffmpeg). Alloy ships its logs to Loki.</td></tr>
             <tr><td>mini3 &#8212; Intel Mac Mini 2018</td><td class="mono">10.0.1.248</td><td>ingest-watcher (<code>~/ingest</code>), fetch scripts on cron, SearXNG</td></tr>
@@ -244,6 +261,7 @@ flowchart LR
         </table>
       </div>
       <p class="note">Models per role are the <code>cluster.model.*</code> keys in <code>cluster.properties</code>; the names above are the values as of this writing. The M4 Mini (shuttle) is no longer part of the cluster.</p>
+      <p class="note"><strong>Songs and pictures take turns on studio3.</strong> Its 36 GB can't hold the music and the art models together (a song alone peaks at 38 GB and leans on swap), so the router lets one kind run at a time (<code>cluster.media.take-turns</code>, <code>MediaTurns</code>): the art server's model is dropped when a song begins, the music server's before a picture, and a request of the other kind waits. A transcript is small (about 2 GB) and runs beside either. The Whisper server answers the same <code>/asr</code> call as the container it replaced, with a speech filter in front, about seven times faster.</p>
     </section>
 
     <section id="repos">
@@ -446,8 +464,8 @@ flowchart LR
   rh -- "/api/**" --> mh["mealie-helper :8084"]
   mh -- "yt-dlp" --> vid["video download"]
   mh -- "ffmpeg frames &#8594; vision" --> router
-  mh -- "recipe writing, brainiac<br/>/v1/messages" --> router
-  mh --> wh["Whisper :9000 (M2 Max)"]
+  mh -- "recipe writing, brainiac<br/>/ollama/ultra128/api/chat" --> router
+  mh --> wh["Whisper :9000 (studio3)"]
   mh --> img["image Ollama :11435"]
   mh --> mealie["Mealie REST (NAS)"]
 </pre>
