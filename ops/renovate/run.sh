@@ -25,7 +25,7 @@ fi
 mkdir -p "$ENV/logs"
 log="$ENV/logs/$(date +%Y%m%d-%H%M).log"
 status=0
-"$ENV/node_modules/.bin/renovate" "${args[@]}" "$@" > "$log" 2>&1 || status=$?
+"$ENV/node_modules/.bin/renovate" ${args[@]+"${args[@]}"} "$@" > "$log" 2>&1 || status=$?
 ls -1t "$ENV"/logs/*.log | tail -n +50 | xargs rm -f
-echo "$(date '+%F %H:%M') rc=$status ${args[*]} $* log=$log" >> "$ENV/results.log"
+echo "$(date '+%F %H:%M') rc=$status ${args[*]-} $* log=$log" >> "$ENV/results.log"
 exit $status
