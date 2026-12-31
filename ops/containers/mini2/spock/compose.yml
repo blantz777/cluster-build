@@ -1,0 +1,23 @@
+# Spock on mini2 (docs/Container_Hosts_Plan.md, phase 9): one stack, one service.
+# Keeps its saved conversations in /srv/ai/spock/conversations (one JSON file each, a folder per
+# signed-in name). It calls the router (chat, titles, the repo tools through /mcp) over the LAN.
+# Dictation is off here: spock.stt.url is blank, so the page hides the microphone (stt-serve is
+# loopback-only on defiant; turning it back on is ai/spock#21). No secrets yet.
+# On the host: /srv/ai/stacks/spock/compose.yml, beside a .env holding TAG, both written by
+# ops/container-deploy.sh spock. Not edited on the host or in Dockhand: change it here.
+name: spock
+services:
+  spock:
+    extends:
+      file: ../base.yml
+      service: app
+    container_name: spock
+    image: synology.blantz.net:3443/ai/spock:${TAG:?the deploy writes TAG into .env}
+    # A ceiling, not a measurement: 384 MB of heap, plus what Java uses outside it.
+    mem_limit: 768m
+    volumes:
+      - /srv/ai/spock:/data:Z
+    command:
+      - --conversations.dir=/data/conversations
+      # Dictation off (ai/spock#21): blank, whatever cluster.stt.url says.
+      - --spock.stt.url=

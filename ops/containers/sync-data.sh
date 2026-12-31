@@ -24,6 +24,7 @@ kept() { # what an app keeps, relative to its home
     music-maker) echo "songs shows makers demo-day reports records" ;;
     poster-maker) echo "posters makers demo-day reports records" ;;
     spot-the-difference) echo "puzzles" ;;
+    spock) echo "conversations" ;;
     *) echo "" ;;
   esac
 }

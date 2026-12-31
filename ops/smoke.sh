@@ -90,9 +90,9 @@ case $svc in
     check "/mcp lists all 14 tools" has_tools http://localhost:8082/mcp $GIT_AGENT_TOOLS
     ;;
   spock)
-    check "health UP" up http://localhost:8083/actuator/health
-    check "page loads" get http://localhost:8083/
-    check "/api/repos lists repos (router + git-agent)" sh -c "$CURL -fsS --max-time 30 http://localhost:8083/api/repos | grep -q '\"repos\":\\[\"'"
+    check "health UP" up http://$H:8083/actuator/health
+    check "page loads" get http://$H:8083/
+    check "/api/repos lists repos (router + git-agent)" sh -c "$CURL -fsS --max-time 30 http://$H:8083/api/repos | grep -q '\"repos\":\\[\"'"
     ;;
   mealie-helper)
     check "health UP" up http://$H:8084/actuator/health
