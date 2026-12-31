@@ -32,7 +32,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-GRAFANA = os.environ.get("GRAFANA_URL", "http://10.0.0.254:3340")
+GRAFANA = os.environ.get("GRAFANA_URL", "http://10.0.1.253:3340")
 TOKEN_FILE = Path(os.environ.get("GRAFANA_TOKEN_FILE", Path.home() / ".config/grafana/token"))
 API = "/api/alertmanager/grafana/api/v2"
 CREATED_BY = "ops/maintenance.py"

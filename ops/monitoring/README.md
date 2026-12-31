@@ -1,11 +1,11 @@
-# Monitoring: Prometheus on mini3; Grafana, Loki and Tempo on the Synology
+# Monitoring: Prometheus on mini3; Grafana, Loki and Tempo on mini2
 
 Enhancement #7 (Ai-router#1); the plan and what each group tracks: `docs/Observability_Plan.md`.
 Phase A (2026-11-20): config in git, scrape targets fixed, a health probe for every service, the
 Cluster dashboard. Phase B (2026-11-24): node exporters on defiant, ultra64 and m2max, with macOS
 memory pressure and defiant's `fm serve` through the textfile collector (`node/`).
 Phase G (2026-11-25): logs in Loki (Grafana Alloy on defiant and mini3) and traces in Tempo (every
-Spring app, through build-logic), both beside Grafana on the Synology; see "Logs and traces".
+Spring app, through build-logic), both beside Grafana, on the Synology until 2026-12-31 and on mini2 since (phase 8 of `docs/Container_Hosts_Plan.md`); see "Logs and traces".
 
 | File | What it is |
 |---|---|
@@ -22,10 +22,10 @@ Spring app, through build-logic), both beside Grafana on the Synology; see "Logs
 | `node/textfile.sh` | `macos_memory_pressure_level` (1 normal, 2 warning, 4 critical), `macos_memory_free_percent`, `fm_serve_up`, `macos_timemachine_running` and `macos_timemachine_copied_bytes` (a large Time Machine backup from defiant stalls the NAS, and Grafana there fails its health check: cluster-build#41) |
 | `textfile_event.py` | One CI check or deploy into defiant's textfile directory (phase E): `<metric>_last_timestamp_seconds{label,outcome}`, `<metric>_total{label,outcome}`, `<metric>_duration_seconds{label}`. `ops/ci/ci-check.sh` writes `ci_check_*{repo}` (pass / fail / skipped), `ops/activate.sh` `deploy_*{service}` (ok / rolled-back / rollback / failed). Never fails its caller. Tests: `python3 -m pytest ops/monitoring` |
 | `grafana/datasources.py` | The Loki and Tempo data sources (uids `loki`, `tempo`), linked both ways: a log line's `trace_id` opens its trace, a span opens its service's log lines with its trace id; `grafana/install.sh` runs it |
-| `loki/loki.yaml`, `tempo/tempo.yaml` | Loki 3.7 (30 days of logs) and Tempo 3.1 (14 days of traces, OTLP on :4317/:4318), one process each, files on the NAS |
+| `loki/loki.yaml`, `tempo/tempo.yaml` | Loki 3.7 (30 days of logs) and Tempo 3.1 (14 days of traces, OTLP on :4317/:4318), one process each, files on mini2 (`/srv/ai/{loki,tempo}`) |
 | `loki-tempo.compose.yml` | The `loki` and `tempo` services, as pasted into the Dockhand stack synology-dashboard |
 | `loki-tempo-install.sh` | Copies the two configs to `/volume1/docker/grafana/{loki,tempo}` and makes their data folders |
-| `../containers/mini2/monitoring/compose.yml` | Grafana, Loki and Tempo as one stack for mini2 (phase 8 of `docs/Container_Hosts_Plan.md`), pasted into Dockhand; written 2026-12-31, not running yet: the three are still on the Synology |
+| `../containers/mini2/monitoring/compose.yml` | Grafana, Loki and Tempo as one stack for mini2 (phase 8 of `docs/Container_Hosts_Plan.md`), pasted into Dockhand; running since 2026-12-31; the copies on the Synology are stopped |
 | `mini2/prepare.sh` | Makes the data folders on mini2 and copies Loki's and Tempo's config there, checks the Grafana mail secrets; starts nothing |
 | `watchdog/` | `watchdog.py` (login agent `net.blantz.monitoring-watchdog` on defiant, every 5 minutes, installed 2026-12-31): asks Grafana, Loki, Tempo and Prometheus for their health from outside them, at the `cluster.*.url` addresses, and mails after two misses and when they answer again; the only thing that says so when the host running Grafana is down (`--print` shows the answers) |
 | `alloy/` | Grafana Alloy per host: `common.alloy` (Spring and plain pipelines, Loki), `defiant.alloy` / `mini3.alloy` / `studio3.alloy` (which files, which `service`), login agent `net.blantz.alloy`, `install.sh <host>` |
@@ -58,8 +58,9 @@ ops/monitoring/install.sh
 - Prometheus: `http://10.0.1.248:9090` (mini3, Docker Desktop). Config in `/opt/prometheus`
   (`prometheus.yml`, `blackbox.yml`, `rules/`), bind-mounted; the stack folder is
   `/app/data/stacks/mini3/prometheus`, managed by the stack manager through mini3's Docker proxy.
-- Grafana 13: `http://synology.blantz.net:3340`, the `Grafana` container of the Dockhand stack
-  `synology-dashboard` (`/volume1/docker/dockhand/stacks/Synology NAS/synology-dashboard/`). Dashboards
+- Grafana 13: `http://mini2.blantz.net:3340` (`10.0.1.253`), the `grafana` container of the Dockhand stack
+  `monitoring` on mini2 (`ops/containers/mini2/monitoring/compose.yml`; data in `/srv/ai/grafana/data`, the mail
+  secrets in `/srv/ai/secrets/grafana`). Until 2026-12-31 it ran on the Synology (stack `synology-dashboard`). Dashboards
   and alert rules are overwritten by `grafana/install.sh`: change them here, not in Grafana.
 - Alert email goes out through Grafana's own SMTP, the iCloud account Forgejo and the router's mailer
   use. It needs these in the stack's `grafana` service, then a redeploy of the stack (the password

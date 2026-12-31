@@ -18,13 +18,13 @@ import os
 import urllib.request
 from pathlib import Path
 
-GRAFANA = os.environ.get("GRAFANA_URL", "http://10.0.0.254:3340")
+GRAFANA = os.environ.get("GRAFANA_URL", "http://10.0.1.253:3340")
 TOKEN_FILE = Path(os.environ.get("GRAFANA_TOKEN_FILE", Path.home() / ".config/grafana/token"))
-# Where Grafana itself reaches them: the Docker network's names on the Synology, and
-# http://127.0.0.1:3100 and http://127.0.0.1:3200 on mini2 (host networking; phase 8 of
-# docs/Container_Hosts_Plan.md).
-LOKI_URL = os.environ.get("LOKI_URL", "http://loki:3100")
-TEMPO_URL = os.environ.get("TEMPO_URL", "http://tempo:3200")
+# Where Grafana itself reaches them: loopback on mini2 (host networking; phase 8 of
+# docs/Container_Hosts_Plan.md). On the Synology they were the Docker network's names,
+# http://loki:3100 and http://tempo:3200.
+LOKI_URL = os.environ.get("LOKI_URL", "http://127.0.0.1:3100")
+TEMPO_URL = os.environ.get("TEMPO_URL", "http://127.0.0.1:3200")
 
 SOURCES = [
     {

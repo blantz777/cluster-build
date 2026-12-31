@@ -83,6 +83,22 @@ class StateTest(unittest.TestCase):
 
 
 class MailTest(unittest.TestCase):
+    def test_a_tilde_in_the_password_file_is_the_home_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "token").write_text("secret\n")
+            settings = Path(tmp, "smtp.properties")
+            settings.write_text(
+                "host=smtp.example\nport=587\nstarttls=true\nusername=u\nfrom=a@b\nto=c@d\n"
+                "password-file=~/token\n"
+            )
+            server = mock.MagicMock()
+            server.__enter__.return_value = server
+            with mock.patch.dict("os.environ", {"HOME": tmp}), mock.patch(
+                "smtplib.SMTP", return_value=server
+            ):
+                self.assertTrue(watchdog.mail("s", "b", settings))
+            server.login.assert_called_once_with("u", "secret")
+
     def test_missing_settings_is_a_failure_not_a_crash(self):
         self.assertFalse(watchdog.mail("s", "b", Path("/nonexistent/smtp.properties")))
 

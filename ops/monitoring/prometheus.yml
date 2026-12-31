@@ -129,8 +129,8 @@ scrape_configs:
   - job_name: "grafana"
     metrics_path: "/metrics"
     static_configs:
-      - targets: ["10.0.0.254:3340"]
-        labels: {application: "grafana", host: "nas"}
+      - targets: ["10.0.1.253:3340"]
+        labels: {application: "grafana", host: "mini2"}
 
   - job_name: "node"
     static_configs:
@@ -210,12 +210,12 @@ scrape_configs:
         labels: {service: "qdrant", host: "nas"}
       - targets: ["http://synology.blantz.net:3000/api/healthz"]
         labels: {service: "forgejo", host: "nas"}
-      - targets: ["http://10.0.0.254:3340/api/health"]
-        labels: {service: "grafana", host: "nas"}
-      - targets: ["http://10.0.0.254:3100/ready"]
-        labels: {service: "loki", host: "nas"}
-      - targets: ["http://10.0.0.254:3200/ready"]
-        labels: {service: "tempo", host: "nas"}
+      - targets: ["http://10.0.1.253:3340/api/health"]
+        labels: {service: "grafana", host: "mini2"}
+      - targets: ["http://10.0.1.253:3100/ready"]
+        labels: {service: "loki", host: "mini2"}
+      - targets: ["http://10.0.1.253:3200/ready"]
+        labels: {service: "tempo", host: "mini2"}
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

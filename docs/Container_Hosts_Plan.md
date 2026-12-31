@@ -8,10 +8,11 @@ opens to `mini2` behind a key and a `pf` rule, and bible and mealie-helper run o
 Apache, the router and monitoring pointing there. Left of it: the owner's removal of the two
 plists on defiant (`ops/containers/remove-defiant-original.sh`), a real yt-dlp video import, and
 the week-later clean-up.
-Phase 8 (2026-12-31): Prometheus stays on mini3; the stack for Grafana, Loki and Tempo on `mini2` is
-written and checked (`ops/containers/mini2/monitoring`, `ops/monitoring/mini2/prepare.sh`) and the
-monitoring watchdog runs on defiant, but nothing is on `mini2` yet: the owner's steps and the
-cutover are open.
+Phase 8 (2026-12-31): Prometheus stays on mini3; Grafana, Loki and Tempo run on `mini2`
+(`ops/containers/mini2/monitoring`, deployed from Dockhand) and the monitoring watchdog runs on
+defiant. Cut over the same day: addresses, Grafana's data sources, Prometheus's probes and
+every host's Alloy point at mini2. Left: the applications' traces (they send to mini2 when
+restarted), opening Tempo's 3200 to the home network, the week-later stop of the NAS stack.
 
 ## What it does
 
@@ -1027,8 +1028,7 @@ reads; mini3's Prometheus is the one in use). They become one stack on `mini2`,
 stack `monitoring` in the mini2 environment, the file pasted in; git holds the copy): host
 networking, run as `ai` (1001:1001), read-only root,
 `:Z` mounts, Grafana pinned to 13.4.1 (it was `latest`), no Grafana plugins installed (no
-dashboard here uses one). Written 2026-12-31, compose checked with `docker compose config`
-on `mini2`; **not installed**. `ops/monitoring/mini2/prepare.sh` makes the folders and puts the
+dashboard here uses one). Written 2026-12-31 and running on `mini2` the same day (step 4 done). `ops/monitoring/mini2/prepare.sh` makes the folders and puts the
 Loki and Tempo configs on the host; it starts nothing, and Docker would otherwise create a
 missing mount folder owned by root.
 

@@ -11,7 +11,7 @@
 # here is uploaded with that data source and overwrites the copy in Grafana: edit them here.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-GRAFANA=${GRAFANA_URL:-http://10.0.0.254:3340}
+GRAFANA=${GRAFANA_URL:-http://10.0.1.253:3340}
 PROM=${PROMETHEUS_URL:-http://10.0.1.248:9090}
 TOKEN_FILE=${GRAFANA_TOKEN_FILE:-$HOME/.config/grafana/token}
 CURL=/usr/bin/curl   # MacPorts curl is blocked by Local Network privacy for LAN hosts

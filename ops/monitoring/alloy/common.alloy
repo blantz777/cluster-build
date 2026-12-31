@@ -1,12 +1,12 @@
-// Log shipping to Loki on the Synology (Ai-router#1 phase G). alloy/install.sh copies this file
+// Log shipping to Loki, on mini2 since 2026-12-31 (Ai-router#1 phase G; it was on the Synology). alloy/install.sh copies this file
 // and the host's sources (defiant.alloy, mini3.alloy, studio3.alloy) into ~/ai-env/alloy/config, which Alloy
 // runs as one config; __HOST__ becomes the host's name. Every stream gets the labels host,
 // service and filename, and level when the line names one. A Spring app's service label is its
 // spring.application.name, the service.name of its traces, so Grafana links a trace to its logs.
 
-loki.write "nas" {
+loki.write "loki" {
   endpoint {
-    url = "http://10.0.0.254:3100/loki/api/v1/push"
+    url = "http://10.0.1.253:3100/loki/api/v1/push"
   }
   external_labels = {
     host = "__HOST__",
@@ -50,7 +50,7 @@ loki.process "spring" {
     }
   }
 
-  forward_to = [loki.write.nas.receiver]
+  forward_to = [loki.write.loki.receiver]
 }
 
 // Everything else (the reranker's Python logging, Ollama's server logs): one line, one entry.
@@ -75,5 +75,5 @@ loki.process "plain" {
     }
   }
 
-  forward_to = [loki.write.nas.receiver]
+  forward_to = [loki.write.loki.receiver]
 }

@@ -99,7 +99,7 @@ def mail(subject, body, settings_path=SMTP):
         message["To"] = cfg["to"]
         message["Subject"] = subject
         message.set_content(body)
-        password = Path(cfg["password-file"]).read_text().strip()
+        password = Path(os.path.expanduser(cfg["password-file"])).read_text().strip()
         with smtplib.SMTP(cfg["host"], int(cfg.get("port", "587")), timeout=30) as server:
             if cfg.get("starttls", "true").lower() == "true":
                 server.starttls()

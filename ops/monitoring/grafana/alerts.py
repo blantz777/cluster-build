@@ -27,7 +27,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-GRAFANA = os.environ.get("GRAFANA_URL", "http://10.0.0.254:3340")
+GRAFANA = os.environ.get("GRAFANA_URL", "http://10.0.1.253:3340")
 TOKEN_FILE = Path(os.environ.get("GRAFANA_TOKEN_FILE", Path.home() / ".config/grafana/token"))
 SMTP = Path(os.environ.get("MAILER_SETTINGS", Path.home() / "ai-env/router/smtp.properties"))
 ALERTS_TOKEN = Path(os.environ.get("ALERTS_TOKEN_FILE", Path.home() / "ai-env/git-agent/alerts-token"))
