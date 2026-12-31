@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The Whisper server (mlx-whisper, Whisper medium) on studio3, for Recipe Helper's transcripts.
+     It ends itself when idle to free its memory; launchd starts it again. Written by install.sh. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>net.blantz.whisper</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{HOME}}/ai-env/whisper/venv/bin/python</string>
+    <string>{{HOME}}/ai-env/whisper/whisper-server.py</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>{{HOME}}/ai-env/whisper</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <!-- install.sh saves the model; the server never reaches the Hub. -->
+    <key>HF_HUB_OFFLINE</key>
+    <string>1</string>
+    <key>WHISPER_PORT</key>
+    <string>{{PORT}}</string>
+    <!-- Recipe Helper is on mini2, so the server listens on the LAN. -->
+    <key>WHISPER_HOST</key>
+    <string>0.0.0.0</string>
+    <key>WHISPER_MODEL</key>
+    <string>{{HOME}}/ai-env/whisper/models/{{FOLDER}}</string>
+    <!-- Nothing is loaded until the first recording; after this many seconds without a request
+         the server ends and launchd starts an empty one, so the memory comes back. -->
+    <key>WHISPER_IDLE_SECONDS</key>
+    <string>{{IDLE}}</string>
+    <!-- Uploads are written here while they are heard. -->
+    <key>TMPDIR</key>
+    <string>{{HOME}}/ai-env/whisper/tmp</string>
+    <!-- mlx-whisper decodes a recording with the ffmpeg it finds on PATH. -->
+    <key>PATH</key>
+    <string>{{HOME}}/ai-env/whisper/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ProcessType</key>
+  <string>Interactive</string>
+
+  <key>StandardOutPath</key>
+  <string>{{HOME}}/ai-env/whisper/logs/server.log</string>
+  <key>StandardErrorPath</key>
+  <string>{{HOME}}/ai-env/whisper/logs/server.log</string>
+</dict>
+</plist>

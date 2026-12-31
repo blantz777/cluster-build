@@ -43,7 +43,7 @@ SERVICES = [
     ("job-finder", "job-finder", "/actuator/health"),
     ("ingest-watcher", "ingest", "/actuator/health"),
     ("reranker", "reranker", "/health"),
-    ("whisper", "whisper", "/docs"),
+    ("whisper", "whisper", "/health"),
     ("searxng", "searxng", "/healthz"),
 ]
 
