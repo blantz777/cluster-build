@@ -25,7 +25,7 @@ Spring app, through build-logic), both beside Grafana on the Synology; see "Logs
 | `loki/loki.yaml`, `tempo/tempo.yaml` | Loki 3.7 (30 days of logs) and Tempo 3.1 (14 days of traces, OTLP on :4317/:4318), one process each, files on the NAS |
 | `loki-tempo.compose.yml` | The `loki` and `tempo` services, as pasted into the Dockhand stack synology-dashboard |
 | `loki-tempo-install.sh` | Copies the two configs to `/volume1/docker/grafana/{loki,tempo}` and makes their data folders |
-| `alloy/` | Grafana Alloy per host: `common.alloy` (Spring and plain pipelines, Loki), `defiant.alloy` / `mini3.alloy` (which files, which `service`), login agent `net.blantz.alloy`, `install.sh <host>` |
+| `alloy/` | Grafana Alloy per host: `common.alloy` (Spring and plain pipelines, Loki), `defiant.alloy` / `mini3.alloy` / `studio3.alloy` (which files, which `service`), login agent `net.blantz.alloy`, `install.sh <host>` |
 | `grafana/cluster-dashboard.json` | Cluster: up now, 24 h availability and check time per service; scrapes; host memory, swap, disk |
 
 ## Planned downtime
@@ -98,7 +98,7 @@ ops/monitoring/install.sh
 
   ```bash
   scp -r ~/git/ai/cluster-build/ops/monitoring/alloy <host>:/tmp/alloy
-  ssh <host> /tmp/alloy/install.sh <host>        # defiant or mini3
+  ssh <host> /tmp/alloy/install.sh <host>        # defiant, mini3 or studio3
   ```
 
   On a container host (mini1, mini2) Alloy is a container of its own that reads every

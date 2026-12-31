@@ -1,0 +1,26 @@
+// studio3's log files (cluster-build#93); the pipelines and Loki are in common.alloy.
+// The music, art and Whisper servers each write one server.log under ~/ai-env/<name>/logs.
+
+local.file_match "media" {
+  path_targets = [
+    {"__path__" = "__HOME__/ai-env/music/logs/server.log", "service" = "music"},
+    {"__path__" = "__HOME__/ai-env/art/logs/server.log", "service" = "art"},
+    {"__path__" = "__HOME__/ai-env/whisper/logs/server.log", "service" = "whisper"},
+  ]
+  sync_period = "30s"
+}
+
+loki.source.file "media" {
+  targets       = local.file_match.media.targets
+  forward_to    = [loki.process.media.receiver]
+  tail_from_end = true
+}
+
+// The music server's wrapper asks ACE-Step's /health every few seconds, and each answer is a line.
+loki.process "media" {
+  stage.drop {
+    expression = "\"GET /health HTTP/1\\.1\" 200"
+  }
+
+  forward_to = [loki.process.plain.receiver]
+}

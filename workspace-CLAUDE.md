@@ -146,7 +146,7 @@ step 5), so create_app and reviews wait behind chats.
 | weekly mutation testing (Sat 22:00) | defiant | `net.blantz.mutation-weekly` login agent (`cluster-build/ops/mutation/`) | `launchctl kickstart gui/$(id -u)/net.blantz.mutation-weekly` (runs it now) | `cluster-build/ops/mutation/install.sh` |
 | weekly release watch (Mon 06:30) | defiant | `net.blantz.release-weekly` login agent (`cluster-build/ops/release/`) | `launchctl kickstart gui/$(id -u)/net.blantz.release-weekly` (runs it now) | `cluster-build/ops/release/install.sh` |
 | Forgejo runner (CI) | defiant | `net.blantz.forgejo-runner` system daemon (`cluster-build/ops/ci/`) | `sudo launchctl kickstart -k system/net.blantz.forgejo-runner` | `cluster-build/ops/ci/install-runner.sh <uuid>` |
-| Alloy (logs to Loki) | defiant, mini3 | `net.blantz.alloy` login agent (`cluster-build/ops/monitoring/alloy/`) | `launchctl kickstart -k gui/$(id -u)/net.blantz.alloy` | `cluster-build/ops/monitoring/alloy/install.sh <host>` |
+| Alloy (logs to Loki) | defiant, mini3, studio3 | `net.blantz.alloy` login agent (`cluster-build/ops/monitoring/alloy/`) | `launchctl kickstart -k gui/$(id -u)/net.blantz.alloy` | `cluster-build/ops/monitoring/alloy/install.sh <host>` |
 | ingest-watcher :8081 | mini3 | `net.blantz.ingest-watcher` login agent (`ingest-watcher/scripts/`) | `ingest-watcher/restart.sh` (ssh) | `ingest-watcher/deploy.sh` |
 
 All restart scripts use `cluster-build/ops/restart-service.sh`: `launchctl kickstart -k` (sudo -n

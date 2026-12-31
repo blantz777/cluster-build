@@ -7,6 +7,7 @@
 # Runs from this folder on any host (no checkout needed): copy the folder over and run it.
 #   ./install.sh defiant
 #   ./install.sh mini3
+#   ./install.sh studio3
 # The config is common.alloy plus <host>.alloy, put in ~/ai-env/alloy/config (Alloy runs the
 # folder as one config). Rerun after changing either; it reloads Alloy.
 set -euo pipefail

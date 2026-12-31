@@ -1,5 +1,5 @@
 // Log shipping to Loki on the Synology (Ai-router#1 phase G). alloy/install.sh copies this file
-// and the host's sources (defiant.alloy, mini3.alloy) into ~/ai-env/alloy/config, which Alloy
+// and the host's sources (defiant.alloy, mini3.alloy, studio3.alloy) into ~/ai-env/alloy/config, which Alloy
 // runs as one config; __HOST__ becomes the host's name. Every stream gets the labels host,
 // service and filename, and level when the line names one. A Spring app's service label is its
 // spring.application.name, the service.name of its traces, so Grafana links a trace to its logs.
