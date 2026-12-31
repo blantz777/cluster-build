@@ -6,16 +6,17 @@
 # deploy.sh with SKIP_CHECKS=1 in dependency order, each ending in its smoke test (and a rollback
 # of that service if it fails). Stops at the first failure; services after it are not touched.
 #
-#   ./deploy-all.sh                         git-agent router spock ingest-watcher
-#   ./deploy-all.sh router spock            only these (still in that order)
+#   ./deploy-all.sh                         git-agent router ingest-watcher
+#   ./deploy-all.sh git-agent router       only these (still in that order)
 #   SKIP_CHECKS=1 ./deploy-all.sh ...       no check-all
 #
 # Order: git-agent before the router (the router lists git-agent's tools only when it connects),
-# the router before Spock (Spock reads repos through it). Redirect output to a file; never pipe it.
+# Redirect output to a file; never pipe it. The container apps, Spock among them, deploy with
+# ops/container-deploy.sh.
 set -euo pipefail
 cd "$(dirname "$0")"
 GIT="$(cd .. && pwd)"
-ORDER="git-agent router spock ingest-watcher"
+ORDER="git-agent router ingest-watcher"
 
 wanted=${*:-$ORDER}
 for s in $wanted; do

@@ -6,8 +6,6 @@ local.file_match "spring" {
     {"__path__" = "__HOME__/ai-env/router/router.log", "service" = "ai-router"},
     {"__path__" = "__HOME__/ai-env/router/launchd.log", "service" = "ai-router"},
     {"__path__" = "__HOME__/git/ai/git-agent/logs/git-agent.log", "service" = "git-agent"},
-    {"__path__" = "__HOME__/ai-env/spock/logs/spock.log", "service" = "spock"},
-    {"__path__" = "__HOME__/ai-env/spock/logs/launchd.log", "service" = "spock"},
   ]
   sync_period = "30s"
 }

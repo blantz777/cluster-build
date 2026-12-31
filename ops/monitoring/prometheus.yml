@@ -42,8 +42,8 @@ scrape_configs:
   - job_name: "spock"
     metrics_path: "/actuator/prometheus"
     static_configs:
-      - targets: ["defiant.blantz.net:8083"]
-        labels: {application: "spock", host: "defiant"}
+      - targets: ["mini2.blantz.net:8083"]
+        labels: {application: "spock", host: "mini2"}
 
   - job_name: "mealie-helper"
     metrics_path: "/actuator/prometheus"
@@ -162,8 +162,8 @@ scrape_configs:
         labels: {service: "router", host: "defiant"}
       - targets: ["http://defiant.blantz.net:8082/actuator/health"]
         labels: {service: "git-agent", host: "defiant"}
-      - targets: ["http://defiant.blantz.net:8083/actuator/health"]
-        labels: {service: "spock", host: "defiant"}
+      - targets: ["http://mini2.blantz.net:8083/actuator/health"]
+        labels: {service: "spock", host: "mini2"}
       - targets: ["http://10.0.1.253:8084/actuator/health"]
         labels: {service: "mealie-helper", host: "mini2"}
       - targets: ["http://10.0.1.252:8085/actuator/health"]

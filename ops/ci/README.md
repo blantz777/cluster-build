@@ -15,7 +15,7 @@ automatic rollback as running `deploy.sh` yourself, without touching the `~/git/
 | File | What |
 |---|---|
 | `check.yml` | The workflow; a copy is each repo's `.forgejo/workflows/check.yml`. Edit here, then copy to all 24. It starts on a push to `master` and on `pull_request_target`, for which Forgejo runs `master`'s copy of the file, never the pull request's own |
-| `deploy.yml` | The deploy workflow (`workflow_dispatch`); a copy is `.forgejo/workflows/deploy.yml` in Ai-router, git-agent, spock and ingest-watcher (the container apps deploy with `ops/container-deploy.sh`). Edit here, then copy to those four |
+| `deploy.yml` | The deploy workflow (`workflow_dispatch`); a copy is `.forgejo/workflows/deploy.yml` in Ai-router, git-agent and ingest-watcher (the container apps deploy with `ops/container-deploy.sh`). Edit here, then copy to those three |
 | `ci-deploy.sh` | What a deploy runs: refuses to restart the router or git-agent while git-agent has a tool run in flight (unless **force**), updates the CI copy, runs `<repo>/deploy.sh` (or `--rollback` / `--list`) |
 | `ua-update.sh` | Refreshes one repo's understand-anything graph (`.ua`, not in git) with Claude Code headless and copies it to `~/git/ai/<repo>/.ua` |
 | `understand-anything.version`, `install-ua-plugin.sh` | The plugin version CI uses (Renovate bumps it), and its installer and build |
@@ -204,7 +204,7 @@ incremental.
 - Run a check by hand, as the job does:
   `~/git/ai/cluster-build/ops/ci/ci-check.sh spock $(git -C ~/git/ai/spock rev-parse origin/master)`.
 - Deploy by hand as the job does:
-  `~/git/ai/cluster-build/ops/ci/ci-deploy.sh spock $(git -C ~/git/ai/spock rev-parse origin/master) deploy false`.
+  `~/git/ai/cluster-build/ops/ci/ci-deploy.sh git-agent $(git -C ~/git/ai/git-agent rev-parse origin/master) deploy false`.
   Deploys wait behind any checks in the queue (one job at a time), and their result is a
   `deploy ok` / `deploy FAILED` line in `results.log`.
 - Re-run a failed job: the job's page in Forgejo → **Re-run**.

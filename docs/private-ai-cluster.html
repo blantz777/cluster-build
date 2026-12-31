@@ -172,7 +172,6 @@ flowchart LR
 
   subgraph defiant["defiant &#183; M1 Ultra 128 GB &#183; 10.0.0.247"]
     router["Ai-router :8080"]
-    spock["Spock :8083"]
     ga["git-agent :8082"]
     rr["reranker :8090"]
     ol1["Ollama :11434<br/>brainiac gpt-oss:120b<br/>fast qwen3.5:4b"]
@@ -199,6 +198,7 @@ flowchart LR
 
   subgraph mini2["mini2 &#183; Fedora, Docker &#183; 10.0.1.253"]
     mh["mealie-helper :8084"]
+    spock["Spock :8083"]
   end
 
   subgraph mini3["mini3 &#183; Intel Mini &#183; 10.0.1.248"]
@@ -249,12 +249,12 @@ flowchart LR
         <table>
           <thead><tr><th>Host</th><th>Address</th><th>Runs</th></tr></thead>
           <tbody>
-            <tr><td>defiant &#8212; Mac Studio M1 Ultra 128 GB</td><td class="mono">10.0.0.247</td><td>Ai-router, Spock, git-agent, reranker (GPU; its port 8090 is open to mini2 only, behind a key), Ollama with brainiac <code>gpt-oss:120b</code> and fast <code>qwen3.5:4b</code>, image-only Ollama 0.32.5 with <code>x/flux2-klein:4b</code>. Dev machine.</td></tr>
+            <tr><td>defiant &#8212; Mac Studio M1 Ultra 128 GB</td><td class="mono">10.0.0.247</td><td>Ai-router, git-agent, reranker (GPU; its port 8090 is open to mini2 only, behind a key), Ollama with brainiac <code>gpt-oss:120b</code> and fast <code>qwen3.5:4b</code>, image-only Ollama 0.32.5 with <code>x/flux2-klein:4b</code>. Dev machine.</td></tr>
             <tr><td>Mac Studio M1 Ultra 64 GB</td><td class="mono">10.0.1.246</td><td>Ollama: plan <code>qwen3.6:35b-mlx</code>, code <code>muse-glimmer-1.5:30b</code>. Both stay loaded through songs and pictures since those moved to studio3.</td></tr>
             <tr><td>studio3 &#8212; Mac Studio M4 Max 36 GB</td><td class="mono">10.0.1.245</td><td>Since 2026-12-30: the music server (ACE-Step 1.5, <code>:8096</code>), the art server (mflux: Z-Image Turbo slides, Qwen-Image covers, FLUX.2 klein posters, <code>:8097</code>) and the Whisper server (mlx-whisper on the GPU, <code>:9000</code>). No chat model.</td></tr>
             <tr><td>Mac Studio M2 Max</td><td class="mono">10.0.1.247</td><td>Ollama: critics and vision on <code>qwen3.6:35b-mlx</code></td></tr>
             <tr><td>mini1 &#8212; Intel Mac Mini (Fedora, Docker)</td><td class="mono">10.0.1.252</td><td>Container host for the public apps since 2026-12-17: music-maker, poster-maker, word-search, maze-maker, spot-the-difference, trivia-quiz. Alloy ships its logs to Loki.</td></tr>
-            <tr><td>mini2 &#8212; Intel Mac Mini (Fedora, Docker)</td><td class="mono">10.0.1.253</td><td>Container host for the internal apps since 2026-12-18: bible (:8093) and mealie-helper (:8084, with yt-dlp and ffmpeg); since 2026-12-31 also Grafana (:3340), Loki (:3100) and Tempo (:3200, OTLP :4318). Alloy ships its logs to Loki.</td></tr>
+            <tr><td>mini2 &#8212; Intel Mac Mini (Fedora, Docker)</td><td class="mono">10.0.1.253</td><td>Container host for the internal apps since 2026-12-18: bible (:8093) and mealie-helper (:8084, with yt-dlp and ffmpeg); since 2026-12-31 also Spock (:8083, dictation off), Grafana (:3340), Loki (:3100) and Tempo (:3200, OTLP :4318). Alloy ships its logs to Loki.</td></tr>
             <tr><td>mini3 &#8212; Intel Mac Mini 2018</td><td class="mono">10.0.1.248</td><td>ingest-watcher (<code>~/ingest</code>), fetch scripts on cron, SearXNG</td></tr>
             <tr><td>NAS (Synology)</td><td class="mono">10.0.0.254</td><td>Qdrant (gRPC 6334, REST/dashboard 6333), Mealie. Grafana, Loki and Tempo ran here until 2026-12-31 and are now on mini2 (Prometheus stays on mini3)</td></tr>
           </tbody>

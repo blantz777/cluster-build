@@ -52,9 +52,9 @@ What can't be a container, and why:
 - git-agent: its sandbox starts Tart VMs, which needs a macOS host.
 - The router could (its native libraries have Linux builds), but it is the hub and calls the
   reranker, `fm serve` and stt-serve on defiant's loopback. It stays.
-- Spock stays on defiant in this plan: its dictation calls stt-serve on loopback
-  (`cluster.stt.url=ws://127.0.0.1:1977/`). Moving it means opening stt-serve the way phase 7
-  opens the reranker.
+- Spock stayed on defiant until phase 9 (2026-12-31) because its dictation calls stt-serve on
+  loopback (`cluster.stt.url=ws://127.0.0.1:1977/`); it moved with dictation off, and ai/spock#21 has
+  what turning it on takes (opening stt-serve the way phase 7 opened the reranker).
 
 Both Minis are x86-64; defiant is ARM. Every image is built for `linux/amd64` (and `linux/arm64`
 too, so one can be tried on a Mac). The 2012 i7 has AVX but not AVX2: Java doesn't care, but test
@@ -1102,7 +1102,7 @@ mealie-helper and these three (about 2.5 GB of limits); watch Loki's memory in t
   and disk there first; 16 GB may be too little beside other things, and the 2012 CPU must be
   tested with Qdrant's image. The old Mac Pro (12 cores, 64 GB, Linux) is the candidate host if a
   Mini isn't enough; it draws several times a Mini's power, so only for this.
-- **Spock** to `mini2`, if stt-serve is opened the way the reranker was.
+- **Spock** moved to `mini2` on 2026-12-31 with dictation off (the page hides the microphone while `spock.stt.url` is blank). Turning it back on means opening stt-serve to the LAN behind a key: ai/spock#21.
 - **A second copy.** With images in the registry and data backed up, either Mini can run the
   other's apps after a failure; write that down as a runbook once both are in use.
 

@@ -10,7 +10,7 @@
 #   activate.sh <service> --rollback      previous release, restart, smoke
 #   activate.sh <service> --list          the releases kept (* = current)
 #
-# Services: router, git-agent, spock (defiant, ~/ai-env/<home>) and ingest-watcher
+# Services: router, git-agent (defiant, ~/ai-env/<home>) and ingest-watcher
 # (mini3, ~/ingest; release.sh runs there over ssh). Releases: <home>/releases, newest 3 kept.
 # Exit 0: the new jar runs and passed. Exit 1: it failed and the previous release runs again (or
 # the rollback itself failed; the message says which), or the mutation gate stopped it before
@@ -26,7 +26,6 @@ remote=""
 case $svc in
   router)         home=$HOME/ai-env/router;        active=ai-router-0.0.1-SNAPSHOT.jar;    restart=$GIT/Ai-router/restart.sh;      repo=Ai-router ;;
   git-agent)      home=$HOME/ai-env/git-agent;     active=git-agent-0.0.1-SNAPSHOT.jar;    restart=$GIT/git-agent/restart.sh;      repo=git-agent ;;
-  spock)          home=$HOME/ai-env/spock;         active=spock-1.0.0.jar;                 restart=$GIT/spock/restart.sh;          repo=spock ;;
   ingest-watcher) home=/Users/brian/ingest;        active=lib/ingest-watcher-0.0.1-SNAPSHOT.jar; restart=$GIT/ingest-watcher/restart.sh; repo=ingest-watcher; remote=mini3 ;;
   *) echo "activate.sh: unknown service '$svc'" >&2; exit 2 ;;
 esac
