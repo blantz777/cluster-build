@@ -8,6 +8,10 @@ opens to `mini2` behind a key and a `pf` rule, and bible and mealie-helper run o
 Apache, the router and monitoring pointing there. Left of it: the owner's removal of the two
 plists on defiant (`ops/containers/remove-defiant-original.sh`), a real yt-dlp video import, and
 the week-later clean-up.
+Phase 8 (2026-12-31): Prometheus stays on mini3; the stack for Grafana, Loki and Tempo on `mini2` is
+written and checked (`ops/containers/mini2/monitoring`, `ops/monitoring/mini2/prepare.sh`) and the
+monitoring watchdog runs on defiant, but nothing is on `mini2` yet: the owner's steps and the
+cutover are open.
 
 ## What it does
 

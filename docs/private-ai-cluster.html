@@ -256,7 +256,7 @@ flowchart LR
             <tr><td>mini1 &#8212; Intel Mac Mini (Fedora, Docker)</td><td class="mono">10.0.1.252</td><td>Container host for the public apps since 2026-12-17: music-maker, poster-maker, word-search, maze-maker, spot-the-difference, trivia-quiz. Alloy ships its logs to Loki.</td></tr>
             <tr><td>mini2 &#8212; Intel Mac Mini (Fedora, Docker)</td><td class="mono">10.0.1.253</td><td>Container host for the internal apps since 2026-12-18: bible (:8093) and mealie-helper (:8084, with yt-dlp and ffmpeg). Alloy ships its logs to Loki.</td></tr>
             <tr><td>mini3 &#8212; Intel Mac Mini 2018</td><td class="mono">10.0.1.248</td><td>ingest-watcher (<code>~/ingest</code>), fetch scripts on cron, SearXNG</td></tr>
-            <tr><td>NAS (Synology)</td><td class="mono">10.0.0.254</td><td>Qdrant (gRPC 6334, REST/dashboard 6333), Mealie</td></tr>
+            <tr><td>NAS (Synology)</td><td class="mono">10.0.0.254</td><td>Qdrant (gRPC 6334, REST/dashboard 6333), Mealie, Grafana, Loki and Tempo (a stack for mini2 is written, not running yet; Prometheus stays on mini3)</td></tr>
           </tbody>
         </table>
       </div>
@@ -590,6 +590,7 @@ flowchart TD
             <tr><td>bible</td><td>mini2</td><td class="mono">container (<code>ops/containers/mini2/bible</code>)</td><td class="mono">:8093/actuator/health</td><td class="mono">image <code>ai/bible</code>, deployed by <code>container-deploy.sh</code></td></tr>
             <tr><td>reranker</td><td>defiant</td><td class="mono">net.blantz.reranker (login agent)</td><td class="mono">:8090/health</td><td class="mono">~/git/ai/reranker</td></tr>
             <tr><td>image Ollama</td><td>defiant</td><td class="mono">net.blantz.ollama-image (login agent)</td><td class="mono">:11435/api/tags</td><td class="mono">~/ollama-image</td></tr>
+            <tr><td>monitoring watchdog</td><td>defiant</td><td class="mono">net.blantz.monitoring-watchdog (login agent)</td><td class="mono">every 5 minutes</td><td class="mono">~/git/ai/cluster-build/ops/monitoring/watchdog</td></tr>
             <tr><td>ingest-watcher</td><td>mini3</td><td class="mono">net.blantz.ingest-watcher (login agent)</td><td class="mono">:8081/ingest/status</td><td class="mono">~/ingest</td></tr>
           </tbody>
         </table>

@@ -25,6 +25,9 @@ Spring app, through build-logic), both beside Grafana on the Synology; see "Logs
 | `loki/loki.yaml`, `tempo/tempo.yaml` | Loki 3.7 (30 days of logs) and Tempo 3.1 (14 days of traces, OTLP on :4317/:4318), one process each, files on the NAS |
 | `loki-tempo.compose.yml` | The `loki` and `tempo` services, as pasted into the Dockhand stack synology-dashboard |
 | `loki-tempo-install.sh` | Copies the two configs to `/volume1/docker/grafana/{loki,tempo}` and makes their data folders |
+| `../containers/mini2/monitoring/compose.yml` | Grafana, Loki and Tempo as one stack for mini2 (phase 8 of `docs/Container_Hosts_Plan.md`), pasted into Dockhand; written 2026-12-31, not running yet: the three are still on the Synology |
+| `mini2/prepare.sh` | Makes the data folders on mini2 and copies Loki's and Tempo's config there, checks the Grafana mail secrets; starts nothing |
+| `watchdog/` | `watchdog.py` (login agent `net.blantz.monitoring-watchdog` on defiant, every 5 minutes, installed 2026-12-31): asks Grafana, Loki, Tempo and Prometheus for their health from outside them, at the `cluster.*.url` addresses, and mails after two misses and when they answer again; the only thing that says so when the host running Grafana is down (`--print` shows the answers) |
 | `alloy/` | Grafana Alloy per host: `common.alloy` (Spring and plain pipelines, Loki), `defiant.alloy` / `mini3.alloy` / `studio3.alloy` (which files, which `service`), login agent `net.blantz.alloy`, `install.sh <host>` |
 | `grafana/cluster-dashboard.json` | Cluster: up now, 24 h availability and check time per service; scrapes; host memory, swap, disk |
 
