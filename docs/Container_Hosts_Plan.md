@@ -953,10 +953,12 @@ change there.
 
 ## Phase 8: monitoring moves to `mini2`
 
-Two moves, each on its own day, Prometheus first: it is the smaller one, and the second can then
-be watched by the first.
+**Decided 2026-12-31: Prometheus stays on mini3.** Only the second move below is done, and it
+stands alone: Prometheus is just a data source for Grafana and a prober of the stack's health
+pages, so moving Grafana, Loki and Tempo changes four addresses in it, not its place. The first
+section is kept as the plan for moving Prometheus later; its steps are not started.
 
-### Prometheus, from mini3 (decided 2026-12-17; it was to stay on mini3)
+### Prometheus, from mini3 (not moving for now; decided 2026-12-17, then undecided 2026-12-31)
 
 Prometheus and the blackbox exporter are already containers on mini3
 (`ops/monitoring/compose.yml`, config in `/opt/prometheus`). On `mini2` they become a stack like
@@ -1014,20 +1016,82 @@ watching, which matters for the next step.
 
 ### Grafana, Loki and Tempo, from the NAS
 
-Grafana, Loki and Tempo are already containers (the Dockhand stack `synology-dashboard`,
-`ops/monitoring/loki-tempo.compose.yml`). Bring the same compose up on `mini2` with their data
-copied over, change `cluster.grafana.url`, `cluster.loki.url`, `cluster.tempo.url`, the Alloy
-agents' target and Grafana's alert webhook, and stop the NAS stack. Silence alerts first
-(`ops/maintenance.py start`). Dockhand shows the Minis' Docker already (phase 2).
+Grafana, Loki and Tempo are containers of the Dockhand stack `synology-dashboard` on the NAS (the
+stack also holds an older Prometheus with node, SNMP and cAdvisor exporters that nothing in git
+reads; mini3's Prometheus is the one in use). They become one stack on `mini2`,
+`ops/containers/mini2/monitoring/compose.yml`, deployed from Dockhand by the owner's choice (a
+stack `monitoring` in the mini2 environment, the file pasted in; git holds the copy): host
+networking, run as `ai` (1001:1001), read-only root,
+`:Z` mounts, Grafana pinned to 13.4.1 (it was `latest`), no Grafana plugins installed (no
+dashboard here uses one). Written 2026-12-31, compose checked with `docker compose config`
+on `mini2`; **not installed**. `ops/monitoring/mini2/prepare.sh` makes the folders and puts the
+Loki and Tempo configs on the host; it starts nothing, and Docker would otherwise create a
+missing mount folder owned by root.
 
-**One host then watches everything, itself included.** With Prometheus and Grafana both on
-`mini2`, nothing says so when `mini2` is down: no rule is evaluated and no mail is sent. Before
-the NAS stack is stopped, add a check from outside it: a small timer on defiant that asks
-`mini2`'s Grafana and Prometheus for their health and mails when either is silent, or a dead
-man's alert to a service that expects a regular ping.
+What is not the same as on the NAS:
 
-16 GB on `mini2` holds bible, mealie-helper, Prometheus (a few hundred MB at this size) and these
-three; watch Loki's memory in the first week.
+- Grafana reaches Loki and Tempo on `127.0.0.1` (`LOKI_URL`, `TEMPO_URL` for `datasources.py`).
+- Port 3340 is Grafana's own (the NAS mapped 3340 to 3000). Its address becomes
+  `http://mini2.blantz.net:3340/` (`GF_SERVER_ROOT_URL`: the links in alert mails and issues).
+- The mail account's user, from address and password are three files under
+  `/srv/ai/secrets/grafana/` (`smtp-user`, `smtp-from`, `smtp-password`, mode 600, made by hand);
+  the NAS had them in the stack file and in Grafana's data folder.
+- Loki and Tempo also bind their gRPC and ring ports on every address; firewalld keeps them closed.
+- The nightly pull of `/srv/ai` leaves out `/loki/data/` and `/tempo/data/`.
+
+**Steps** (each says whose it is; nothing is done yet):
+
+1. **The secrets** (owner's): the three files above on `mini2`, from `~/ai-env/router/smtp.properties`.
+2. **The firewall** (owner's, sudo on `mini2`): `firewall-cmd --permanent --add-rich-rule` for
+   3340, 3100 and 4318 from `10.0.0.0/23` (the home network; mini1's app ports use the same
+   source), then `--reload`. 3200 and the gRPC ports stay closed.
+3. **Silence alerts** (`ops/maintenance.py start 1h all`), then **the data**: stop `Grafana`, `Loki`
+   and `Tempo` in Dockhand, and copy `/volume1/docker/grafana/{data,loki/data,tempo/data}` to
+   `/srv/ai/{grafana,loki,tempo}/data` on `mini2` with `rsync -a --no-owner --no-group` (the files are
+   the NAS user's; this makes them `ai`'s). Copying Grafana's data keeps its database: the
+   service-account token in `~/.config/grafana/token`, the admin login and the alert state still
+   work. Loki's 30 days and Tempo's 14 are the larger part; starting them empty loses only history.
+   `smtp-password` in Grafana's data folder is not needed any more (step 1 has it).
+4. **Install and look** (`ops/monitoring/mini2/prepare.sh` first, then deploy the stack in
+   Dockhand). Check each answers (`curl` 127.0.0.1 on `mini2`: 3340 `/api/health`, 3100 `/ready`,
+   3200 `/ready`). Then, before anything reads it: Grafana at `http://10.0.1.253:3340/` with the same
+   login, the dashboards, Explore on Loki with `{host="defiant"}` and the old logs, a trace in
+   Tempo. The alert rules are Grafana's: the copied database has them, and the NAS Grafana is
+   stopped, so only one evaluates.
+5. **Point at it, in one change** (`config/cluster.properties`, on the day): `cluster.grafana.url`,
+   `cluster.loki.url`, `cluster.tempo.url` and
+   `management.opentelemetry.tracing.export.otlp.endpoint` (to `10.0.1.253` and its ports);
+   `GRAFANA` in `ops/maintenance.py`, `alerts.py`, `datasources.py` and `grafana/install.sh`;
+   `alloy/common.alloy`'s Loki push URL; the Grafana, Loki and Tempo lines of
+   `ops/monitoring/targets.properties` and the Grafana scrape job, then
+   `gen-prometheus.py` and `install.sh` (mini3's Prometheus stays where it is). Re-run
+   `grafana/install.sh` with `GRAFANA_URL=http://10.0.1.253:3340 LOKI_URL=http://127.0.0.1:3100
+   TEMPO_URL=http://127.0.0.1:3200` so the data sources and the contact points are Grafana's own
+   on the new host.
+6. **The senders**: reinstall Alloy on defiant, mini3 and studio3 (`alloy/install.sh <host>`) and
+   on `mini1` and `mini2` (`alloy/container/install.sh <host>`); redeploy or restart what reads
+   `cluster.properties` for tracing (the router, git-agent, Spock; the container apps at their
+   next deploy, which copies it). git-agent reads `cluster.loki.url` and `cluster.grafana.url`
+   when it starts. Alloy can write to two Loki addresses at once if you want the NAS's kept up
+   to date for a few days as a fallback.
+7. **The watchdog** (`ops/monitoring/watchdog/install.sh`, on defiant): it asks Grafana, Loki, Tempo
+   and Prometheus for their health every 5 minutes, from outside them, and mails after two misses
+   and again when they answer. It reads the addresses from the installed `cluster.properties`, so
+   it follows step 5. **Install it before step 3**: it is the only thing that says so when
+   `mini2` is down, because Grafana evaluates every rule and Prometheus has none of its own.
+8. **Check an alert end to end** on purpose: it reaches the mail and git-agent's webhook
+   (`/api/alerts` takes a token, not an address, so the new source address needs nothing).
+9. **Stop the stack on the NAS** a week later (Dockhand: Grafana, Loki, Tempo, and the Prometheus
+   and exporters nothing reads), and take the three ports out of anything that allowed them.
+
+Done when: Grafana's dashboards and alert rules work from `mini2`, every host's logs arrive in its
+Loki, the apps' traces in its Tempo, the watchdog is quiet, and the NAS runs none of them.
+
+**One host watches everything.** Grafana and its alerts now live on `mini2`, which also runs the
+apps they watch; the watchdog on defiant is what notices when `mini2` is down, and mini3's
+Prometheus keeps its own record of the health pages meanwhile. 16 GB on `mini2` holds bible,
+mealie-helper and these three (about 2.5 GB of limits); watch Loki's memory in the first week.
+
 
 ## Phase 9: later
 

@@ -20,13 +20,18 @@ from pathlib import Path
 
 GRAFANA = os.environ.get("GRAFANA_URL", "http://10.0.0.254:3340")
 TOKEN_FILE = Path(os.environ.get("GRAFANA_TOKEN_FILE", Path.home() / ".config/grafana/token"))
+# Where Grafana itself reaches them: the Docker network's names on the Synology, and
+# http://127.0.0.1:3100 and http://127.0.0.1:3200 on mini2 (host networking; phase 8 of
+# docs/Container_Hosts_Plan.md).
+LOKI_URL = os.environ.get("LOKI_URL", "http://loki:3100")
+TEMPO_URL = os.environ.get("TEMPO_URL", "http://tempo:3200")
 
 SOURCES = [
     {
         "uid": "loki",
         "name": "Loki",
         "type": "loki",
-        "url": "http://loki:3100",
+        "url": LOKI_URL,
         "access": "proxy",
         "jsonData": {
             "maxLines": 1000,
@@ -46,7 +51,7 @@ SOURCES = [
         "uid": "tempo",
         "name": "Tempo",
         "type": "tempo",
-        "url": "http://tempo:3200",
+        "url": TEMPO_URL,
         "access": "proxy",
         "jsonData": {
             "tracesToLogsV2": {

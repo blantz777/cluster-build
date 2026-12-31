@@ -41,7 +41,7 @@ for host in "${hosts[@]}"; do
     continue
   fi
   mkdir -p "$DEST/$host"
-  if rsync -a --delete --exclude '/secrets/' --exclude '/fonts/' --exclude '/*/tmp/' --exclude '/*/shows/tmp/' \
+  if rsync -a --delete --exclude '/secrets/' --exclude '/fonts/' --exclude '/loki/data/' --exclude '/tempo/data/' --exclude '/*/tmp/' --exclude '/*/shows/tmp/' \
     -e 'ssh -o BatchMode=yes -o ConnectTimeout=10' "ai@$addr:/srv/ai/" "$DEST/$host/"; then
     log "$host: copied, $(du -sh "$DEST/$host" | cut -f1) in $DEST/$host"
     metric "$host" ok "$(($(date +%s) - started))"

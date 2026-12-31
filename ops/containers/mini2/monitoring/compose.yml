@@ -1,0 +1,76 @@
+# Grafana, Loki and Tempo on mini2 (docs/Container_Hosts_Plan.md, phase 8): the stack that ran on the
+# Synology as the Dockhand stack synology-dashboard (Prometheus, its exporters and cAdvisor, also in
+# that stack, are not moved: Prometheus stays on mini3).
+# Deployed from Dockhand (the owner's choice, 2026-12-31): create a stack named `monitoring` in
+# the mini2 environment and paste this file; this copy in git is the source, and the stack in
+# Dockhand is changed by pasting it again. Before the first start run
+# ops/monitoring/mini2/prepare.sh: it makes the folders and puts Loki's and Tempo's config where
+# the mounts below expect them (Docker would otherwise create a missing folder owned by root).
+#
+# Host networking, as the apps': firewalld decides who reaches 3340 (Grafana), 3100 (Loki) and
+# 4318 (Tempo's OTLP over HTTP), and a published port would go around it. Loki and Tempo also
+# bind their gRPC and ring ports on every address; firewalld keeps those closed.
+# Runs as ai (uid and gid 1001 on mini2, as the apps do).
+# Secrets, in /srv/ai/secrets/grafana (one file each, mode 600, owner ai, made by hand):
+# smtp-user, smtp-from, smtp-password (the iCloud account Forgejo and the router's mailer use;
+# the values are in ~/ai-env/router/smtp.properties on defiant).
+# Data, in /srv/ai/{grafana,loki,tempo}/data; the nightly pull of /srv/ai leaves loki's and tempo's out.
+name: monitoring
+
+x-hardened: &hardened
+  network_mode: host
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  user: "1001:1001"
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+services:
+  grafana:
+    <<: *hardened
+    # Pinned to what ran on the Synology (13.4.1, 2026-12-31); it was grafana/grafana:latest.
+    image: grafana/grafana:13.4.1
+    container_name: grafana
+    mem_limit: 512m
+    environment:
+      TZ: America/New_York
+      GF_SERVER_HTTP_PORT: "3340"
+      # The links in alert emails and in git-agent's alert issues.
+      GF_SERVER_ROOT_URL: http://mini2.blantz.net:3340/
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: smtp.mail.me.com:587
+      GF_SMTP_USER__FILE: /secrets/smtp-user
+      GF_SMTP_PASSWORD__FILE: /secrets/smtp-password
+      GF_SMTP_FROM_ADDRESS__FILE: /secrets/smtp-from
+      GF_SMTP_FROM_NAME: Private AI
+      GF_SMTP_STARTTLS_POLICY: MandatoryStartTLS
+    volumes:
+      - /srv/ai/grafana/data:/var/lib/grafana:Z
+      - /srv/ai/secrets/grafana:/secrets:ro,Z
+
+  loki:
+    <<: *hardened
+    image: grafana/loki:3.7.10
+    container_name: loki
+    command: -config.file=/etc/loki/loki.yaml
+    mem_limit: 1g
+    volumes:
+      - /srv/ai/loki/loki.yaml:/etc/loki/loki.yaml:ro,Z
+      - /srv/ai/loki/data:/loki:Z
+
+  tempo:
+    <<: *hardened
+    image: grafana/tempo:3.1.1
+    container_name: tempo
+    command: -target=all -config.file=/etc/tempo/tempo.yaml
+    mem_limit: 1g
+    volumes:
+      - /srv/ai/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro,Z
+      - /srv/ai/tempo/data:/var/tempo:Z
