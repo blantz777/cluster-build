@@ -14,6 +14,10 @@ lines, or a flow of boxes). The words come from banners.json beside this file; t
 from the repo's family. A spec marked "by_hand" has a banner drawn by hand in the same look:
 it is never overwritten, only checked to exist.
 
+A spec may list "cards": other repos to show as a row of small banners (640 by 200: the bar, the
+label, the name and that repo's one "card" line, no figure). They are written beside the banner,
+in docs/cards/. A spec with "dir" lives there (a path from the workspace), not in <workspace>/<repo>.
+
 The workspace is the folder that holds the repos (default: two levels above cluster-build's
 ops folder, or BANNER_WORKSPACE).
 """
@@ -34,8 +38,9 @@ ACCENTS = {  # one colour per family of repo
     "mcp": "#2dd4bf",
     "app": "#fb923c",
     "skills": "#f59e0b",
+    "profile": "#38bdf8",
 }
-LICENCES = {  # the SPDX line of the repo the banner lives in
+LICENCES = {  # the SPDX line of the repo the banner lives in; a family without one gets no line
     "library": "LGPL-3.0-or-later",
     "cluster": "GPL-3.0-or-later",
     "app": "GPL-3.0-or-later",
@@ -183,10 +188,10 @@ def draw(repo, spec):
         size -= 2
     label = spec["label"].upper()
     owner = "Brian A Lantz" if spec["family"] == "skills" else "Brian Lantz"
+    licence = LICENCES.get(spec["family"])
+    notice = f"<!-- SPDX-License-Identifier: {licence} -->\n<!-- Copyright (C) 2027 {owner} -->\n" if licence else ""
     return f"""<?xml version="1.0" encoding="UTF-8"?>
-<!-- SPDX-License-Identifier: {LICENCES[spec["family"]]} -->
-<!-- Copyright (C) 2027 {owner} -->
-<!-- Drawn by cluster-build/ops/banner/banner.py from banners.json ({repo}): change it there. -->
+{notice}<!-- Drawn by cluster-build/ops/banner/banner.py from banners.json ({repo}): change it there. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-labelledby="t d">
 <title id="t">{escape(title)}</title>
 <desc id="d">{escape(spec["alt"])}</desc>
@@ -208,8 +213,58 @@ def draw(repo, spec):
 """
 
 
-def target(repo):
-    return WORKSPACE / repo / "docs" / "banner.svg"
+def compact(spec):
+    """The small form of a repo's banner, for a row of several: 640 by 200, no figure."""
+    accent = ACCENTS[spec["family"]]
+    title = spec["title"]
+    size = 44
+    while width(title, size, bold=True) > 520 and size > 28:
+        size -= 2
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<!-- Drawn by cluster-build/ops/banner/banner.py from banners.json: change it there. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200" width="640" height="200" role="img" aria-labelledby="t">
+<title id="t">{escape(title)}: {escape(spec["card"])}</title>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/></pattern>
+</defs>
+<rect width="640" height="200" rx="16" fill="url(#bg)"/>
+<rect width="640" height="200" rx="16" fill="url(#grid)"/>
+<rect x="1" y="1" width="638" height="198" rx="15" fill="none" stroke="#334155" stroke-width="2"/>
+<rect x="40" y="44" width="6" height="112" rx="3" fill="{accent}"/>
+<g font-family="{SANS}">
+<text x="66" y="68" font-size="15" font-weight="600" letter-spacing="2.5" fill="{accent}">{escape(spec["label"].upper())}</text>
+<text x="66" y="116" font-size="{size}" font-weight="700" fill="#f8fafc">{escape(title)}</text>
+<text x="66" y="150" font-size="20" fill="#cbd5e1">{escape(spec["card"])}</text>
+</g>
+</svg>
+"""
+
+
+def card_problems(repo, spec):
+    """What keeps a spec from being drawn as a card."""
+    if "card" not in spec:
+        return [f"{repo}: no 'card' line"]
+    out = []
+    if width(spec["card"], 20) > 530:
+        out.append(f"{repo}: too long a card line: {spec['card']!r}")
+    if width(spec["label"].upper(), 15, bold=True) + len(spec["label"]) * 2.5 > 530:
+        out.append(f"{repo}: the label is too long for a card")
+    return out
+
+
+def home(repo, spec=None):
+    """The folder of a repo: in the workspace, or where its spec's 'dir' says (from the workspace)."""
+    where = (spec or {}).get("dir")
+    return (WORKSPACE / where).resolve() if where else WORKSPACE / repo
+
+
+def card_target(repo, spec, shown):
+    return home(repo, spec) / "docs" / "cards" / f"{shown}.svg"
+
+
+def target(repo, spec=None):
+    return home(repo, spec) / "docs" / "banner.svg"
 
 
 def image_line(spec):
@@ -218,7 +273,7 @@ def image_line(spec):
 
 def add_to_readme(repo, spec):
     """Puts the image line under the README's first heading. Returns what it did."""
-    readme = WORKSPACE / repo / "README.md"
+    readme = home(repo, spec) / "README.md"
     if not readme.is_file():
         return "no README.md"
     text = readme.read_text(encoding="utf-8")
@@ -242,14 +297,35 @@ def check(specs):
         found += problems(repo, spec)
         if found and found[-1].startswith(repo + ":"):
             continue
-        file = target(repo)
-        if not (WORKSPACE / repo).is_dir():
+        file = target(repo, spec)
+        if not home(repo, spec).is_dir():
             continue  # a repo that is not checked out here
         if not file.is_file():
             found.append(f"{repo}: no docs/banner.svg")
         elif not spec.get("by_hand") and file.read_text(encoding="utf-8") != draw(repo, spec):
             found.append(f"{repo}: docs/banner.svg is not what banners.json draws (banner.py write {repo})")
+        for shown in spec.get("cards", []):
+            wrong = [f"{repo}: a card for '{shown}', which has no spec"] if shown not in specs else card_problems(shown, specs[shown])
+            found += wrong
+            if wrong:
+                continue
+            card = card_target(repo, spec, shown)
+            if not card.is_file() or card.read_text(encoding="utf-8") != compact(specs[shown]):
+                found.append(f"{repo}: docs/cards/{shown}.svg is missing or stale (banner.py write {repo})")
     return found
+
+
+def write_cards(repo, spec, specs):
+    """Writes the cards a spec lists (the small banners of other repos). Returns what stopped it."""
+    for shown in spec.get("cards", []):
+        found = [f"{repo}: a card for '{shown}', which has no spec"] if shown not in specs else card_problems(shown, specs[shown])
+        if found:
+            return found
+    for shown in spec.get("cards", []):
+        file = card_target(repo, spec, shown)
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(compact(specs[shown]), encoding="utf-8")
+    return []
 
 
 def main(argv):
@@ -259,7 +335,7 @@ def main(argv):
     specs = load()
     command, names = argv[0], argv[1:]
     if names == ["--all"]:
-        names = [repo for repo in specs if (WORKSPACE / repo).is_dir()]
+        names = [repo for repo in specs if home(repo, specs[repo]).is_dir()]
     unknown = [name for name in names if name not in specs]
     if unknown:
         print("no spec in banners.json for: " + ", ".join(unknown), file=sys.stderr)
@@ -267,7 +343,7 @@ def main(argv):
     if command == "list":
         for repo, spec in specs.items():
             state = "by hand" if spec.get("by_hand") else spec["figure"]["kind"]
-            there = "written" if target(repo).is_file() else "not written"
+            there = "written" if target(repo, spec).is_file() else "not written"
             print(f"{repo}\t{spec['family']}\t{state}\t{there}")
         return 0
     if command == "check":
@@ -284,9 +360,13 @@ def main(argv):
             if spec.get("by_hand"):
                 print(f"{repo}: drawn by hand, left alone")
                 continue
-            target(repo).parent.mkdir(parents=True, exist_ok=True)
-            target(repo).write_text(draw(repo, spec), encoding="utf-8")
-            print(f"{repo}: written")
+            found = write_cards(repo, spec, specs)
+            if found:
+                print("\n".join(found), file=sys.stderr)
+                return 1
+            target(repo, spec).parent.mkdir(parents=True, exist_ok=True)
+            target(repo, spec).write_text(draw(repo, spec), encoding="utf-8")
+            print(f"{repo}: written" + (f", with {len(spec['cards'])} cards" if spec.get("cards") else ""))
         return 0
     if command == "readme":
         for repo in names:

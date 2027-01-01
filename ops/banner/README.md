@@ -27,6 +27,19 @@ The figure should show something true of the project (its real tool names, its r
 real result), never decoration. A README that already has a picture keeps it; the banner goes
 above it.
 
+## Cards, and the profile page
+
+A spec may have a `card` line and another spec may list it under `cards`: `write` then also
+draws each listed repo as a card (640 by 200: the bar, the label, the name and the `card` line,
+no figure) into `docs/cards/` beside the banner. Cards are for a row of several, where a full
+banner's figure would be too small to read.
+
+The one user today is the GitHub profile page (`blantz777`, whose spec has `dir` because it is
+not in this workspace): its banner stands in place of a title, and its "Featured" row shows six
+cards, each linked to its repo. The chips of its banner are counts (services, apps, MCP servers,
+libraries, skills): **when a repo is added to the profile's tables, correct the count in
+`banners.json` and run `banner.py write blantz777`.**
+
 Three banners were drawn by hand in the same look before the tool existed (`blantz-marketplace`,
 `agent-update`, `java-runner`; marked `by_hand`): `write` leaves them alone and `check` only
 makes sure they are there.

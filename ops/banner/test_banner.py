@@ -78,3 +78,38 @@ def test_check_finds_a_missing_and_a_stale_banner(tmp_path, monkeypatch):
     assert "is not what banners.json draws" in banner.check({"x": SPEC})[0]
     file.write_text(banner.draw("x", SPEC), encoding="utf-8")
     assert banner.check({"x": SPEC}) == []
+
+
+def test_a_card_is_the_small_form_with_one_line():
+    spec = {**SPEC, "card": "One line for the row & no figure."}
+    text = banner.compact(spec)
+    xml.dom.minidom.parseString(text.encode("utf-8"))
+    assert 'viewBox="0 0 640 200"' in text and "One line for the row &amp; no figure." in text
+    assert "three" not in text  # the figure's words are not on a card
+    assert banner.card_problems("x", SPEC) == ["x: no 'card' line"]
+    assert banner.card_problems("x", {**SPEC, "card": "w" * 80}) == [f"x: too long a card line: {'w' * 80!r}"]
+    assert banner.card_problems("x", spec) == []
+
+
+def test_cards_are_written_beside_the_banner_and_checked(tmp_path, monkeypatch):
+    monkeypatch.setattr(banner, "WORKSPACE", tmp_path / "ws")
+    shown = {**SPEC, "card": "Shown on the row."}
+    front = {**SPEC, "dir": "../elsewhere/front", "cards": ["shown"]}
+    specs = {"shown": shown, "front": front}
+    place = tmp_path / "elsewhere" / "front"
+    place.mkdir(parents=True)
+    assert banner.home("front", front) == place.resolve() and banner.home("shown", shown) == tmp_path / "ws" / "shown"
+    assert banner.write_cards("front", {**front, "cards": ["nobody"]}, specs) == [
+        "front: a card for 'nobody', which has no spec"
+    ]
+    assert banner.write_cards("front", front, {"shown": SPEC, "front": front}) == ["shown: no 'card' line"]
+    assert banner.check(specs) == ["front: no docs/banner.svg", "front: docs/cards/shown.svg is missing or stale (banner.py write front)"]
+    assert banner.write_cards("front", front, specs) == []
+    banner.target("front", front).write_text(banner.draw("front", front), encoding="utf-8")
+    assert (place / "docs" / "cards" / "shown.svg").read_text(encoding="utf-8") == banner.compact(shown)
+    assert banner.check(specs) == []
+
+
+def test_a_family_without_a_licence_gets_no_notice():
+    assert "SPDX" in banner.draw("x", SPEC)
+    assert "SPDX" not in banner.draw("x", {**SPEC, "family": "profile"})
