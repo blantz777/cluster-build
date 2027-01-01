@@ -41,12 +41,22 @@ for host in "${hosts[@]}"; do
     continue
   fi
   mkdir -p "$DEST/$host"
-  if rsync -a --delete --exclude '/secrets/' --exclude '/fonts/' --exclude '/loki/data/' --exclude '/tempo/data/' --exclude '/*/tmp/' --exclude '/*/shows/tmp/' \
-    -e 'ssh -o BatchMode=yes -o ConnectTimeout=10' "ai@$addr:/srv/ai/" "$DEST/$host/"; then
+  # Alloy rewrites positions.yml through a short-lived .positions.yml<number> every few seconds.
+  # rsync exits 24 when a file it listed is gone before it is copied: everything that still
+  # existed was copied, so that is a finished backup, said in the log.
+  rsync -a --delete --exclude '/secrets/' --exclude '/fonts/' --exclude '/loki/data/' --exclude '/tempo/data/' --exclude '/*/tmp/' --exclude '/*/shows/tmp/' \
+    --exclude '/alloy/data/**/.positions.yml*' \
+    -e 'ssh -o BatchMode=yes -o ConnectTimeout=10' "ai@$addr:/srv/ai/" "$DEST/$host/"
+  copied=$?
+  if [[ $copied -eq 24 ]]; then
+    log "$host: some files vanished on the host while they were copied (rsync 24); the rest is copied"
+    copied=0
+  fi
+  if [[ $copied -eq 0 ]]; then
     log "$host: copied, $(du -sh "$DEST/$host" | cut -f1) in $DEST/$host"
     metric "$host" ok "$(($(date +%s) - started))"
   else
-    log "$host: rsync FAILED"
+    log "$host: rsync FAILED ($copied)"
     metric "$host" failed "$(($(date +%s) - started))"
     rc=1
   fi
