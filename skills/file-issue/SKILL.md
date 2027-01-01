@@ -69,6 +69,21 @@ Add these when they apply:
 | `on-hold` | Parked on purpose; say why and what would take it off hold |
 | `waits verification` | The work is done but a step can only be checked later |
 
+**Priority** (since 2027-01-01) is one of three labels, and an issue carries at most one (they are
+an exclusive group, so adding one replaces another):
+
+| Label | Means |
+|---|---|
+| `priority/high` | Do next: the work to start before anything else |
+| `priority/medium` | Worth doing soon, after the high ones |
+| `priority/low` | Good to have: no hurry |
+
+Add one when the user says how urgent the work is, or agrees to a ranking you proposed. Do not
+guess one: an issue filed without is unranked, and the report says so. An `on-hold` issue carries
+none; it gets one when it comes off hold. Forgejo has no priority field and cannot sort a list by
+label, only filter by it (`labels=priority/high` on `/repos/issues/search`), so keep the high
+group small enough to read at a glance.
+
 Two labels start a program and are refused without `--queue`. Use them only when the user asked
 for that:
 
@@ -146,3 +161,9 @@ depend on first, so the later ones can name its number.
 The same script comments (`issue.py comment --repo R --number N --body-file F`). Closing is a
 `PATCH /repos/ai/<repo>/issues/<n>` with `{"state":"closed"}`, done once the main work has shipped,
 with the leftovers listed in the closing comment.
+
+Changing an issue's labels later (a priority, taking it off hold) is not in the script. Add with
+`POST /repos/ai/<repo>/issues/<n>/labels` and `{"labels":[<id>]}` (ids from `GET /orgs/ai/labels`).
+To take one away, replace the whole set with `PUT` on the same address: `DELETE .../labels/<id>`
+answers 422 "label does not exist" for an organization's label. When an issue comes off hold,
+say so in a comment as well, since its description still says why it was parked.
