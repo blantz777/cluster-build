@@ -40,4 +40,4 @@ launchctl kickstart -k gui/$(id -u)/net.blantz.tts      # restart (the first req
 - To change Spock's voice or add one, see `voices/README.md`, then add `tts.voices.<name>.*` to
   Ai-router's `tts.properties` (or the external `cluster.properties`).
 - Tried and not chosen (2026-11-23): Kokoro-82M (`am_onyx`, `bm_george`, `am_adam`) and macOS
-  `say` voices; samples in `~/git/ai/tts-samples/`.
+  `say` voices (the samples were deleted 2027-01-01).
