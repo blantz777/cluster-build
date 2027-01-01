@@ -5,7 +5,7 @@
 # Checks that a deployed service does its job, not only that it answers. Run by activate.sh after
 # every deploy and rollback; exits non-zero naming the first check that failed.
 #
-#   smoke.sh router|git-agent|spock|mealie-helper|music-maker|poster-maker|word-search|maze-maker|bible|spot-the-difference|trivia-quiz|resume-tailor|java-tips|who-am-i|job-finder|ingest-watcher
+#   smoke.sh router|git-agent|spock|mealie-helper|music-maker|poster-maker|word-search|maze-maker|bible|spot-the-difference|trivia-quiz|resume-tailor|java-tips|who-am-i|job-finder|code-quiz|ingest-watcher
 #   smoke.sh <app> <host>     the same checks against a container host (mini1, 10.0.1.252, ...), for the
 #                             apps that run as containers; the default host is this machine
 #
@@ -26,6 +26,8 @@
 # java-tips       /actuator/health; the page; /api/tips answers (the tips file is readable); a request
 #                 that came through a proxy is refused.
 # who-am-i        /actuator/health; the page; /api/round makes a Star Trek round (its riddles file is there).
+# code-quiz       /actuator/health; the page; /api/choices lists the languages; /api/quiz makes a Java quiz
+#                 (its questions file is there).
 # job-finder      /actuator/health; the page; /api/boards lists the boards (its data folder is writable); a
 #                 request that came through a proxy is refused.
 # ingest-watcher  /ingest/status; /ingest/access ok (staging writable, i.e. Full Disk Access).
@@ -118,6 +120,12 @@ case $svc in
     check "health UP" up http://$H:8098/actuator/health
     check "page loads" get http://$H:8098/
     check "/api/quiz makes a quiz" sh -c "$CURL -fsS --max-time 10 'http://$H:8098/api/quiz?topic=star-trek&level=easy&seed=1' | grep -q '\"items\":\\[{'"
+    ;;
+  code-quiz)
+    check "health UP" up http://$H:8104/actuator/health
+    check "page loads" get http://$H:8104/
+    check "/api/choices lists the languages" sh -c "$CURL -fsS --max-time 10 http://$H:8104/api/choices | grep -q 'java'"
+    check "/api/quiz makes a quiz" sh -c "$CURL -fsS --max-time 10 'http://$H:8104/api/quiz?language=java&version=21&level=easy&length=10&seed=1' | grep -q '\"items\":\\[{'"
     ;;
   resume-tailor)
     check "health UP" up http://$H:8099/actuator/health

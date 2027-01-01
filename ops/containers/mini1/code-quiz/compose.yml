@@ -1,0 +1,23 @@
+# code-quiz on mini1 (cluster-build#118): one stack, one service.
+# Its questions are in the image. It keeps one small file per browser key under /srv/ai/code-quiz
+# (which topics went badly, which questions were seen), so a returning visitor gets new ones first.
+# Public: Apache on www.blantz.net passes /codequiz/ on to it. Playing asks no model and no other
+# service; the runner settings in its application.properties are for checking questions ahead of
+# time on defiant and are never used here.
+# On the host: /srv/ai/stacks/code-quiz/compose.yml, beside a .env holding TAG, both written by
+# ops/container-deploy.sh code-quiz. Not edited on the host or in Dockhand: change it here.
+name: code-quiz
+services:
+  code-quiz:
+    extends:
+      file: ../base.yml
+      service: app
+    container_name: code-quiz
+    image: synology.blantz.net:3443/ai/code-quiz:${TAG:?the deploy writes TAG into .env}
+    # A ceiling, not a measurement: 256 MB of heap, plus what Java uses outside it.
+    mem_limit: 512m
+    volumes:
+      - /srv/ai/code-quiz:/data:Z
+    # Settings that differ from defiant's, as command line arguments (they win over every file).
+    command:
+      - --codequiz.progress-dir=/data/progress
