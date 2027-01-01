@@ -1,5 +1,7 @@
 # cluster-build
 
+![cluster-build: the composite build, CI, deploys, containers, monitoring, mutation runs, dependency scans, backups](docs/banner.svg)
+
 The umbrella build and shared tooling for the private AI cluster repos in `~/git/ai`. It holds:
 
 - the Gradle composite build that builds every Java repo together;

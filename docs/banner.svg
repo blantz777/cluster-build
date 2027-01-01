@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2027 Brian Lantz -->
+<!-- Drawn by cluster-build/ops/banner/banner.py from banners.json (cluster-build): change it there. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-labelledby="t d">
+<title id="t">cluster-build</title>
+<desc id="d">cluster-build: the composite build, CI, deploys, containers, monitoring, mutation runs, dependency scans, backups</desc>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/></pattern>
+</defs>
+<rect width="1280" height="360" rx="20" fill="url(#bg)"/>
+<rect width="1280" height="360" rx="20" fill="url(#grid)"/>
+<rect x="64" y="70" width="6" height="150" rx="3" fill="#38bdf8"/>
+<g font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<text x="92" y="96" font-size="18" font-weight="600" letter-spacing="3" fill="#38bdf8">PRIVATE AI CLUSTER</text>
+<text x="92" y="160" font-size="58" font-weight="700" fill="#f8fafc">cluster-build</text>
+<text x="92" y="204" font-size="23" fill="#cbd5e1">The umbrella build and the</text>
+<text x="92" y="236" font-size="23" fill="#cbd5e1">operations of the whole cluster.</text>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#e2e8f0">
+<rect x="680" y="59" width="252" height="50" rx="10" fill="#1e293b" stroke="#475569"/><circle cx="704" cy="84" r="5" fill="#38bdf8"/><text x="722" y="90">composite build</text>
+<rect x="956" y="59" width="252" height="50" rx="10" fill="#1e293b" stroke="#475569"/><circle cx="980" cy="84" r="5" fill="#38bdf8"/><text x="998" y="90">CI</text>
+<rect x="680" y="123" width="252" height="50" rx="10" fill="#1e293b" stroke="#475569"/><circle cx="704" cy="148" r="5" fill="#38bdf8"/><text x="722" y="154">deploys</text>
+<rect x="956" y="123" width="252" height="50" rx="10" fill="#1e293b" stroke="#475569"/><circle cx="980" cy="148" r="5" fill="#38bdf8"/><text x="998" y="154">containers</text>
+<rect x="680" y="187" width="252" height="50" rx="10" fill="#1e293b" stroke="#475569"/><circle cx="704" cy="212" r="5" fill="#38bdf8"/><text x="722" y="218">monitoring</text>
+<rect x="956" y="187" width="252" height="50" rx="10" fill="#1e293b" stroke="#475569"/><circle cx="980" cy="212" r="5" fill="#38bdf8"/><text x="998" y="218">mutation runs</text>
+<rect x="680" y="251" width="252" height="50" rx="10" fill="#1e293b" stroke="#475569"/><circle cx="704" cy="276" r="5" fill="#38bdf8"/><text x="722" y="282">dependency scans</text>
+<rect x="956" y="251" width="252" height="50" rx="10" fill="#1e293b" stroke="#475569"/><circle cx="980" cy="276" r="5" fill="#38bdf8"/><text x="998" y="282">backups</text>
+</g>
+</svg>
