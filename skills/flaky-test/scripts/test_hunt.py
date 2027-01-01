@@ -101,3 +101,12 @@ if __name__ == "__main__":
             fn()
             print("ok", name)
     print(json.dumps({"passed": True}))
+
+def test_zone_conditions_name_real_zones():
+    """flaky.gradle turns the first '_' of a zone condition into '/': each must be a zone the JVM
+    knows, or the run silently uses the machine's own zone (Pacific/Pago/Pago did)."""
+    from zoneinfo import ZoneInfo
+    for cond in hunt.ZONES:
+        ZoneInfo(cond[len("zone-"):].replace("_", "/", 1))
+    gradle = (Path(__file__).parent / "flaky.gradle").read_text(encoding="utf-8")
+    assert "replaceFirst('_', '/')" in gradle and ".replace('_', '/')" not in gradle

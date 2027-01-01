@@ -38,7 +38,10 @@ allprojects { project ->
                         'org.junit.jupiter.api.ClassOrderer$Random'
                     systemProperty 'junit.jupiter.execution.order.random.seed', seed
                 } else if (cond.startsWith('zone-')) {
-                    systemProperty 'user.timezone', cond.substring(5).replace('_', '/')
+                    // Only the first '_' stands for '/': Pacific_Pago_Pago is Pacific/Pago_Pago.
+                    // Turning every '_' gave Pacific/Pago/Pago, which the JVM does not know, so it
+                    // fell back to the machine's own zone and the run tested nothing.
+                    systemProperty 'user.timezone', cond.substring(5).replaceFirst('_', '/')
                 } else if (cond.startsWith('locale-')) {
                     def parts = cond.substring(7).tokenize('_')
                     systemProperty 'user.language', parts[0]
