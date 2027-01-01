@@ -71,10 +71,19 @@ This file is the single place for cluster topology:
 - the model for each role (`cluster.model.*`);
 - `num_ctx` for each model (`cluster.num-ctx.*`);
 - the URLs and ports of the other services (Qdrant, reranker, Whisper, SearXNG, git-agent, Spock,
-  mealie-helper).
+  mealie-helper);
+- the RAG collections besides `documents` (`cluster.rag.collections.<name>.version`, `.model`,
+  `.dimension`, ...) and which of ingest-watcher's sources go to which
+  (`cluster.rag.sources.<source>=<name>`; ingest-watcher#12). The real collection is
+  `<name>_v<version>`, the plain name its alias. ingest-watcher creates a declared collection and
+  refuses to start on a source mapped to an undeclared one; `ops/qdrant/declared.py list` shows
+  what is declared, `ops/qdrant/alias.py status` compares it with Qdrant, and the nightly
+  `ops/qdrant-backup` backs up every declared collection. ingest-watcher's
+  `application.properties` carries the same lines as its fallback (`ops/qdrant/test_declared.py`
+  fails when the two differ).
 
 `Ai-router/deploy.sh` installs it on defiant as `~/ai-env/cluster/cluster.properties`, and
-`ingest-watcher/deploy.sh` copies it to mini3 as `~/cluster/cluster.properties`. The router, git-agent, Spock, mealie-helper and
+mini3 has a copy as `~/cluster/cluster.properties` (copied by hand: the `scp` line in `ingest-watcher/deploy.sh` is commented out). The router, git-agent, Spock, mealie-helper and
 ingest-watcher import that file last, so it overrides their built-in defaults. To move a host or
 swap a model, edit it and restart; no rebuild is needed. Every client of the same Ollama model must
 send the same `num_ctx`, or Ollama reloads the model.

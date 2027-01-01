@@ -9,10 +9,18 @@ Qdrant runs on the NAS (10.0.0.254), so a snapshot left on the NAS is no backup.
 4. keeps the newest 3 on defiant (defiant is itself backed up).
 
 Which collections: every alias's target (`documents` → `documents_v4`, so an alias move needs no
-edit here) plus `EXTRA`, default `bible` (45,771 points, filled by a script) and `code_v3`
+edit here), every collection declared in `cluster.properties` (`cluster.rag.collections.*`,
+ingest-watcher#12: `reference_v1` today; read by `ops/qdrant/declared.py` from the installed
+`~/ai-env/cluster/cluster.properties`, so a declared collection is backed up whether or not its
+alias exists or already names that version), plus `EXTRA`, default `bible` (45,771 points, filled by a script) and `code_v3`
 (no longer re-indexed in minutes now that Qwen3 embeds it through the reranker). Each snapshot has a
 `.points` file beside it with the point count when it was taken. One collection failing doesn't
-stop the others, and the run exits 1. The sources of `documents_v4` (mini3's staging) are backed up
+stop the others, and the run exits 1. A declared collection that Qdrant does not have is such a
+failure (the log says `FAILED`, the *Qdrant backup old* alert follows): a backup that covers less
+than the configuration says must not look healthy (cluster-build#45). It happens for a night when a
+declaration reaches defiant's installed `cluster.properties` before ingest-watcher has started with
+it and created the collection; deploy ingest-watcher first (ingest-watcher's
+`Named_Collections_Rollout.md`). The sources of `documents_v4` (mini3's staging) are backed up
 too, but re-embedding them takes days on the Intel Mini, so the snapshot saves that time.
 
 The router's own state (`~/ai-env/router`: `memory/`, `feedback.jsonl`, `jobs.yaml`) lives on

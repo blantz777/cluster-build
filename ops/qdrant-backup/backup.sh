@@ -7,7 +7,11 @@
 # it to defiant, checks its SHA-256 against Qdrant's, deletes it from the NAS and keeps the newest
 # $KEEP here, beside a .points file with the point count at that moment (restore-test.sh checks a
 # restore against it). One collection failing does not stop the others; the exit status is 1 then.
-# Which collections: every alias's target (documents -> documents_v4) plus $EXTRA (bible, code_v3).
+# Which collections: every alias's target (documents -> documents_v4), every collection declared in
+# cluster.properties (ingest-watcher#12: cluster.rag.collections.*, read by ops/qdrant/declared.py,
+# whether or not its alias exists or names that version) plus $EXTRA (bible, code_v3). A declared
+# collection that Qdrant does not have FAILS the run: a backup that covers less than the
+# configuration says must not look healthy (cluster-build#45).
 # Each run records qdrant_backup_*{collection} (ops/monitoring/textfile_event.py), which the
 # "Qdrant backup old" alert reads. Restore: README.md.
 set -uo pipefail
@@ -25,12 +29,15 @@ api() { "$CURL" -sS --fail-with-body -H "api-key: $(cat "$KEY_FILE")" "$@"; }
 json() { /usr/bin/python3 -c "import json,sys;d=json.load(sys.stdin);print($1)"; }
 metric() { python3 "$HERE/../monitoring/textfile_event.py" qdrant_backup "collection=$1" "$2" "${3:-}" || true; }
 
-# The collections to back up: COLLECTIONS when set, else the aliases' targets and $EXTRA.
+# The collections to back up, each once: COLLECTIONS when set, else the aliases' targets, the
+# declared collections and $EXTRA.
 collections() {
   if [[ -n "${COLLECTIONS:-}" ]]; then echo "$COLLECTIONS"; return; fi
-  local targets
+  local targets declared
   targets=$(api "$QDRANT/aliases" | json '" ".join(a["collection_name"] for a in d["result"]["aliases"])') || return 1
-  echo "$targets $EXTRA"
+  declared=$(python3 "$HERE/../qdrant/declared.py" collections) || return 1
+  # shellcheck disable=SC2086 # three lists of names, split on purpose
+  printf '%s\n' $targets $declared $EXTRA | awk 'NF && !seen[$0]++' | tr '\n' ' '
 }
 
 # backup_one <collection>: the steps above; returns 1 on any failure, leaving the NAS copy if the
