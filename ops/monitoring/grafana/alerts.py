@@ -56,9 +56,15 @@ _RESTORE_BAD = 'max by (collection) (qdrant_restore_test_last_timestamp_seconds{
 _RESTORE_OK = 'max by (collection) (qdrant_restore_test_last_timestamp_seconds{outcome="ok"})'
 RESTORE_FAILED = f"({_RESTORE_BAD} > {_RESTORE_OK}) or ({_RESTORE_BAD} unless {_RESTORE_OK})"
 # defiant's nightly pull of each container host's /srv/ai (ops/containers/backup records
-# container_backup_*{host}): a host whose newest good copy is over 36 hours old.
+# container_backup_*{host}): a host whose newest good copy is over 36 hours old. Prometheus
+# sets "host" to the scraped machine (defiant) and keeps the metric's own as "exported_host";
+# grouped by the scraped one, the rule saw a single series holding the newest copy of any host,
+# so one host's old backup was hidden by another's fresh one (found 2027-01-01). label_replace
+# puts the container host back in "host", which the summary and the notification policy use.
 _CONTAINER_BACKUP_AGE = (
-    'time() - max by (host) (container_backup_last_timestamp_seconds{outcome="ok"})'
+    'time() - max by (host) (label_replace('
+    'container_backup_last_timestamp_seconds{outcome="ok"},'
+    ' "host", "$1", "exported_host", "(.+)"))'
 )
 # Swap in use above a quarter of the host's memory: models and services no longer fit
 # (cluster-build#47). In the two weeks to 2026-12-15 only defiant got there, four times
